@@ -221,7 +221,12 @@ pub struct Game {
 
 impl Game {
     pub fn new(web: Web, file: Option<PathBuf>) -> Game {
-        let read = file.as_deref().and_then(|f| std::fs::read(f).ok()).and_then(|b| serde_json::from_slice(&b).ok());
+        let bytes = file.as_deref().and_then(|f| std::fs::read(f).ok());
+        let read = bytes.as_ref().and_then(|b| serde_json::from_slice(b).ok());
+        // A file that cannot be read is put aside, not written over
+        if let (Some(_), None, Some(f)) = (&bytes, &read, &file) {
+            let _ = std::fs::rename(f, f.with_extension("broken"));
+        }
         let mut all: Heroes = read.unwrap_or_default();
         all.heroes.retain(|h| h.id > 0);
         let base = web.quests.len();
@@ -234,7 +239,9 @@ impl Game {
     pub fn new_hero(&mut self) {
         // One that never got a journal is used again
         self.all.heroes.retain(|h| !h.topics.is_empty());
-        let id = self.all.heroes.iter().map(|h| h.id).max().unwrap_or(0) + 1;
+        // The time, so that a number is never given twice: saves of somebody who is not in the file any more may still exist
+        let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |t| t.as_secs() as u32);
+        let id = time.max(self.all.heroes.iter().map(|h| h.id).max().unwrap_or(0) + 1);
         self.all.heroes.push(Hero { id, next: 1, ..Default::default() });
         self.hero = self.all.heroes.len() - 1;
         self.peek = None;

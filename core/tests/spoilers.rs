@@ -158,3 +158,18 @@ fn heroes_stay_apart() {
     assert!(titles.contains(&"Mięso".to_string()) && titles.contains(&"Joe".to_string()));
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn a_broken_file_is_kept() {
+    let dir = std::env::temp_dir().join(format!("questie-broken-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("heroes.json");
+    std::fs::write(&file, "{\"heroes\": [").unwrap();
+    let mut c = Core::new("g2", true, 1080.0, Some(file.clone()), HashMap::new());
+    let j = journal(&c);
+    c.game.journal(j);
+    c.game.save();
+    assert_eq!(std::fs::read_to_string(dir.join("heroes.broken")).unwrap(), "{\"heroes\": [");
+    assert!(file.exists());
+    let _ = std::fs::remove_dir_all(dir);
+}

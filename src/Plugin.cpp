@@ -318,6 +318,13 @@ static void OnClosed() {
   questie_save(g_core);
 }
 
+// A load while the window is open: the pause would stay, and the new world would never begin
+static void CloseNow() {
+  if (!IsOpen()) return;
+  questie_hide(g_core);
+  OnClosed();
+}
+
 static void MoveMouse() {
   if (!g_testing) {
     float x = 0, y = 0, z = 0;
@@ -362,6 +369,7 @@ static void KeepHero() {
 void __fastcall LoadSavegame_h(oCGame*, void*, int, int);
 static auto Hook_LoadSavegame = Union::CreateHook((void*)At(0x0063C2A0, 0x006C67D0), &LoadSavegame_h, Union::HookType::Hook_Detours);
 void __fastcall LoadSavegame_h(oCGame* self, void* edx, int slot, int globals) {
+  CloseNow();
   // a save without this file must not get the one of the last game
   const std::string file = HeroFile();
   if (!file.empty()) DeleteFileA(file.c_str());
@@ -384,6 +392,7 @@ void __fastcall LoadSavegame_h(oCGame* self, void* edx, int slot, int globals) {
 void __fastcall LoadGame_h(oCGame*, void*, int, const zSTRING&);
 static auto Hook_LoadGame = Union::CreateHook((void*)At(0x0063C070, 0x006C65A0), &LoadGame_h, Union::HookType::Hook_Detours);
 void __fastcall LoadGame_h(oCGame* self, void* edx, int slot, const zSTRING& world) {
+  CloseNow();
   const std::string file = HeroFile();
   if (!file.empty()) DeleteFileA(file.c_str());
   Hook_LoadGame(self, edx, slot, world);

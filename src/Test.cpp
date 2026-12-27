@@ -1,8 +1,9 @@
 // Tests inside the real game, switched on by the environment variable ZQUESTIE_TEST: the path of a file with one step in each line.
 //   load <slot> | save <slot> | wait <frames> | open | press <key code> | mouse <x> <y> (parts of the screen) | click <x> <y> | drag <x> <y>
 //   key <scan code> | move <x> <y> | button <1 or 0> | wheel <n>: the real ones, through Windows
-//   type <text> | fill <lines> <file> | shot <name> | time | spoil <level> | topic <title>;<entry> | journal | quit
+//   type <text> | fill <lines> <file> | shot <name> | time | spoil <level> | topic <title>;<entry> | journal | memory | quit
 #include <Windows.h>
+#include <Psapi.h>
 #include <Union/Hook.h>
 #include <ZenGin/zGothicAPI.h>
 #include "Questie.h"
@@ -195,6 +196,11 @@ void Test_OnFrame() {
     wait = 8;
   }
   else if (s.op == "where") Log("TEST mouse at %.0f %.0f, open %d", g_mouseX, g_mouseY, questie_is_open(Core()));
+  else if (s.op == "memory") {
+    PROCESS_MEMORY_COUNTERS_EX m{};
+    K32GetProcessMemoryInfo(GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS*)&m, sizeof(m));
+    Log("TEST memory %u MB, hero %u, open %d", (unsigned)(m.PrivateUsage >> 20), questie_hero(Core()), questie_is_open(Core()));
+  }
   else if (s.op == "state") Log("TEST open %d, the game stands still %d, drawn %d times", questie_is_open(Core()), ogame->IsOnPause(), g_drawn);
   else if (s.op == "quit") { Log("TEST done"); ExitProcess(0); }
   else if (s.op != "click" && s.op != "drag") Log("TEST !!! unknown step %s", s.op.c_str());

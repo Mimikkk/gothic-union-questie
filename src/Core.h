@@ -20,6 +20,7 @@ extern "C" {
   // number of the hero
   unsigned questie_hero(const QuestieCore*);
   void questie_show(QuestieCore*);
+  void questie_hide(QuestieCore*);
   int questie_is_open(const QuestieCore*);
   int questie_is_typing(const QuestieCore*);
   void questie_mouse(QuestieCore*, float x, float y, int down, float wheel);

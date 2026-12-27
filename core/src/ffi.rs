@@ -132,6 +132,12 @@ pub extern "C" fn questie_hero(c: &Core) -> u32 {
     c.game.all.heroes[c.game.hero].id
 }
 
+/// At once, for a load that begins while the window is open.
+#[no_mangle]
+pub extern "C" fn questie_hide(c: &mut Core) {
+    c.open = false;
+}
+
 #[no_mangle]
 pub extern "C" fn questie_show(c: &mut Core) {
     safe((), || c.show());
