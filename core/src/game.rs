@@ -366,6 +366,13 @@ impl Game {
         self.connect();
     }
 
+    /// Another name for the hero that is shown. Empty = the side and a number again.
+    pub fn rename(&mut self, name: &str) {
+        let h = self.peek.unwrap_or(self.hero);
+        self.all.heroes[h].name = name.to_string();
+        self.write();
+    }
+
     fn shown(&self) -> &[Topic] {
         match self.peek {
             Some(p) => &self.all.heroes[p].topics,

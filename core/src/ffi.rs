@@ -205,7 +205,7 @@ pub extern "C" fn questie_atlas(c: &Core, to: *mut u8) {
 /// The keys are letters for the search now.
 #[no_mangle]
 pub extern "C" fn questie_is_typing(c: &Core) -> i32 {
-    (c.open && c.ui.searching) as i32
+    (c.open && (c.ui.searching || c.ui.naming.is_some())) as i32
 }
 
 /// Level of the settings, when the player has not chosen one in the window.

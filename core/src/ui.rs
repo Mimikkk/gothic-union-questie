@@ -85,6 +85,7 @@ pub enum Act {
     Hero(usize),
     More(usize),
     Heroes,
+    Rename,
     Nothing,
 }
 
@@ -132,6 +133,8 @@ pub struct Ui {
     pub off: [bool; 5],
     pub find: String,
     pub searching: bool,
+    /// The new name of the hero that is shown, while it is typed
+    pub naming: Option<String>,
     pub ask: bool,
     asked: bool,
     heroes: bool,
@@ -169,6 +172,7 @@ impl Ui {
             off: [false; 5],
             find: String::new(),
             searching: false,
+            naming: None,
             ask: false,
             asked: false,
             heroes: false,
@@ -221,6 +225,7 @@ impl Ui {
         self.was_down = true;
         self.press = None;
         self.searching = false;
+        self.naming = None;
         self.heroes = false;
         self.toast = None;
         if let Some((q, _)) = self.recent {
@@ -359,7 +364,12 @@ impl Ui {
                 self.goal = None;
             }
             Act::Heroes => self.heroes = !self.heroes,
+            Act::Rename => {
+                self.searching = false;
+                self.naming = Some(g.me().name.clone());
+            }
             Act::Hero(h) => {
+                self.naming = None;
                 self.heroes = false;
                 g.look_at(h);
                 self.chosen = Chosen::Nothing;
@@ -394,7 +404,8 @@ impl Ui {
             if act != Some(Act::Search) {
                 self.searching = false;
             }
-            if !matches!(act, Some(Act::Heroes | Act::Hero(_))) {
+            if !matches!(act, Some(Act::Heroes | Act::Hero(_) | Act::Rename)) {
+                self.naming = None;
                 self.heroes = false;
             }
         }
@@ -425,12 +436,24 @@ impl Ui {
                 *v = (*v - i.wheel * a.0.h * 0.12).clamp(0.0, a.2);
             }
         }
-        if self.searching {
+        if let Some(n) = &mut self.naming {
+            n.extend(i.text.chars().filter(|c| !c.is_control()));
+            *n = n.chars().take(24).collect();
+        } else if self.searching {
             self.find.extend(i.text.chars().filter(|c| !c.is_control()));
         }
         for &k in &i.keys {
             match k {
                 Key::Close if self.ask => self.ask = false,
+                Key::Close if self.naming.is_some() => self.naming = None,
+                Key::Back if self.naming.is_some() => {
+                    self.naming.as_mut().map(String::pop);
+                }
+                Key::Enter if self.naming.is_some() => {
+                    let name = self.naming.take().unwrap_or_default();
+                    g.rename(name.trim());
+                }
+                _ if self.naming.is_some() => {}
                 Key::Close if self.linking.is_some() => self.linking = None,
                 Key::Close if self.searching => {
                     self.searching = false;
@@ -692,7 +715,7 @@ impl Ui {
             return x.name.clone();
         }
         let side = g.web.sides.iter().find(|s| s.1.contains(&x.guild)).map(|s| capital(&s.0));
-        format!("{} {}", side.unwrap_or_else(|| self.t("Bez frakcji", "No faction").into()), x.id)
+        format!("{} {}", side.unwrap_or_else(|| self.t("Bez frakcji", "No faction").into()), h + 1)
     }
 
     fn draw_head(&mut self, d: &mut Draw, g: &Game, r: Rect, i: &Input) {
@@ -740,7 +763,7 @@ impl Ui {
         let names: Vec<String> = (0..g.all.heroes.len()).map(|h| self.hero_name(g, h)).collect();
         let current = g.peek.unwrap_or(g.hero);
         let from = x;
-        if names.len() > 1 {
+        if !names.is_empty() {
             x = self.button(d, x, y, &names[current], self.heroes, Act::Heroes, i) + 10.0 * s;
         }
         self.button(d, x, y, self.t("Na czym skończyłem?", "Where was I?"), self.recap, Act::Recap, i);
@@ -749,7 +772,7 @@ impl Ui {
         }
         let w = (names.iter().map(|n| d.width(Font::Text, n)).fold(0.0, f32::max) + 190.0 * s).round();
         let row = (34.0 * s).round();
-        let list = Rect::new(from, y + h + 4.0 * s, w, row * names.len() as f32 + 2.0);
+        let list = Rect::new(from, y + h + 4.0 * s, w, row * (names.len() + 1) as f32 + 2.0);
         self.hot.push((list, Act::Nothing));
         d.rect(list, rgb(0x100f0e));
         d.frame(list, 1.0, pal().metal);
@@ -765,6 +788,24 @@ impl Ui {
             d.text(t.right() - 12.0 * s - nw, t.y + 23.0 * s, Font::Small, pal().weak, &note);
             self.hot.push((t, Act::Hero(k)));
         }
+        // The last line: another name for the one who is shown
+        let t = Rect::new(list.x + 1.0, list.y + 1.0 + row * names.len() as f32, w - 2.0, row);
+        if self.over(t, i) || self.naming.is_some() {
+            d.light(t, pal().raised);
+        }
+        let base = t.y + 23.0 * s;
+        match &self.naming {
+            Some(n) => {
+                let end = d.text(t.x + 12.0 * s, base, Font::Text, pal().active, n);
+                if self.time.fract() < 0.6 {
+                    d.rect(Rect::new(end + 1.0, t.y + 8.0 * s, s.max(1.0), row - 16.0 * s), pal().text);
+                }
+            }
+            None => {
+                d.text(t.x + 12.0 * s, base, Font::Text, pal().weak, self.t("Zmień nazwę", "Rename"));
+            }
+        }
+        self.hot.push((t, Act::Rename));
     }
 
     fn draw_question(&mut self, d: &mut Draw, all: Rect, i: &Input) {

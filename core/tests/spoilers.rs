@@ -173,3 +173,20 @@ fn a_broken_file_is_kept() {
     assert!(file.exists());
     let _ = std::fs::remove_dir_all(dir);
 }
+
+#[test]
+fn a_hero_gets_a_name() {
+    let mut c = core("g2");
+    let j = journal(&c);
+    c.journal(j);
+    c.show();
+    c.ui.naming = Some(String::new());
+    c.input().text = "Bezimienny".into();
+    c.frame(1920.0, 1080.0, 0.016, true, true);
+    // Keys that do something elsewhere are letters here
+    c.input().keys.extend([Key::View(2), Key::Back, Key::Enter]);
+    c.frame(1920.0, 1080.0, 0.016, true, true);
+    assert_eq!(c.game.me().name, "Bezimienn");
+    assert!(c.open && c.ui.naming.is_none() && c.ui.view == 0);
+    assert!(written(&mut c).contains("Bezimienn"));
+}
