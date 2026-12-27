@@ -268,45 +268,21 @@ impl Atlas {
         s
     }
 
-    /// The atlas as DXT5: white with alpha. Every renderer takes it, and it has a quarter of the size.
-    pub fn dxt5(&self) -> Vec<u8> {
+    /// The atlas as DXT3: white with alpha in 16 steps. The engine takes no DXT5, and without packing it would need four times the memory.
+    pub fn dxt3(&self) -> Vec<u8> {
         let mut out = Vec::with_capacity(SIZE * SIZE);
         for by in 0..SIZE / 4 {
             for bx in 0..SIZE / 4 {
-                let mut a = [0u8; 16];
                 for y in 0..4 {
                     let at = (by * 4 + y) * SIZE + bx * 4;
-                    a[y * 4..y * 4 + 4].copy_from_slice(&self.alpha[at..at + 4]);
+                    let a: Vec<u8> = self.alpha[at..at + 4].iter().map(|&a| ((a as u32 * 15 + 127) / 255) as u8).collect();
+                    out.extend([a[0] | a[1] << 4, a[2] | a[3] << 4]);
                 }
-                out.extend(alpha_block(&a));
                 out.extend([255, 255, 255, 255, 0, 0, 0, 0]);
             }
         }
         out
     }
-}
-
-/// Eight steps between the largest and the smallest alpha, three bits for each pixel.
-fn alpha_block(a: &[u8; 16]) -> [u8; 8] {
-    let (hi, lo) = (*a.iter().max().unwrap(), *a.iter().min().unwrap());
-    let mut out = [hi, lo, 0, 0, 0, 0, 0, 0];
-    if hi == lo {
-        return out;
-    }
-    let range = (hi - lo) as u32;
-    let mut bits = 0u64;
-    for (i, &x) in a.iter().enumerate() {
-        // 0 = hi, 1 = lo, 2 to 7 = in between, from hi to lo
-        let step = ((hi - x) as u32 * 7 + range / 2) / range;
-        let code = match step {
-            0 => 0,
-            7 => 1,
-            s => s as u64 + 1,
-        };
-        bits |= code << (3 * i);
-    }
-    out[2..].copy_from_slice(&bits.to_le_bytes()[..6]);
-    out
 }
 
 /// The letter with an edge around it.

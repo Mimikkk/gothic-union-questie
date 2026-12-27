@@ -119,7 +119,7 @@ pub struct Ui {
     pub scroll: HashMap<u8, f32>,
     pub off: [bool; 5],
     pub find: String,
-    searching: bool,
+    pub searching: bool,
     pub ask: bool,
     asked: bool,
     heroes: bool,

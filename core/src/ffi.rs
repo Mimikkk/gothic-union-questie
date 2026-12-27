@@ -12,6 +12,17 @@ fn safe<T>(missing: T, f: impl FnOnce() -> T) -> T {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or(missing)
 }
 
+/// The last mistake, for the log of the plugin. Gives its length.
+#[no_mangle]
+pub extern "C" fn questie_error(to: *mut u8, room: u32) -> u32 {
+    let e = std::mem::take(&mut *ERROR.lock().unwrap_or_else(|e| e.into_inner()));
+    let n = e.len().min(room as usize);
+    unsafe { std::ptr::copy_nonoverlapping(e.as_ptr(), to, n) };
+    n as u32
+}
+
+static ERROR: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
 /// Code page 1250: letters of Central Europe. The scripts of the western games only use the letters that both pages have in common.
 fn text(p: *const c_char) -> String {
     const HIGH: &str = "€?‚?„…†‡?‰Š‹ŚŤŽŹ?‘’“”•–—?™š›śťžź\u{a0}ˇ˘Ł¤Ą¦§¨©Ş«¬\u{ad}®Ż°±˛ł´µ¶·¸ąş»Ľ˝ľżŔÁÂĂÄĹĆÇČÉĘËĚÍÎĎĐŃŇÓÔŐÖ×ŘŮÚŰÜÝŢßŕáâăäĺćçčéęëěíîďđńňóôőö÷řůúűüýţ˙";
@@ -35,6 +46,7 @@ pub struct Status {
 #[no_mangle]
 pub extern "C" fn questie_new(game: *const c_char, polish: i32, height: f32, file: *const c_char) -> *mut Core {
     safe(std::ptr::null_mut(), || {
+        std::panic::set_hook(Box::new(|i| *ERROR.lock().unwrap_or_else(|e| e.into_inner()) = i.to_string().lines().collect::<Vec<_>>().join(" ")));
         let path = unsafe { CStr::from_ptr(file) }.to_string_lossy().into_owned();
         Box::into_raw(Box::new(Core::new(&text(game), polish != 0, height, (!path.is_empty()).then(|| path.into()))))
     })
@@ -149,11 +161,23 @@ pub extern "C" fn questie_atlas_size() -> u32 {
     SIZE as u32
 }
 
-/// Writes the atlas as DXT5, size x size bytes.
+/// Writes the atlas as DXT3, size x size bytes.
 #[no_mangle]
 pub extern "C" fn questie_atlas(c: &Core, to: *mut u8) {
     safe((), || {
-        let a = c.atlas.dxt5();
+        let a = c.atlas.dxt3();
         unsafe { std::ptr::copy_nonoverlapping(a.as_ptr(), to, a.len()) };
     });
+}
+
+/// The keys are letters for the search now.
+#[no_mangle]
+pub extern "C" fn questie_is_typing(c: &Core) -> i32 {
+    (c.open && c.ui.searching) as i32
+}
+
+/// Level of the settings, when the player has not chosen one in the window.
+#[no_mangle]
+pub extern "C" fn questie_spoilers(c: &mut Core, level: i32) {
+    c.ui.spoilers = level.clamp(0, 2) as u8;
 }

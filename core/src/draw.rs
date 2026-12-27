@@ -18,6 +18,9 @@ pub struct Vertex {
 /// 0xAARRGGBB
 pub type Color = u32;
 
+/// The engine takes the fog from the alpha of the second color: 255 = none
+const NO_FOG: u32 = 0xFF00_0000;
+
 pub const fn rgb(c: u32) -> Color {
     0xFF00_0000 | c
 }
@@ -85,7 +88,7 @@ impl Draw<'_> {
     fn four(&mut self, p: [(f32, f32); 4], t: [(f32, f32); 4], c: [Color; 4]) {
         for i in [0, 1, 2, 0, 2, 3] {
             // Pixels of Direct3D 7 have their middle at whole numbers
-            self.out.push(Vertex { x: p[i].0 - 0.5, y: p[i].1 - 0.5, z: 0.0, rhw: 1.0, color: c[i], specular: 0, u: t[i].0, v: t[i].1 });
+            self.out.push(Vertex { x: p[i].0 - 0.5, y: p[i].1 - 0.5, z: 0.0, rhw: 1.0, color: c[i], specular: NO_FOG, u: t[i].0, v: t[i].1 });
         }
     }
 
