@@ -1,5 +1,6 @@
 //! The compiled scripts: symbols and byte code.
-use std::collections::HashMap;
+use crate::fast::*;
+use crate::threads::parallel;
 use std::fs::File;
 use std::io::{Read, Seek, SeekFrom};
 
@@ -55,22 +56,25 @@ pub const NOWHERE: i32 = -1;
 
 pub struct Dat {
     pub sym: Vec<Symbol>,
-    pub by: HashMap<String, usize>,
+    pub by: Map<String, usize>,
     /// Code of functions, prototypes and instances, by symbol
     pub body: Vec<Option<Vec<Op>>>,
 }
 
-fn cp1250(b: u8) -> char {
-    const HIGH: &str = "€?‚?„…†‡?‰Š‹ŚŤŽŹ?‘’“”•–—?™š›śťžź\u{a0}ˇ˘Ł¤Ą¦§¨©Ş«¬\u{ad}®Ż°±˛ł´µ¶·¸ąş»Ľ˝ľżŔÁÂĂÄĹĆÇČÉĘËĚÍÎĎĐŃŇÓÔŐÖ×ŘŮÚŰÜÝŢßŕáâăäĺćçčéęëěíîďđńňóôőö÷řůúűüýţ˙";
+/// The upper half of the code page of the scripts
+const HIGH: &str = "€?‚?„…†‡?‰Š‹ŚŤŽŹ?‘’“”•–—?™š›śťžź\u{a0}ˇ˘Ł¤Ą¦§¨©Ş«¬\u{ad}®Ż°±˛ł´µ¶·¸ąş»Ľ˝ľżŔÁÂĂÄĹĆÇČÉĘËĚÍÎĎĐŃŇÓÔŐÖ×ŘŮÚŰÜÝŢßŕáâăäĺćçčéęëěíîďđńňóôőö÷řůúűüýţ˙";
+
+fn cp1250(high: &[char], b: u8) -> char {
     if b < 128 {
         b as char
     } else {
-        HIGH.chars().nth(b as usize - 128).unwrap_or('?')
+        high[b as usize - 128]
     }
 }
 
 struct Cursor<'a> {
     d: &'a [u8],
+    high: Vec<char>,
     p: usize,
 }
 
@@ -87,7 +91,7 @@ impl Cursor<'_> {
 
     fn line(&mut self) -> String {
         let end = self.p + self.d[self.p..].iter().position(|&b| b == b'\n').expect("end of a string");
-        let s = self.d[self.p..end].iter().map(|&b| cp1250(b)).collect();
+        let s = self.d[self.p..end].iter().map(|&b| cp1250(&self.high, b)).collect();
         self.p = end + 1;
         s
     }
@@ -95,7 +99,7 @@ impl Cursor<'_> {
 
 impl Dat {
     pub fn parse(d: &[u8]) -> Dat {
-        let mut c = Cursor { d, p: 1 };
+        let mut c = Cursor { d, high: HIGH.chars().collect(), p: 1 };
         let n = c.u32() as usize;
         c.p += 4 * n;
         let mut sym = Vec::with_capacity(n);
@@ -133,7 +137,7 @@ impl Dat {
         let code = &d[c.p..c.p + size];
 
         let has_code = |s: &Symbol| (5..=7).contains(&s.kind) && s.flags & EXTERNAL == 0 && (s.kind != FUNC || s.flags & CONST != 0);
-        let at: HashMap<i32, usize> = sym
+        let at: Map<i32, usize> = sym
             .iter()
             .enumerate()
             .filter(|(_, s)| has_code(s))
@@ -213,9 +217,9 @@ impl Dat {
     }
 }
 
-fn decode(code: &[u8], start: usize, end: usize, at: &HashMap<i32, usize>) -> Vec<Op> {
+fn decode(code: &[u8], start: usize, end: usize, at: &Map<i32, usize>) -> Vec<Op> {
     let mut out = vec![];
-    let mut index = HashMap::new();
+    let mut index = Map::default();
     let mut p = start;
     while p < end {
         let t = code[p];
@@ -263,6 +267,10 @@ fn volume(path: &str, want: &str) -> Vec<u8> {
     panic!("{want} is not in {path}")
 }
 
+/// Longest name that is looked for in the maps
+const NAME: usize = 100;
+const PIECE: u64 = 4 << 20;
+
 /// Items and functions that the maps name: what lies in the world or in chests, and what triggers start.
 pub fn named_in_worlds(d: &Dat, game: &str) -> Vec<bool> {
     let home = std::env::var("USERPROFILE").expect("USERPROFILE");
@@ -271,15 +279,42 @@ pub fn named_in_worlds(d: &Dat, game: &str) -> Vec<bool> {
         "g2" => vec![format!("{home}/gothic2-test/Data/Worlds.vdf"), format!("{home}/gothic2-test/Data/Worlds_Addon.vdf")],
         _ => vec!["C:/Program Files (x86)/Steam/steamapps/common/TheChroniclesOfMyrtana/Data/KM_Worlds.mod".into()],
     };
+    let names: Map<&[u8], usize> = d.by.iter().filter(|x| d.body[*x.1].is_some() && (6..NAME).contains(&x.0.len())).map(|(k, &i)| (k.as_bytes(), i)).collect();
+    let mut pieces = vec![];
+    for f in &files {
+        let size = std::fs::metadata(f).unwrap_or_else(|e| panic!("{f}: {e}")).len();
+        pieces.extend((0..size.div_ceil(PIECE)).map(|i| (f, i * PIECE)));
+    }
+    let found = parallel(pieces.len(), &Vec::new(), |buffer: &mut Vec<u8>, i| {
+        let (path, start) = pieces[i];
+        // A bit more on both sides, for words that lie across the border
+        let from = start.saturating_sub(1);
+        buffer.clear();
+        let mut f = File::open(path).unwrap();
+        f.seek(SeekFrom::Start(from)).unwrap();
+        f.take(PIECE + 1 + NAME as u64).read_to_end(buffer).unwrap();
+        names_in(buffer, from > 0, &names)
+    });
     let mut named = vec![false; d.sym.len()];
-    for f in files {
-        let bytes = std::fs::read(&f).unwrap_or_else(|e| panic!("{f}: {e}"));
-        for word in bytes.split(|b| !b.is_ascii_alphanumeric() && *b != b'_').filter(|w| (6..100).contains(&w.len())) {
-            let word = String::from_utf8_lossy(word).to_uppercase();
-            if let Some(&i) = d.by.get(&word) {
-                named[i] = true;
-            }
-        }
+    for i in found.into_iter().flatten() {
+        named[i] = true;
     }
     named
+}
+
+fn names_in(bytes: &[u8], cut: bool, names: &Map<&[u8], usize>) -> Vec<usize> {
+    let mut out = vec![];
+    let mut upper = [0u8; NAME];
+    let mut words = bytes.split(|b| !b.is_ascii_alphanumeric() && *b != b'_');
+    if cut {
+        // The first one belongs to the piece before
+        words.next();
+    }
+    for w in words.filter(|w| (6..NAME).contains(&w.len())) {
+        let u = &mut upper[..w.len()];
+        u.copy_from_slice(w);
+        u.make_ascii_uppercase();
+        out.extend(names.get(&*u));
+    }
+    out
 }

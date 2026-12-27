@@ -1,6 +1,7 @@
 //! What the scripts contain: dialogs, calls, writes, items and the events of the quests.
 use crate::dat::*;
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use crate::fast::*;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
 pub enum Kind {
@@ -30,13 +31,23 @@ pub struct Write {
     pub k: usize,
 }
 
+/// Functions that the solver treats in a special way.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Role {
+    Other,
+    /// Gives the address of a variable: it can be written through it
+    Address,
+    KnowsInfo,
+    TrueGuild,
+}
+
 pub struct Model {
     pub d: Dat,
-    pub cond: HashMap<usize, usize>,
-    pub info: HashMap<usize, usize>,
+    pub cond: Map<usize, usize>,
+    pub info: Map<usize, usize>,
     /// The person of a dialog, when a script has to bring them
-    pub person: HashMap<usize, usize>,
-    pub dialogs_with: HashMap<usize, Vec<usize>>,
+    pub person: Map<usize, usize>,
+    pub dialogs_with: Map<usize, Vec<usize>>,
     pub dialogs: Vec<usize>,
     pub is_dialog: Vec<bool>,
     /// Functions that a function starts, with the operation
@@ -61,6 +72,13 @@ pub struct Model {
     pub guild: usize,
     pub chapter: Option<usize>,
     pub heroes: Vec<usize>,
+    /// Logarithm of the length of the code that has to be looked at
+    pub size: Vec<u8>,
+    pub role: Vec<Role>,
+    /// Local variables with one number
+    pub local: Vec<bool>,
+    /// Dialogs by the function that they start
+    pub spoken: Map<usize, Vec<usize>>,
 }
 
 fn any(name: &str, parts: &[&str]) -> bool {
@@ -98,7 +116,7 @@ impl Model {
 
         // Dialogs, their conditions and what they do
         let (fc, fi) = (d.by["C_INFO.CONDITION"] as i32, d.by["C_INFO.INFORMATION"] as i32);
-        let (mut cond, mut info, mut is_dialog) = (HashMap::new(), HashMap::new(), vec![false; n]);
+        let (mut cond, mut info, mut is_dialog) = (Map::default(), Map::default(), vec![false; n]);
         for i in (0..n).filter(|&i| d.sym[i].kind == INSTANCE) {
             let o = body(i);
             for k in 2..o.len() {
@@ -211,7 +229,7 @@ impl Model {
             }
         }
 
-        let dialog_code: HashSet<usize> = cond.values().chain(info.values()).copied().collect();
+        let dialog_code: Set<usize> = cond.values().chain(info.values()).copied().collect();
         // People for tests own everything and stand in no world
         let nowhere = |i: usize| d.sym[i].kind == INSTANCE && !placed[i] && makes[i].len() > 40;
         let by_engine = |i: usize| {
@@ -224,7 +242,7 @@ impl Model {
             .collect();
 
         let npc = d.by["C_INFO.NPC"] as i32;
-        let (mut person, mut dialogs_with) = (HashMap::new(), HashMap::<usize, Vec<usize>>::new());
+        let (mut person, mut dialogs_with) = (Map::default(), Map::<usize, Vec<usize>>::default());
         for &i in &dialogs {
             for p in body(i).windows(3).filter(|p| p[2].t == op::ASSIGN && p[1].t == op::PUSH_VAR && p[1].v == npc) {
                 if let Some(w) = symbol(p[0].v).filter(|&w| placed[w]) {
@@ -254,21 +272,49 @@ impl Model {
         let guild = d.by["C_NPC.GUILD"];
         let chapter = d.by.get("KAPITEL").copied();
         let heroes = ["OTHER", "HERO"].iter().filter_map(|h| d.by.get(*h).copied()).collect();
-        Model { cond, info, person, dialogs_with, dialogs, is_dialog, calls, callers, writes, makes, tracked, cheat, free, branch, target, loops, quests, guild, chapter, heroes, d }
+        let role = d
+            .sym
+            .iter()
+            .map(|s| match s.name.as_str() {
+                "_@" | "MEM_GETINTADDRESS" => Role::Address,
+                "NPC_KNOWSINFO" => Role::KnowsInfo,
+                "NPC_GETTRUEGUILD" => Role::TrueGuild,
+                _ => Role::Other,
+            })
+            .collect();
+        let local = d.sym.iter().map(|s| s.kind == INT && s.count == 1 && s.flags & (CLASSVAR | CONST) == 0 && s.name.contains('.')).collect();
+        let mut spoken: Map<usize, Vec<usize>> = Map::default();
+        for i in &dialogs {
+            if let Some(&f) = info.get(i) {
+                spoken.entry(f).or_default().push(*i);
+            }
+        }
+        let log = |i: usize| (usize::BITS - body(i).len().leading_zeros()) as u8;
+        let size = (0..n).map(|i| if is_dialog[i] { cond.get(&i).map_or(0, |&c| log(c)) } else { log(i) }).collect();
+        Model { cond, info, person, dialogs_with, dialogs, is_dialog, calls, callers, writes, makes, tracked, cheat, free, branch, target, loops, quests, guild, chapter, heroes, size, role, local, spoken, d }
     }
 
     pub fn body(&self, i: usize) -> &[Op] {
         self.d.body[i].as_deref().unwrap_or(&[])
     }
 
+    pub fn is(&self, o: Op, role: Role) -> bool {
+        (o.t == op::CALL || o.t == op::CALL_EXT) && o.v >= 0 && self.role[o.v as usize] == role
+    }
+
+    /// The symbol of a number, when there is one.
+    pub fn dialog(&self, v: i32) -> Option<usize> {
+        usize::try_from(v).ok().filter(|&i| i < self.d.sym.len())
+    }
+
     /// Dialogs that lead to a function.
     pub fn dialogs_of(&self, f: usize) -> Vec<usize> {
-        let (mut out, mut seen, mut todo) = (vec![], HashSet::new(), vec![(f, 0)]);
+        let (mut out, mut seen, mut todo) = (vec![], Set::default(), vec![(f, 0)]);
         while let Some((f, depth)) = todo.pop() {
             if depth > 14 || !seen.insert(f) {
                 continue;
             }
-            out.extend(self.dialogs.iter().filter(|i| self.info.get(i) == Some(&f)));
+            out.extend(self.spoken.get(&f).into_iter().flatten());
             todo.extend(self.callers[f].iter().filter(|&&c| !self.cheat[c] && !self.is_dialog[c]).map(|&c| (c, depth + 1)));
         }
         out
@@ -298,7 +344,7 @@ fn quests(d: &Dat, tracked: &[bool], writes: &[Vec<Write>], cheat: &[bool]) -> V
     }
 
     // The variable that holds the state of a quest
-    let mut state: HashMap<usize, String> = HashMap::new();
+    let mut state: Map<usize, String> = Map::default();
     for &(_, o) in &functions {
         for k in 0..o.len() {
             if d.callee(o[k]) != "B_CLOSETOPIC" {
@@ -312,11 +358,16 @@ fn quests(d: &Dat, tracked: &[bool], writes: &[Vec<Write>], cheat: &[bool]) -> V
             }
         }
     }
-    for &(f, _) in &functions {
-        let made: BTreeSet<&str> = all.values().filter(|q| q.events.iter().any(|e| e.f == f)).map(|q| q.title.as_str()).collect();
-        let vars: BTreeSet<usize> = writes[f].iter().filter(|w| w.value == Some(1) && d.sym[w.var].name.starts_with("MIS_")).map(|w| w.var).collect();
-        if made.len() == 1 && vars.len() == 1 {
-            state.entry(*vars.first().unwrap()).or_insert(made.first().unwrap().to_string());
+    let mut made: Map<usize, BTreeSet<&str>> = Map::default();
+    for q in all.values() {
+        for e in &q.events {
+            made.entry(e.f).or_default().insert(&q.title);
+        }
+    }
+    for (f, titles) in made.iter().filter(|x| x.1.len() == 1).collect::<BTreeMap<_, _>>() {
+        let vars: BTreeSet<usize> = writes[*f].iter().filter(|w| w.value == Some(1) && d.sym[w.var].name.starts_with("MIS_")).map(|w| w.var).collect();
+        if vars.len() == 1 {
+            state.entry(*vars.first().unwrap()).or_insert(titles.first().unwrap().to_string());
         }
     }
 

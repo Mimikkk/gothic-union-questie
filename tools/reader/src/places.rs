@@ -1,7 +1,7 @@
 //! Where the people of the quests are.
 use crate::dat::*;
 use crate::model::*;
-use std::collections::HashMap;
+use crate::fast::*;
 
 #[derive(Default)]
 struct Person {
@@ -26,7 +26,7 @@ fn routine(m: &Model, f: usize) -> Vec<(String, i32)> {
             continue;
         }
         let args = &o[k.saturating_sub(7)..k];
-        let Some(w) = args.iter().filter_map(|x| m.d.text(*x)).last() else { continue };
+        let Some(w) = args.iter().rev().find_map(|x| m.d.text(*x)) else { continue };
         let n: Vec<i32> = args.iter().filter(|x| x.t == op::PUSH_INT).map(|x| x.v).collect();
         let (from, to) = match n.len() {
             l if name.contains("MIN") && l >= 4 => (n[l - 4], n[l - 2]),
@@ -56,9 +56,9 @@ pub fn starts(m: &Model) -> Vec<Option<Start>> {
     let d = &m.d;
     let var = |n: &str| d.by.get(n).map_or(-9, |&i| i as i32);
     let (npc, daily, id, name) = (var("C_INFO.NPC"), var("C_NPC.DAILY_ROUTINE"), var("C_NPC.ID"), var("C_NPC.NAME"));
-    let mut people: HashMap<usize, Person> = HashMap::new();
-    let mut who: HashMap<usize, usize> = HashMap::new();
-    let mut later: HashMap<i32, Vec<(bool, usize)>> = HashMap::new();
+    let mut people: Map<usize, Person> = Map::default();
+    let mut who: Map<usize, usize> = Map::default();
+    let mut later: Map<i32, Vec<(bool, usize)>> = Map::default();
     for i in 0..d.sym.len() {
         let o = m.body(i);
         for k in 2..o.len() {

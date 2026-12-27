@@ -221,7 +221,7 @@ It is used twice:
 
 No quest is left that nobody can begin. In Gothic I nearly everything begins before the choice of a camp.
 
-`tools/reader` (Rust) does all this from the files of the game: `cargo run --release -- report g2`. One pass takes about 0.2 s for Gothic II and 2 to 8 s for Archolos. The plugin runs it in the background, and keeps what never changes in the file of 6.2.
+`tools/reader` (Rust) does all this from the files of the game: `cargo run --release -- report g2`. One pass takes about 0.02 s for Gothic II and 0.2 s for Archolos, all of them together 0.25 s and 2 s on 16 threads. The plugin runs it in the background, and keeps what never changes in the file of 6.2.
 
 Not exact: quests that begin with an item come out too early when the item lies in a place that opens later. The table of places corrects those by title. In Archolos the number in the name of the topic counts as well.
 

@@ -1,7 +1,8 @@
 //! Links between quests: each quest is left out once, and what cannot happen then hangs on it.
 use crate::model::*;
 use crate::solve::*;
-use std::collections::{BTreeMap, BTreeSet, HashSet};
+use crate::fast::*;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
@@ -53,17 +54,17 @@ impl Game {
     }
 }
 
-/// Runs a job for 0..n on all processors.
-fn parallel<T: Send>(n: usize, job: impl Fn(usize) -> T + Sync) -> Vec<T> {
+/// Runs a job for 0..n on all processors. Each one gets its own helper.
+pub fn parallel<H: Clone + Sync, T: Send>(n: usize, helper: &H, job: impl Fn(&mut H, usize) -> T + Sync) -> Vec<T> {
     let next = AtomicUsize::new(0);
     let work = || {
-        let mut out = vec![];
+        let (mut h, mut out) = (helper.clone(), vec![]);
         loop {
             let i = next.fetch_add(1, Ordering::Relaxed);
             if i >= n {
                 return out;
             }
-            out.push((i, job(i)));
+            out.push((i, job(&mut h, i)));
         }
     };
     let threads = std::thread::available_parallelism().map_or(4, |x| x.get());
@@ -83,26 +84,28 @@ pub struct Facts {
 
 pub fn facts(m: &Model, g: &Game) -> Facts {
     let last = LAST_CHAPTER as usize;
-    let begins = parallel(g.sides.len() * last, |i| {
+    // The first run teaches the solver, the others start from what it knows
+    let mut solver = Solver::new(m);
+    let base = solver.run(&g.all_guilds(), LAST_CHAPTER, &Block::default());
+    let begins = parallel(g.sides.len() * last, &solver, |s, i| {
         let guilds = [g.none, g.sides[i / last].guilds].concat();
-        let w = solve(m, &guilds, (i % last) as i32 + 1, &Block::default());
+        let w = s.run(&guilds, (i % last) as i32 + 1, &Block::default());
         m.quests.iter().map(|q| w.begins(q)).collect::<Vec<_>>()
     });
     let chapter = |q: usize, s: usize| (0..last).find(|c| begins[s * last + c][q]).map(|c| c as i32 + 1);
     let first = (0..m.quests.len()).map(|q| (0..g.sides.len()).map(|s| chapter(q, s)).collect()).collect();
-    Facts { first, links: links(m, g) }
+    Facts { first, links: links(m, g, &solver, &base) }
 }
 
-fn links(m: &Model, g: &Game) -> BTreeMap<(usize, usize), Link> {
+fn links(m: &Model, g: &Game, solver: &Solver, base: &World) -> BTreeMap<(usize, usize), Link> {
     let q = &m.quests;
     let all = g.all_guilds();
-    let base = solve(m, &all, LAST_CHAPTER, &Block::default());
-    let own: Vec<HashSet<usize>> = q.iter().map(|x| x.events.iter().filter(|e| e.kind == Kind::Create).map(|e| e.f).collect()).collect();
-    let talks: Vec<HashSet<usize>> = own.iter().map(|x| x.iter().flat_map(|&f| m.dialogs_of(f)).collect()).collect();
+    let own: Vec<Set<usize>> = q.iter().map(|x| x.events.iter().filter(|e| e.kind == Kind::Create).map(|e| e.f).collect()).collect();
+    let talks: Vec<Set<usize>> = own.iter().map(|x| x.iter().flat_map(|&f| m.dialogs_of(f)).collect()).collect();
 
     // For each quest: what hangs on it
-    let hangs: Vec<BTreeMap<usize, Link>> = parallel(q.len(), |a| {
-        let w = solve(m, &all, LAST_CHAPTER, &Block::quest(m, &q[a]));
+    let hangs: Vec<BTreeMap<usize, Link>> = parallel(q.len(), solver, |s, a| {
+        let w = s.run(&all, LAST_CHAPTER, &Block::quest(m, &q[a]));
         let mut out = BTreeMap::new();
         for b in (0..q.len()).filter(|&b| b != a && base.begins(&q[b])) {
             if !w.begins(&q[b]) {

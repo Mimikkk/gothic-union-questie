@@ -5,6 +5,7 @@
 //!     cargo run --release -- var km Q205_         values that are never reached
 //!     cargo run --release -- off km FUNCTION      where a function is cut off
 mod dat;
+mod fast;
 mod model;
 mod places;
 mod report;
@@ -14,7 +15,8 @@ mod threads;
 use dat::*;
 use model::*;
 use solve::*;
-use std::collections::{BTreeMap, HashSet};
+use fast::*;
+use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Instant;
 use threads::*;
@@ -36,41 +38,34 @@ fn main() {
     }
     let name = a.get(2).expect("a name").to_uppercase();
     let t = Instant::now();
-    let w = solve(&m, &game.all_guilds(), LAST_CHAPTER, &Block::default());
+    let mut s = Solver::new(&m);
+    let w = s.run(&game.all_guilds(), LAST_CHAPTER, &Block::default());
     println!("solved in {:.1?}, given up on {} functions", t.elapsed(), w.wide);
     match what.as_str() {
         "why" => {
             // A quest by its code, or a function by its name
             let quest = m.quests.iter().find(|q| q.code == name);
             let from = quest.map_or_else(|| vec![m.d.by[&name]], |q| q.events.iter().filter(|e| e.kind == Kind::Create).map(|e| e.f).collect());
-            let mut seen = HashSet::new();
+            let mut seen = Set::default();
             for f in from {
-                why(&m, &w, f, 0, &mut seen);
+                why(&m, &s, &w, f, 0, &mut seen);
             }
         }
         "var" => {
             for (f, writes) in m.writes.iter().enumerate() {
                 for x in writes.iter().filter(|x| m.d.sym[x.var].name.starts_with(&name) && !w.reaches(f, x.k)) {
-                    println!("{} = {:?} not reached in {} (entered {}), values {}", m.d.sym[x.var].name, x.value, m.d.sym[f].name, w.done[f], values(&m, &w, x.var));
+                    println!("{} = {:?} not reached in {} (entered {}), values {}", m.d.sym[x.var].name, x.value, m.d.sym[f].name, w.done[f], s.show(&w, x.var));
                 }
             }
         }
-        "off" => off(&m, &w, m.d.by[&name]),
+        "off" => off(&m, &s, &w, m.d.by[&name]),
         "show" => println!("{}", m.d.show(m.d.by[&name])),
         _ => eprintln!("unknown command {what}"),
     }
 }
 
-fn values(m: &Model, w: &World, v: usize) -> String {
-    match &w.values[v] {
-        None => format!("{:?} (never written)", m.d.sym[v].ints),
-        Some(None) => "anything".into(),
-        Some(Some(x)) => format!("{x:?}"),
-    }
-}
-
 /// Conditions after which nothing can follow.
-fn off(m: &Model, w: &World, f: usize) {
+fn off(m: &Model, s: &Solver, w: &World, f: usize) {
     let o = m.body(f);
     for k in 1..o.len() {
         if !w.reaches(f, k - 1) || w.reaches(f, k) || o[k - 1].t != op::JUMP_IF {
@@ -79,12 +74,12 @@ fn off(m: &Model, w: &World, f: usize) {
         let part = &o[k.saturating_sub(10)..k];
         println!("{k}: {}", part.iter().map(|&x| m.d.word(x)).collect::<Vec<_>>().join(" "));
         for x in part.iter().filter(|x| x.t == op::PUSH_VAR && m.tracked[x.v as usize]) {
-            println!("      {} {}", m.d.name(x.v), values(m, w, x.v as usize));
+            println!("      {} {}", m.d.name(x.v), s.show(w, x.v as usize));
         }
     }
 }
 
-fn why(m: &Model, w: &World, f: usize, depth: usize, seen: &mut HashSet<usize>) {
+fn why(m: &Model, s: &Solver, w: &World, f: usize, depth: usize, seen: &mut Set<usize>) {
     if depth > 30 || !seen.insert(f) {
         return;
     }
@@ -104,13 +99,13 @@ fn why(m: &Model, w: &World, f: usize, depth: usize, seen: &mut HashSet<usize>) 
         let Some(&c) = m.cond.get(i) else { continue };
         println!("{pad}  dialog {} {} | {}", m.d.sym[*i].name, if w.live[*i] { "live" } else { "DEAD" }, m.d.show(c));
         for x in m.body(c).iter().filter(|x| x.t == op::PUSH_VAR && m.tracked[x.v as usize]) {
-            println!("{pad}      {} {}", m.d.name(x.v), values(m, w, x.v as usize));
+            println!("{pad}      {} {}", m.d.name(x.v), s.show(w, x.v as usize));
         }
         for x in m.body(c).iter().filter(|x| x.t == op::PUSH_INT) {
             let Some(j) = usize::try_from(x.v).ok().filter(|&j| j < m.is_dialog.len() && m.is_dialog[j]) else { continue };
             println!("{pad}      {} {}", m.d.sym[j].name, if w.live[j] { "live" } else { "DEAD" });
             if let (false, Some(&f)) = (w.live[j], m.info.get(&j)) {
-                why(m, w, f, depth + 1, seen);
+                why(m, s, w, f, depth + 1, seen);
             }
         }
     }
@@ -121,7 +116,7 @@ fn why(m: &Model, w: &World, f: usize, depth: usize, seen: &mut HashSet<usize>) 
                 println!("{pad}    made in {} (entered {}, reached {})", m.d.sym[g].name, w.done[g], w.reaches(g, k));
             }
         }
-        why(m, w, c, depth + 1, seen);
+        why(m, s, w, c, depth + 1, seen);
     }
 }
 
@@ -142,7 +137,7 @@ fn whole(g: &str, m: &Model, game: &Game) {
     for l in f.links.values() {
         *kinds.entry(*l).or_default() += 1;
     }
-    let touched: HashSet<usize> = f.links.keys().flat_map(|&(a, b)| [a, b]).collect();
+    let touched: Set<usize> = f.links.keys().flat_map(|&(a, b)| [a, b]).collect();
     println!("links {kinds:?}, quests with one: {} of {}", touched.len(), m.quests.len());
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
     report::write(&root, g, m, game, &f, &places::starts(m));
