@@ -313,8 +313,5 @@ Without the file nothing breaks: it is a new hero, and two heroes can be joined 
 | Journal | Questie replaces it, the old one stays within reach |
 | Heroes | One file, each hero can be looked at |
 | Hints | Counts by chapter and faction, and by place without a name |
-
-## 12. Open questions
-
-1. How exact is a place? The specification says a part of a city or one farm.
-2. Should a hint count quests that the hero can only begin later in the same chapter?
+| Places | A part of a city, one farm, one camp. Not a house |
+| What a hint counts | Only what can begin at this moment |
