@@ -201,7 +201,13 @@ void Test_OnFrame() {
     K32GetProcessMemoryInfo(GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS*)&m, sizeof(m));
     Log("TEST memory %u MB, hero %u, open %d", (unsigned)(m.PrivateUsage >> 20), questie_hero(Core()), questie_is_open(Core()));
   }
-  else if (s.op == "state") Log("TEST open %d, the game stands still %d, drawn %d times", questie_is_open(Core()), ogame->IsOnPause(), g_drawn);
+  else if (s.op == "goto") {
+    // like the command of the console
+    oCNpc::player->BeamTo(zSTRING(s.rest.c_str()));
+    if (zCWaypoint* w = ogame->GetGameWorld()->wayNet->GetNearestWaypoint(oCNpc::player->GetPositionWorld())) Log("TEST now near %s", w->name.ToChar());
+    wait = 30;
+  }
+  else if (s.op == "state") Log("TEST open %d, the game stands still %d, drawn %d times, talk is over %d", questie_is_open(Core()), ogame->IsOnPause(), g_drawn, oCInformationManager::GetInformationManager().HasFinished());
   else if (s.op == "quit") { Log("TEST done"); ExitProcess(0); }
   else if (s.op != "click" && s.op != "drag") Log("TEST !!! unknown step %s", s.op.c_str());
 }

@@ -117,8 +117,9 @@ pub extern "C" fn questie_journal(c: &mut Core) {
 pub extern "C" fn questie_load(c: &mut Core, hero: u32) {
     safe((), || {
         let t = std::mem::take(&mut c.topics);
+        let before = c.game.me().id;
         c.game.load_hero(hero, &t);
-        c.ui.reset();
+        if c.game.me().id == before { c.ui.reset() } else { c.ui.other_hero() }
     });
 }
 
@@ -128,7 +129,7 @@ pub extern "C" fn questie_new_game(c: &mut Core) {
         c.topics.clear();
         c.game.new_hero();
         c.game.journal(vec![]);
-        c.ui.reset();
+        c.ui.other_hero();
     });
 }
 

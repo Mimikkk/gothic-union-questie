@@ -215,7 +215,7 @@ impl Ui {
         self.look = None;
         self.goal = None;
         self.linking = None;
-        self.toast = None;
+        self.drop_toast();
         self.recent = None;
         self.recap = false;
     }
@@ -244,6 +244,21 @@ impl Ui {
                 self.chosen = Chosen::Quest(q.id);
             }
         }
+    }
+
+    /// A message about a place that nobody could see, because of a talk or a load, comes again.
+    fn drop_toast(&mut self) {
+        if let Some((title, _, _)) = self.toast.take() {
+            if self.announced.last().is_some_and(|a| a.0 == title) {
+                self.announced.pop();
+            }
+        }
+    }
+
+    /// Somebody else has not seen any message yet.
+    pub fn other_hero(&mut self) {
+        self.reset();
+        self.announced.clear();
     }
 
     /// The hero has come to a place where something can begin.

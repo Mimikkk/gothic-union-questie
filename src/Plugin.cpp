@@ -422,6 +422,15 @@ struct FunctionTable {
   }
 };
 
+// After a load Gothic II calculates some pictures without showing them. A message must not use up its time there
+static bool Unseen() {
+#if defined(__G1)
+  return false;
+#else
+  return ogame && ogame->m_bWorldEntered;
+#endif
+}
+
 int g_drawn = 0;
 static void __fastcall Blit_h(void*, void*) {
   g_drawn++;
@@ -445,7 +454,7 @@ static void __fastcall Blit_h(void*, void*) {
     asked = asks;
   }
   // a message waits until a talk is over
-  const bool talking = !open && (!oCInformationManager::GetInformationManager().HasFinished() || (ogame && ogame->IsOnPause()));
+  const bool talking = !open && (Unseen() || !oCInformationManager::GetInformationManager().HasFinished() || (ogame && ogame->IsOnPause()));
   unsigned count = 0;
   const QuestieVertex* v = questie_frame(g_core, (float)zrenderer->vid_xdim, (float)zrenderer->vid_ydim, talking ? 0 : seconds, g_tracker && !talking, g_messages && !talking, &count);
   if (v && count) DrawPicture(g_core, v, count);
@@ -478,7 +487,7 @@ void __fastcall Render_h(void* self, void* edx) {
     static int frame = 0;
     if (++frame % 30 == 0 && !IsOpen()) TellJournal(false);
     // the hints change slowly
-    if (g_places && frame % 180 == 0 && !IsOpen()) { TellReady(g_core); TellPlace(g_core); }
+    if (g_places && frame % 180 == 0 && !IsOpen() && !Unseen()) { TellReady(g_core); TellPlace(g_core); }
     const bool free = !IsOpen() && ogame && !ogame->IsOnPause() && oCInformationManager::GetInformationManager().HasFinished();
     static bool was = false;
     const bool down = g_key && zinput->KeyPressed(g_key);
