@@ -1,203 +1,203 @@
 # Made by tools/reader. G sides | Q code, title, place, chapter, sides, person, picture, x, y | T from, to, kind
 G	straż=2	Araxos=7
-Q	SQ104	Baranek	Silbach	1	3	Pasterz	key	-1832	-1274
-Q	SQ416	Bestia z Archolos	Wilcza Nora	4	3	Ramsey	book	1690	-598
-Q	GQ001	Bez śladu	Silbach	1	3	Kurt	eye	-1125	-1069
-Q	QM303	Braki w żywności	Miasto Archolos, koszary	3	1	Lennart	mask	548	175
-Q	Q104	Braterska pomoc	Silbach	1	3	Kurt	book	-1413	-1285
-Q	QM304	Bryłek kilka	Miasto Archolos, koszary	3	1	Winstan	gate	230	381
-Q	Q107	Chłopiec na posyłki	Wyspa	1	3	Bodowin	hood	-1114	-723
-Q	Q601	Czarna godzina	Klasztor	6	3	Notger	coin	-173	-2028
-Q	SQ415	Czas decyzji	Wilcza Nora	4	3	Loria	coin	1164	-407
-Q	SQ226	Czyste ulice	Miasto Archolos, okolice Gildii Kupieckiej	2	3	Matey	key	-170	2035
-Q	KQ403	Dla dobra publicznego	Miasto Archolos, Stare Miasto	4	2	Grayson	coin	330	920
-Q	CQ003	Dla koneserów	Miasto Archolos, Dzielnica Handlowa	1	3	Tomas	book	-1321	45
-Q	SQ411	Dom nie do poznania	Miasto Archolos, Stare Miasto	4	3	Danis	hood	551	1315
-Q	Q204	Dołączenie do Gildii Kupieckiej	Miasto Archolos, okolice Gildii Kupieckiej	2	3	Matey	coin	-61	1840
-Q	SQ230	Dzielnica Pięści	Miasto Archolos, Dzielnica Biedoty	2	3	Alena	herb	647	-1285
-Q	SQ507	Długa droga do domu	Przystań Łotrów	5	3	Uwięziona dziewczyna	coin	1379	526
-Q	SQ407	Ekspedycja	Ustronie Żeglarza	4	3	Liman	coin	-1726	778
-Q	SQ225	Folwark chłopięcy	Miasto Archolos, Dzielnica Mieszczańska	2	3	Bradlock	letter	-384	209
-Q	CQ001	Gambit Królewski	Miasto Archolos, Dzielnica Handlowa	1	3	Kuno	sword	-1538	48
-Q	SQ409	Gatunki inwazyjne	Miasto Archolos, Stare Miasto	4	3	Iker	mask	346	1496
-Q	SQ203	Gdzie drwa rąbią	Obóz węglarzy	2	3	Knut	eye	359	-2025
-Q	SQ313	Gdzie słów dużo	Miasto Archolos, okolice Gildii Kupieckiej	3	3	Trimegisto	eye	-67	2246
-Q	SQ421	Gojenie ran	Wilcza Nora	4	3	Egon	mask	1587	-775
-Q	SQ122	Gorące piaski	Bursztynowe Wybrzeże	1	3	Duncan	mask	-2600	1445
-Q	SQ116	Gorączka złota	~ Miejsce nieznane	2	3		coin	-81	-165
-Q	SQ310	Grochem o ścianę	Przystań Łotrów	3	3	Saul	key	1179	336
-Q	SQ311	Grosz do grosza	Kopalnia Królewska	3	3	Malen	sword	1183	1309
-Q	CQ004	Honor robotnika	Miasto Archolos, Dzielnica Biedoty	2	3	Ramona	hood	33	-1290
-Q	Q401	Im się należy	Wilcza Nora	4	3	Crednar	letter	961	-392
-Q	Q209	Jak igła w stogu siana	Wyspa	2	3	Edgar	coin	-1218	-343
-Q	QM402	Jak za starych czasów	Miasto Archolos, Dzielnica Biedoty	5	1	Weigar	book	349	-909
-Q	Q403	Jedyna droga do Jona	Wilcza Nora	4	3	Ulryk	key	1382	-393
-Q	Q302	Kilka gęb do obicia	Przystań Łotrów	3	3	Oscar	key	1272	145
-Q	SQ502	Kolekcjoner	Klasztor	5	3	Klasztorny ogrodnik	hood	-267	-2230
-Q	QM302	Kontraktorka	Miasto Archolos, koszary	3	1	Lennart	sword	432	381
-Q	SQ402	Krew myśliwego	Wyspa	4	3	Nelson	bow	-1025	-546
-Q	QM401	Krew o wino	Miasto Archolos, koszary	5	1	Roderich	cup	130	183
-Q	MG102	Kropla drąży skałę	Silbach	1	3	Tajemniczy Mag	book	-1108	-1465
-Q	Q304	Krwawa waluta	Przystań Łotrów	3	2	Cortez	coin	1679	129
-Q	SQ503	Król bez korony	Miasto Archolos, okolice Gildii Kupieckiej	5	3	Lorenzo	mask	552	1845
-Q	SQ410	Królowa cierni	Miasto Archolos, Dzielnica Handlowa	4	3	Lutz	gate	-1728	54
-Q	QA306	Kto jest kim	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Lorenzo	book	-280	2222
-Q	Q303	Kto zabił Stana	Przystań Łotrów	3	3	Cortez	mask	1586	-63
-Q	SQ227	Kupiec Ezekiel	Statek	2	3	Ezekiel	mask	-492	-957
-Q	PQ108	Legendarny przepis	Miasto Archolos, Dzielnica Rzemieślników	3	3	Odgar	herb	-800	1276
-Q	Q106	Lekarstwo dla Jorna	Silbach	1	3	Kurt	hood	-1331	-1089
-Q	SQ209	Lekcja historii	Miasto Archolos, Dzielnica Mieszczańska	2	3	Miron	book	-908	11
-Q	SQ413	Mały Upominek	Miasto Archolos, Dzielnica Rzemieślników	4	3	Południowiec	sword	-1203	1471
-Q	Q602	Miasto w ogniu	~ Miejsce nieznane	6	3		flame	134	-159
-Q	SQ420	Miecze i sandały	Przystań Łotrów	4	3	Mistrz Areny	sword	1489	143
-Q	SQ224	Miodowe Lata	Kopalnia Gildii Kupieckiej	2	3	Ergo	sword	-2147	-532
-Q	MG104	Mistrz i Marvin	Silbach	4	3	Tajemniczy Mag	hood	-1320	-1465
-Q	SQ123	Morskie opowieści	Ustronie Żeglarza	1	3	Sven	letter	-1840	991
-Q	SQ218	Mój nowy dom	Miasto Archolos, Dzielnica Portowa	2	3	Marynarz	mask	-604	738
-Q	Q502	Nadchodzący Sztorm	~ Miejsce nieznane	5	3		hood	134	-545
-Q	SQ210	Nadmorskie znalezisko	Farma Bermara	2	3	Willem	hood	-1935	1337
-Q	SQ510	Najwięksi będą najmniejszymi	Klasztor	5	3	Ingolf	letter	-485	-2221
-Q	CQ006	Naturalne metody	Miasto Archolos, Dzielnica Portowa	1	3	Ruud	key	-794	749
-Q	SQ231	Nie dla psa kiełbasa	Miasto Archolos, Dzielnica Rzemieślników	2	3	Stary pies	pot	-1219	1283
-Q	SQ404	Nie do podźwignięcia	Wilcza Nora	4	3	Lucas	letter	1274	-576
-Q	QA301	Nie przejdą	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Adelard	key	245	2048
-Q	SQ414	Nie zaznasz spokoju	Obóz węglarzy	4	3	Tonan	eye	573	-2036
-Q	SQ208	Niech stanie się światłość	Winnica Rity	2	3	Nayla	mask	1603	-1500
-Q	SQ514	Niech żyje król	Winnica Rity	5	3	Rita	hood	1598	-1306
-Q	PQ103	Niedźwiedzia przekąska	Miasto Archolos, Dzielnica Rzemieślników	3	3	Slager	gate	-1108	1080
-Q	SQ114	Niedźwiedzia przysługa	Kopalnia Gildii Kupieckiej	1	3	Bevin	gate	-2366	-505
-Q	SQ107	Nieostrożny zakład	Silbach	1	3	Veit	book	-1936	-1076
-Q	PQ105	Niestrawny eksperyment	Miasto Archolos, Dzielnica Handlowa	3	3	Hershlik	coin	-1844	248
-Q	Q206	Nieuczciwa konkurencja	Miasto Archolos, okolice Gildii Kupieckiej	2	2	Lorenzo	book	340	1828
-Q	SQ103	Nikt nie zostaje z tyłu	Wyspa	1	3	Rupert	book	-1325	-739
-Q	SQ204	Nocne wycie	Obóz węglarzy	2	3	Knut	key	674	-1823
-Q	SQ417	Nocny Wartownik	Wilcza Nora	4	3	Arethe	book	1380	-782
-Q	FMQ003	Nocny patrol	Miasto Archolos, koszary	2	3	Roderich	claw	-78	575
-Q	QM305	Nowe techniki	Miasto Archolos, koszary	3	1	Winstan	gate	23	363
-Q	SQ405	Nowe trunki	Wilcza Nora	4	3	Dirk	cup	975	-777
-Q	QA303	Nowe wytyczne	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Garos	sword	436	2434
-Q	SQ301	Nowy na Archolos?	Miasto Archolos, Dzielnica Mieszczańska	3	3	Bruno	sword	-804	207
-Q	Q202	Obywatel Marvin	Miasto Archolos, Dzielnica Portowa	2	3	Helga	key	-902	538
-Q	SQ515	Ocean żalu	Klasztor	5	3	Elfeg	letter	45	-2036
-Q	SQ112	Oczyścić brzeg	Wyspa	2	3	Carden	sword	-1421	-348
-Q	SQ109	Odnaleźć Rolfa	Silbach	1	3	Folkard	letter	-1726	-1460
-Q	QM301	Opatrzność z góry	Miasto Archolos, Dzielnica Biedoty	3	1	Weigar	mask	541	-1476
-Q	SQ125	Oporny uczeń	Farma Bermara	1	3	Bermar	hood	-2134	1328
-Q	QM203	Opowieść plagi	Miasto Archolos, koszary	2	1	Corum	coin	654	369
-Q	KQ407	Orkowa Zaraza	Miasto Archolos, Stare Miasto	5	3	Grayson	sword	-66	903
-Q	FMQ002	Oręż Strażnika	Miasto Archolos, koszary	2	3	Roderich	helm	122	583
-Q	SQ202	Ostatnia partia towaru	Silbach	2	3	Petra	crate	-1741	-1069
-Q	SQ117	Ostre jak brzytwa	Obóz węglarzy	1	3	Helmud	claw	880	-1828
-Q	SQ206	Otoczeni przez niebezpieczeństwo	Winnica Rity	2	3	Rita	letter	1391	-1318
-Q	SQ423	Owca między wilkami	Wilcza Nora	4	3	Brenda	claw	1167	-775
-Q	SQ217	Perły wody	Miasto Archolos, Dzielnica Portowa	2	3	Kobus	mask	-493	554
-Q	SQ223	Pijany przewodnik	Miasto Archolos, okolice Gildii Kupieckiej	2	3	Otmar	gate	34	2438
-Q	Q402	Po nitce do kłębka	Przystań Łotrów	4	3	Ivy	mask	1166	-50
-Q	Q101	Pod pokładem	Statek	1	3	Jorn	coin	-689	-1153
-Q	SQ207	Pod zastaw	Miasto Archolos, Dzielnica Rzemieślników	2	3	Luna	book	-593	1275
-Q	Q404	Podróż do wnętrza kopalni	~ Miejsce nieznane	4	3		pick	556	-160
-Q	Q514	Podziemia Vardhal	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	key	246	-1281
-Q	Q208	Pojawia się i znika	Miasto Archolos, Dzielnica Biedoty	2	2	Pablo	eye	-60	-1095
-Q	CQ002	Polowanie z Allanem	Miasto Archolos, Dzielnica Handlowa	1	3	Frida	claw	-1432	250
-Q	SQ221	Pomoc dla powodzian	Wyspa	2	3	Albyn	mask	-1438	-546
-Q	Q405	Ponowne spotkanie	~ Miejsce nieznane	4	3		key	333	-167
-Q	SQ102	Porządki	Silbach	1	3	Bastian	key	-1634	-1268
-Q	FAQ001	Posłaniec Dimy	Miasto Archolos, okolice Gildii Kupieckiej	1	3	Dima	letter	40	2027
-Q	SQ219	Powiew Północy	Miasto Archolos, okolice Gildii Kupieckiej	2	3	Gard	letter	-282	1831
-Q	PQ104	Praca dla alchemika	Miasto Archolos, Dzielnica Handlowa	2	3	Hershlik	hood	-1629	253
-Q	PQ109	Praca dla cieśli	Miasto Archolos, Dzielnica Rzemieślników	2	3	Davis	sword	-1000	1279
-Q	PQ102	Praca dla kowala	Miasto Archolos, Dzielnica Rzemieślników	2	3	Odgar	hammer	-891	1085
-Q	PQ101	Praca dla rzeźnika	Miasto Archolos, Dzielnica Rzemieślników	2	3	Slager	coin	-1303	1084
-Q	PQ106	Praca dla łuczarza	Miasto Archolos, Dzielnica Handlowa	2	3	Frida	hood	-1214	239
-Q	SQ424	Prawda w oczy kole	Miasto Archolos, Stare Miasto	4	3	Lida	sword	442	1100
-Q	Q515	Prawowity dziedzic	Klasztor	5	3	Riordian	key	-61	-2221
-Q	FAQ003	Problematyczna Trójka	Miasto Archolos, Dzielnica Portowa	1	3	Helga	book	-400	755
-Q	SQ406	Przełomowe Odkrycie	Wilcza Nora	4	3	Yezegan	letter	1585	-403
-Q	QA203	Przyczółek potrzebny od zaraz	Miasto Archolos, okolice Gildii Kupieckiej	2	2	Lorenzo	hood	349	2229
-Q	Q505	Przygotowania do wyprawy	Klasztor	5	3	Riordian	key	-272	-1815
-Q	Q203	Przyjęcie do straży miejskiej	Miasto Archolos, okolice Gildii Kupieckiej	2	3	Matey	helm	133	1838
-Q	SQ418	Przywódca stada	~ Miejsce nieznane	4	3		hood	249	-357
-Q	Q312	Raport z prac	Przystań Łotrów	3	3	Ivy	letter	972	347
-Q	SQ201	Raz na wozie...	Ustronie Żeglarza	2	3	Salzer	key	-1930	779
-Q	Q509	Robota dla twardzieli	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	herb	139	-1082
-Q	Q307	Rozwiązywanie języków	Bagna	3	3	Duży Ben	book	956	885
-Q	Q503	Ruiny zamku	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	hood	-64	-1493
-Q	SQ303	Sakiewka Larry'ego	Bagna	3	3	Larry	key	1160	886
-Q	Q506	Siła robocza	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	key	341	-1476
-Q	SQ127	Skarby Archolos	Winnica Valerio	1	3	Gumbert	ring	-2396	-1028
-Q	SQ509	Skrzydełko czy nóżka?	Klasztor	5	3	Rierol	coin	-470	-1837
-Q	SQ506	Sokoli wzrok	Klasztor	5	3	Artur	eye	-375	-2033
-Q	Q108	Spotkanie po latach	Silbach	1	3	Kurt	mask	-1209	-1279
-Q	SQ115	Sprawa życia lub śmierci	Wyspa	1	3	Jil	mask	-1629	-353
-Q	SQ120	Spóźniony pracownik	Winnica Rity	1	3	Rita	coin	1389	-1508
-Q	SQ101	Spłata długu	Silbach	1	3	Bastian	coin	-1532	-1080
-Q	Q400	Srebrna podszewka	~ Miejsce nieznane	4	3		book	654	-355
-Q	SQ419	Srebro i stal	Wyspa	4	3	Drwal	sword	-1531	-743
-Q	QM201	Stare porachunki	Miasto Archolos, Dzielnica Biedoty	2	1	Weigar	coin	443	-1289
-Q	Q305	Starzy znajomi	Przystań Łotrów	3	3	Cortez	book	1066	154
-Q	KQ406	Statek w porcie jest bezpieczny	Miasto Archolos, Stare Miasto	5	3	Grayson	sextant	35	1115
-Q	QA304	Straż nocna	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Otmar	helm	442	2038
-Q	SQ504	Strażnik Równowagi	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	helm	555	-1093
-Q	FMQ001	Szkolenie Rekrutów	Miasto Archolos, koszary	2	3	Roderich	sword	552	565
-Q	SQ121	Sztuka pisania	Klasztor	1	3	Riordian	hood	-671	-2221
-Q	FAQ004	Ta ryba nie śmierdzi	Miasto Archolos, Dzielnica Handlowa	2	3	Armar	pot	-1530	449
-Q	SQ412	Talerz ciepłej strawy	Miasto Archolos, Stare Miasto	4	3	Ernesto	coin	122	1309
-Q	SQ312	Tani strażnicy	Kopalnia Królewska	3	3	Lewko	helm	973	1297
-Q	SQ314	Teatr obitej twarzy	Miasto Archolos, Stare Miasto	3	3	Ochroniarz	sword	349	1314
-Q	QM202	Ten się nada	Miasto Archolos, Dzielnica Rzemieślników	2	1	Oktav	key	-699	1075
-Q	QA305	To nie twoje	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Adelard	gate	130	2234
-Q	QA302	Transakcja ze zwiadem	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Garos	mask	541	2236
-Q	Q207	Tropem winnych porywaczy	Kopalnia Gildii Kupieckiej	2	1	Berto	hood	-2063	-314
-Q	Q105	Trzeba to rozchodzić	Wyspa	1	3	Albyn	mask	-1742	-724
-Q	SQ105	Trzy prace alchemika	Wyspa	1	3	Lokvar	coin	-1645	-550
-Q	Q306	Turniej	Przystań Łotrów	3	3	Cortez	letter	958	-39
-Q	MG101	U źródeł wiedzy	Silbach	1	3	Tajemniczy Mag	gate	-1944	-1479
-Q	SQ317	Ucieczka	Przystań Łotrów	3	3	Homer	chain	1377	-53
-Q	SQ505	Uciszyć Krzykacza	~ Miejsce nieznane	5	3		key	538	-546
-Q	SQ118	Ukochana córka	Statek	1	3	Ezekiel	letter	-494	-1169
-Q	Q603	Upadek	~ Miejsce nieznane	6	3		mask	34	-372
-Q	SQ316	Uprowadzona	Miasto Archolos, Dzielnica Rzemieślników	3	3	Nadine	mask	-803	1481
-Q	KQ402	Vengardzkie sukienki	Miasto Archolos, Stare Miasto	4	1	Grayson	book	131	921
-Q	Q308	W biały dzień	Miasto Archolos, koszary	3	3	Roderich	gate	-84	186
-Q	Q309	W biały dzień (Trop grotu)	Miasto Archolos, Dzielnica Mieszczańska	3	3	Volker	hood	-706	23
-Q	Q311	W biały dzień (Trop ulotek)	Miasto Archolos, Dzielnica Mieszczańska	3	3	Volker	mask	-499	7
-Q	SQ305	W biały dzień (Trop więźnia)	Miasto Archolos, Dzielnica Mieszczańska	3	3	Volker	mask	-601	220
-Q	SQ213	W cichej mgle	Miasto Archolos, Dzielnica Handlowa	2	3	Lutz	mask	-1943	43
-Q	KQ404	W ekstremalnych warunkach	Miasto Archolos, Stare Miasto	5	3	Grayson	flame	231	1109
-Q	Q102	W gorącej wodzie kąpany	~ Miejsce nieznane	1	3		gate	-69	-550
-Q	SQ111	W młynie jak w młynie	Silbach	1	3	Osvald	sword	-1526	-1481
-Q	Q103	W poszukiwaniu azylu	Silbach	1	3	Viktor	book	-1007	-1287
-Q	KQ401	W służbie jego królewskiej mości	Miasto Archolos, koszary	4	3	Roderich	book	346	571
-Q	SQ113	Wieczne odpoczywanie	Obóz węglarzy	1	3	Fane	letter	456	-1838
-Q	SQ513	Wilcza protekcja	Winnica Rity	5	3	Iwo	claw	1187	-1498
-Q	SQ403	Wilczych skór wiele	Wilcza Nora	4	3	Baes	claw	1474	-581
-Q	SQ126	Winowajca	Winnica Valerio	1	3	Stary Liam	cup	-2609	-1041
-Q	SQ302	Wodna przekąska	Obóz węglarzy	3	3	Helmud	book	765	-2008
-Q	Q406	Wodny Krąg	Miasto Archolos, Dzielnica Biedoty	4	3	Tajemniczy nieznajomy	sword	344	-1084
-Q	PQ107	Wojna kupców	Miasto Archolos, Dzielnica Handlowa	3	3	Frida	coin	-1729	441
-Q	SQ508	Wojownik Innosa	Miasto Archolos, Dzielnica Świątynna	5	3	Candac	sword	-488	-530
-Q	CQ005	Wola nieba	Miasto Archolos, Dzielnica Świątynna	1	3	Tengral	mask	-486	-345
-Q	QA202	Współpraca z Ramhą	Miasto Archolos, okolice Gildii Kupieckiej	2	2	Lorenzo	letter	241	2432
-Q	KQ405	Wszystko jest w porządku	Miasto Archolos, Stare Miasto	4	3	Grayson	coin	544	923
-Q	MG103	Wszystko płynie	~ Miejsce nieznane	3	3		mask	335	-559
-Q	SQ422	Wybredna elita	Miasto Archolos, Stare Miasto	4	3	Zanzibart	coin	656	1111
-Q	Q201	Wyruszamy do miasta	Wyspa	2	3	Edgar	book	-1217	-543
-Q	FAQ002	Wyrwać chwasta	Miasto Archolos, Stare Miasto	2	3	Ernesto	gate	-82	1312
-Q	Q504	Wyszkoleni ludzie	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	key	135	-1478
-Q	Q301	Wśród Łotrów	~ Miejsce nieznane	3	3	Thiago	key	445	-346
-Q	Q501	Z deszczu pod rynnę...	Klasztor	5	3	Riordian	coin	-577	-2029
-Q	PQ110	Za kilka wytrychów	Miasto Archolos, Dzielnica Rzemieślników	3	3	Davis	key	-1002	1469
-Q	SQ124	Za zamkniętymi drzwiami	Ustronie Żeglarza	1	3	Zachary	key	-1638	978
-Q	SQ511	Zaginione okruszki	Kopalnia Królewska	5	3	Lucio	eye	1182	1496
-Q	Q205	Zaginiony oddział	Miasto Archolos, koszary	2	1	Roderich	eye	340	181
-Q	SQ304	Zakopane skarby	Przystań Łotrów	3	3	Moritz	ring	1575	351
-Q	QA401	Zamykamy interes	Miasto Archolos, okolice Gildii Kupieckiej	5	2	Lorenzo	coin	659	2033
-Q	SQ229	Zielona latarnia	Miasto Archolos, Dzielnica Portowa	2	3	Nevil	herb	-689	535
-Q	SQ228	Zniszczone plony	Farma Bermara	2	3	Willem	hood	-1928	1512
-Q	SQ309	Złote Innosy	Miasto Archolos, Dzielnica Świątynna	3	3	Candac	coin	-689	-517
-Q	SQ119	Złoty interes	Kopalnia Gildii Kupieckiej	1	3	Roel	coin	-2249	-309
-Q	SQ512	Światło w ciemności	Wilcza Nora	5	3	Brenda	letter	1067	-600
-Q	SQ315	Żądełko	Przystań Łotrów	3	3	Oscar	key	1378	334
+Q	SQ104	Baranek	Silbach	1	3	Pasterz	key	-1794	-1749
+Q	SQ416	Bestia z Archolos	Wilcza Nora	4	3	Ramsey	book	1843	-476
+Q	GQ001	Bez śladu	Silbach	1	3	Kurt	eye	-1276	-1156
+Q	QM303	Braki w żywności	Miasto Archolos, koszary	3	1	Lennart	mask	-647	646
+Q	Q104	Braterska pomoc	Silbach	1	3	Kurt	book	-1388	-1345
+Q	QM304	Bryłek kilka	Miasto Archolos, koszary	3	1	Winstan	gate	-244	1041
+Q	Q107	Chłopiec na posyłki	Wyspa	1	3	Bodowin	hood	-1290	-573
+Q	Q601	Czarna godzina	Klasztor	6	3	Notger	coin	-55	-2286
+Q	SQ415	Czas decyzji	Wilcza Nora	4	3	Loria	coin	1421	-474
+Q	SQ226	Czyste ulice	Miasto Archolos, okolice Gildii Kupieckiej	2	3	Matey	key	-246	-224
+Q	KQ403	Dla dobra publicznego	Miasto Archolos, Stare Miasto	4	2	Grayson	coin	904	987
+Q	CQ003	Dla koneserów	Miasto Archolos, Dzielnica Handlowa	1	3	Tomas	book	-1067	742
+Q	SQ411	Dom nie do poznania	Miasto Archolos, Stare Miasto	4	3	Danis	hood	1106	1393
+Q	Q204	Dołączenie do Gildii Kupieckiej	Miasto Archolos, okolice Gildii Kupieckiej	2	3	Matey	coin	-452	-228
+Q	SQ230	Dzielnica Pięści	Miasto Archolos, Dzielnica Biedoty	2	3	Alena	herb	54	-1724
+Q	SQ507	Długa droga do domu	Przystań Łotrów	5	3	Uwięziona dziewczyna	coin	993	-1213
+Q	SQ407	Ekspedycja	Ustronie Żeglarza	4	3	Liman	coin	-1289	1284
+Q	SQ225	Folwark chłopięcy	Miasto Archolos, Dzielnica Mieszczańska	2	3	Bradlock	letter	-550	1402
+Q	CQ001	Gambit Królewski	Miasto Archolos, Dzielnica Handlowa	1	3	Kuno	sword	-1264	355
+Q	SQ409	Gatunki inwazyjne	Miasto Archolos, Stare Miasto	4	3	Iker	mask	901	1604
+Q	SQ203	Gdzie drwa rąbią	Obóz węglarzy	2	3	Knut	eye	-1139	1923
+Q	SQ313	Gdzie słów dużo	Miasto Archolos, okolice Gildii Kupieckiej	3	3	Trimegisto	eye	-29	-407
+Q	SQ421	Gojenie ran	Wilcza Nora	4	3	Egon	mask	2132	-275
+Q	SQ122	Gorące piaski	Bursztynowe Wybrzeże	1	3	Duncan	mask	-2613	1410
+Q	SQ116	Gorączka złota	~ Miejsce nieznane	2	3		coin	389	-86
+Q	SQ310	Grochem o ścianę	Przystań Łotrów	3	3	Saul	key	488	-1402
+Q	SQ311	Grosz do grosza	Kopalnia Królewska	3	3	Malen	sword	1722	-1470
+Q	CQ004	Honor robotnika	Miasto Archolos, Dzielnica Biedoty	2	3	Ramona	hood	-54	-1540
+Q	Q401	Im się należy	Wilcza Nora	4	3	Crednar	letter	1422	-76
+Q	Q209	Jak igła w stogu siana	Wyspa	2	3	Edgar	coin	-1388	-181
+Q	QM402	Jak za starych czasów	Miasto Archolos, Dzielnica Biedoty	5	1	Weigar	book	-138	-1140
+Q	Q403	Jedyna droga do Jona	Wilcza Nora	4	3	Ulryk	key	1624	-466
+Q	Q302	Kilka gęb do obicia	Przystań Łotrów	3	3	Oscar	key	882	-1007
+Q	SQ502	Kolekcjoner	Klasztor	5	3	Klasztorny ogrodnik	hood	-152	-2471
+Q	QM302	Kontraktorka	Miasto Archolos, koszary	3	1	Lennart	sword	77	854
+Q	SQ402	Krew myśliwego	Wyspa	4	3	Nelson	bow	-1170	-379
+Q	QM401	Krew o wino	Miasto Archolos, koszary	5	1	Roderich	cup	-446	660
+Q	MG102	Kropla drąży skałę	Silbach	1	3	Tajemniczy Mag	book	-973	-1741
+Q	Q304	Krwawa waluta	Przystań Łotrów	3	2	Cortez	coin	1210	-1208
+Q	SQ503	Król bez korony	Miasto Archolos, okolice Gildii Kupieckiej	5	3	Lorenzo	mask	78	-621
+Q	SQ410	Królowa cierni	Silbach	4	3	Martha	gate	-977	-1361
+Q	QA306	Kto jest kim	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Lorenzo	book	-860	-424
+Q	Q303	Kto zabił Stana	Przystań Łotrów	3	3	Cortez	mask	1098	-1407
+Q	SQ227	Kupiec Ezekiel	Statek	2	3	Ezekiel	mask	-2420	-1111
+Q	PQ108	Legendarny przepis	Miasto Archolos, Dzielnica Rzemieślników	3	3	Odgar	herb	609	655
+Q	Q106	Lekarstwo dla Jorna	Silbach	1	3	Kurt	hood	-1174	-1349
+Q	SQ209	Lekcja historii	Miasto Archolos, Dzielnica Mieszczańska	2	3	Miron	book	-649	1589
+Q	SQ413	Mały Upominek	Miasto Archolos, Dzielnica Rzemieślników	4	3	Południowiec	sword	1018	663
+Q	Q602	Miasto w ogniu	~ Miejsce nieznane	6	3		flame	582	-66
+Q	SQ420	Miecze i sandały	Przystań Łotrów	4	3	Mistrz Areny	sword	695	-1397
+Q	SQ224	Miodowe Lata	Kopalnia Gildii Kupieckiej	2	3	Ergo	sword	-1794	353
+Q	MG104	Mistrz i Marvin	Silbach	4	3	Tajemniczy Mag	hood	-1195	-1744
+Q	SQ123	Morskie opowieści	Ustronie Żeglarza	1	3	Sven	letter	-1588	1093
+Q	SQ218	Mój nowy dom	Miasto Archolos, Dzielnica Portowa	2	3	Marynarz	mask	-329	306
+Q	Q502	Nadchodzący Sztorm	~ Miejsce nieznane	5	3		hood	378	-458
+Q	SQ210	Nadmorskie znalezisko	Farma Bermara	2	3	Willem	hood	-2018	1217
+Q	SQ510	Najwięksi będą najmniejszymi	Klasztor	5	3	Ingolf	letter	-785	-2465
+Q	CQ006	Naturalne metody	Miasto Archolos, Dzielnica Portowa	1	3	Ruud	key	-542	308
+Q	SQ231	Nie dla psa kiełbasa	Miasto Archolos, Dzielnica Rzemieślników	2	3	Stary pies	pot	1109	472
+Q	SQ404	Nie do podźwignięcia	Wilcza Nora	4	3	Lucas	letter	1534	-283
+Q	QA301	Nie przejdą	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Adelard	key	-652	-801
+Q	SQ414	Nie zaznasz spokoju	Obóz węglarzy	4	3	Tonan	eye	-625	2116
+Q	SQ208	Niech stanie się światłość	Winnica Rity	2	3	Nayla	mask	1938	1333
+Q	SQ514	Niech żyje król	Winnica Rity	5	3	Rita	hood	1945	1539
+Q	PQ103	Niedźwiedzia przekąska	Miasto Archolos, Dzielnica Rzemieślników	3	3	Slager	gate	594	277
+Q	SQ114	Niedźwiedzia przysługa	Kopalnia Gildii Kupieckiej	1	3	Bevin	gate	-1994	351
+Q	SQ107	Nieostrożny zakład	Silbach	1	3	Veit	book	-1394	-1739
+Q	PQ105	Niestrawny eksperyment	Miasto Archolos, Dzielnica Handlowa	3	3	Hershlik	coin	-1473	762
+Q	Q206	Nieuczciwa konkurencja	Miasto Archolos, okolice Gildii Kupieckiej	2	2	Lorenzo	book	-445	-801
+Q	SQ103	Nikt nie zostaje z tyłu	Wyspa	1	3	Rupert	book	-1891	-569
+Q	SQ204	Nocne wycie	Obóz węglarzy	2	3	Knut	key	-718	1925
+Q	SQ417	Nocny Wartownik	Wilcza Nora	4	3	Arethe	book	1931	-285
+Q	FMQ003	Nocny patrol	Miasto Archolos, koszary	2	3	Roderich	claw	-134	845
+Q	QM305	Nowe techniki	Miasto Archolos, koszary	3	1	Winstan	gate	-21	1041
+Q	SQ405	Nowe trunki	Wilcza Nora	4	3	Dirk	cup	1624	-76
+Q	QA303	Nowe wytyczne	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Garos	sword	-558	-606
+Q	SQ301	Nowy na Archolos?	Miasto Archolos, Dzielnica Mieszczańska	3	3	Bruno	sword	-452	1576
+Q	Q202	Obywatel Marvin	Miasto Archolos, Dzielnica Portowa	2	3	Helga	key	-439	130
+Q	SQ515	Ocean żalu	Klasztor	5	3	Elfeg	letter	-265	-2264
+Q	SQ112	Oczyścić brzeg	Wyspa	2	3	Carden	sword	-1590	-177
+Q	SQ109	Odnaleźć Rolfa	Silbach	1	3	Folkard	letter	-1605	-1750
+Q	QM301	Opatrzność z góry	Miasto Archolos, Dzielnica Biedoty	3	1	Weigar	mask	-456	-1536
+Q	SQ125	Oporny uczeń	Farma Bermara	1	3	Bermar	hood	-2223	1194
+Q	QM203	Opowieść plagi	Miasto Archolos, koszary	2	1	Corum	coin	-436	1063
+Q	KQ407	Orkowa Zaraza	Miasto Archolos, Stare Miasto	5	3	Grayson	sword	482	1390
+Q	FMQ002	Oręż Strażnika	Miasto Archolos, koszary	2	3	Roderich	helm	-32	672
+Q	SQ202	Ostatnia partia towaru	Silbach	2	3	Petra	crate	-1813	-1333
+Q	SQ117	Ostre jak brzytwa	Obóz węglarzy	1	3	Helmud	claw	-822	2126
+Q	SQ206	Otoczeni przez niebezpieczeństwo	Winnica Rity	2	3	Rita	letter	1734	1536
+Q	SQ423	Owca między wilkami	Wilcza Nora	4	3	Brenda	claw	2031	-70
+Q	SQ217	Perły wody	Miasto Archolos, Dzielnica Portowa	2	3	Kobus	mask	-134	313
+Q	SQ223	Pijany przewodnik	Miasto Archolos, okolice Gildii Kupieckiej	2	3	Otmar	gate	-27	-804
+Q	Q402	Po nitce do kłębka	Przystań Łotrów	4	3	Ivy	mask	891	-794
+Q	Q101	Pod pokładem	Statek	1	3	Jorn	coin	-2225	-910
+Q	SQ207	Pod zastaw	Miasto Archolos, Dzielnica Rzemieślników	2	3	Luna	book	1018	260
+Q	Q404	Podróż do wnętrza kopalni	~ Miejsce nieznane	4	3		pick	992	-67
+Q	Q514	Podziemia Vardhal	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	key	-248	-1548
+Q	Q208	Pojawia się i znika	Miasto Archolos, Dzielnica Biedoty	2	2	Pablo	eye	-569	-1340
+Q	CQ002	Polowanie z Allanem	Miasto Archolos, Dzielnica Handlowa	1	3	Frida	claw	-1365	567
+Q	SQ221	Pomoc dla powodzian	Wyspa	2	3	Albyn	mask	-1589	-360
+Q	Q405	Ponowne spotkanie	~ Miejsce nieznane	4	3		key	804	-81
+Q	SQ102	Porządki	Silbach	1	3	Bastian	key	-1293	-1543
+Q	FAQ001	Posłaniec Dimy	Miasto Archolos, okolice Gildii Kupieckiej	1	3	Dima	letter	-246	-419
+Q	SQ219	Powiew Północy	Miasto Archolos, okolice Gildii Kupieckiej	2	3	Gard	letter	-231	-808
+Q	PQ104	Praca dla alchemika	Miasto Archolos, Dzielnica Handlowa	2	3	Hershlik	hood	-1262	744
+Q	PQ109	Praca dla cieśli	Miasto Archolos, Dzielnica Rzemieślników	2	3	Davis	sword	709	461
+Q	PQ102	Praca dla kowala	Miasto Archolos, Dzielnica Rzemieślników	2	3	Odgar	hammer	492	458
+Q	PQ101	Praca dla rzeźnika	Miasto Archolos, Dzielnica Rzemieślników	2	3	Slager	coin	393	282
+Q	PQ106	Praca dla łuczarza	Miasto Archolos, Dzielnica Handlowa	2	3	Frida	hood	-1177	558
+Q	SQ424	Prawda w oczy kole	Miasto Archolos, Stare Miasto	4	3	Lida	sword	998	1205
+Q	Q515	Prawowity dziedzic	Klasztor	5	3	Riordian	key	-361	-2472
+Q	FAQ003	Problematyczna Trójka	Miasto Archolos, Dzielnica Portowa	1	3	Helga	book	-233	133
+Q	SQ406	Przełomowe Odkrycie	Wilcza Nora	4	3	Yezegan	letter	1728	-271
+Q	QA203	Przyczółek potrzebny od zaraz	Miasto Archolos, okolice Gildii Kupieckiej	2	2	Lorenzo	hood	-665	-415
+Q	Q505	Przygotowania do wyprawy	Klasztor	5	3	Riordian	key	-352	-2074
+Q	Q203	Przyjęcie do straży miejskiej	Miasto Archolos, koszary	2	3	Roderich	helm	-332	866
+Q	SQ418	Przywódca stada	~ Miejsce nieznane	4	3		hood	897	-275
+Q	Q312	Raport z prac	Przystań Łotrów	3	3	Ivy	letter	480	-1003
+Q	SQ201	Raz na wozie...	Ustronie Żeglarza	2	3	Salzer	key	-1392	1100
+Q	Q509	Robota dla twardzieli	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	herb	-356	-1349
+Q	Q307	Rozwiązywanie języków	Bagna	3	3	Duży Ben	book	476	-1727
+Q	Q503	Ruiny zamku	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	hood	-152	-1739
+Q	SQ303	Sakiewka Larry'ego	Bagna	3	3	Larry	key	684	-1732
+Q	Q506	Siła robocza	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	key	-559	-1727
+Q	SQ127	Skarby Archolos	Winnica Valerio	1	3	Gumbert	ring	-2594	-1486
+Q	SQ509	Skrzydełko czy nóżka?	Klasztor	5	3	Rierol	coin	-571	-2088
+Q	SQ506	Sokoli wzrok	Klasztor	5	3	Artur	eye	-475	-2272
+Q	Q108	Spotkanie po latach	Silbach	1	3	Kurt	mask	-1080	-1543
+Q	SQ115	Sprawa życia lub śmierci	Wyspa	1	3	Jil	mask	-1802	-168
+Q	SQ120	Spóźniony pracownik	Winnica Rity	1	3	Rita	coin	1732	1333
+Q	SQ101	Spłata długu	Silbach	1	3	Bastian	coin	-1605	-1358
+Q	Q400	Srebrna podszewka	~ Miejsce nieznane	4	3		book	1097	-256
+Q	SQ419	Srebro i stal	Wyspa	4	3	Drwal	sword	-1481	-579
+Q	QM201	Stare porachunki	Miasto Archolos, Dzielnica Biedoty	2	1	Weigar	coin	-138	-1353
+Q	Q305	Starzy znajomi	Przystań Łotrów	3	3	Cortez	book	573	-1190
+Q	KQ406	Statek w porcie jest bezpieczny	Miasto Archolos, Stare Miasto	5	3	Grayson	sextant	689	1401
+Q	QA304	Straż nocna	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Otmar	helm	-129	-622
+Q	SQ504	Strażnik Równowagi	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	helm	163	-1541
+Q	FMQ001	Szkolenie Rekrutów	Miasto Archolos, koszary	2	3	Roderich	sword	-547	854
+Q	SQ121	Sztuka pisania	Klasztor	1	3	Riordian	hood	-675	-2267
+Q	FAQ004	Ta ryba nie śmierdzi	Miasto Archolos, Dzielnica Handlowa	2	3	Armar	pot	-1074	352
+Q	SQ412	Talerz ciepłej strawy	Miasto Archolos, Stare Miasto	4	3	Ernesto	coin	587	1206
+Q	SQ312	Tani strażnicy	Kopalnia Królewska	3	3	Lewko	helm	1522	-1488
+Q	SQ314	Teatr obitej twarzy	Miasto Archolos, Stare Miasto	3	3	Ochroniarz	sword	905	1388
+Q	QM202	Ten się nada	Miasto Archolos, Dzielnica Rzemieślników	2	1	Oktav	key	383	652
+Q	QA305	To nie twoje	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Adelard	gate	-758	-628
+Q	QA302	Transakcja ze zwiadem	Miasto Archolos, okolice Gildii Kupieckiej	3	2	Garos	mask	-349	-628
+Q	Q207	Tropem winnych porywaczy	Kopalnia Gildii Kupieckiej	2	1	Berto	hood	-1891	168
+Q	Q105	Trzeba to rozchodzić	Wyspa	1	3	Albyn	mask	-1695	-568
+Q	SQ105	Trzy prace alchemika	Wyspa	1	3	Lokvar	coin	-1795	-381
+Q	Q306	Turniej	Przystań Łotrów	3	3	Cortez	letter	687	-1013
+Q	MG101	U źródeł wiedzy	Silbach	1	3	Tajemniczy Mag	gate	-1496	-1543
+Q	SQ317	Ucieczka	Przystań Łotrów	3	3	Homer	chain	1105	-989
+Q	SQ505	Uciszyć Krzykacza	~ Miejsce nieznane	5	3		key	787	-479
+Q	SQ118	Ukochana córka	Statek	1	3	Ezekiel	letter	-2212	-1118
+Q	Q603	Upadek	~ Miejsce nieznane	6	3		mask	693	-258
+Q	SQ316	Uprowadzona	Miasto Archolos, Dzielnica Rzemieślników	3	3	Nadine	mask	793	260
+Q	KQ402	Vengardzkie sukienki	Miasto Archolos, Stare Miasto	4	1	Grayson	book	697	1007
+Q	Q308	W biały dzień	Miasto Archolos, koszary	3	3	Roderich	gate	-641	1048
+Q	Q309	W biały dzień (Trop grotu)	Miasto Archolos, Dzielnica Mieszczańska	3	3	Volker	hood	-859	1577
+Q	Q311	W biały dzień (Trop ulotek)	Miasto Archolos, Dzielnica Mieszczańska	3	3	Volker	mask	-968	1405
+Q	SQ305	W biały dzień (Trop więźnia)	Miasto Archolos, Dzielnica Mieszczańska	3	3	Volker	mask	-766	1389
+Q	SQ213	W cichej mgle	Miasto Archolos, Dzielnica Handlowa	2	3	Lutz	mask	-1488	355
+Q	KQ404	W ekstremalnych warunkach	Miasto Archolos, Stare Miasto	5	3	Grayson	flame	808	1202
+Q	Q102	W gorącej wodzie kąpany	~ Miejsce nieznane	1	3		gate	491	-262
+Q	SQ111	W młynie jak w młynie	Silbach	1	3	Osvald	sword	-1693	-1534
+Q	Q103	W poszukiwaniu azylu	Silbach	1	3	Viktor	book	-877	-1555
+Q	KQ401	W służbie jego królewskiej mości	Miasto Archolos, Dzielnica Rzemieślników	4	3	Alcas	book	813	661
+Q	SQ113	Wieczne odpoczywanie	Obóz węglarzy	1	3	Fane	letter	-942	1937
+Q	SQ513	Wilcza protekcja	Winnica Rity	5	3	Iwo	claw	1530	1345
+Q	SQ403	Wilczych skór wiele	Wilcza Nora	4	3	Baes	claw	2039	-452
+Q	SQ126	Winowajca	Winnica Valerio	1	3	Stary Liam	cup	-2402	-1477
+Q	SQ302	Wodna przekąska	Obóz węglarzy	3	3	Helmud	book	-1038	2134
+Q	Q406	Wodny Krąg	Miasto Archolos, Dzielnica Biedoty	4	3	Tajemniczy nieznajomy	sword	55	-1347
+Q	PQ107	Wojna kupców	Miasto Archolos, Dzielnica Handlowa	3	3	Frida	coin	-962	550
+Q	SQ508	Wojownik Innosa	Miasto Archolos, Dzielnica Świątynna	5	3	Candac	sword	72	1405
+Q	CQ005	Wola nieba	Miasto Archolos, Dzielnica Świątynna	1	3	Tengral	mask	-131	1394
+Q	QA202	Współpraca z Ramhą	Miasto Archolos, okolice Gildii Kupieckiej	2	2	Lorenzo	letter	-452	-421
+Q	KQ405	Wszystko jest w porządku	Miasto Archolos, Stare Miasto	4	3	Grayson	coin	1099	1005
+Q	MG103	Wszystko płynie	~ Miejsce nieznane	3	3		mask	1004	-462
+Q	SQ422	Wybredna elita	Miasto Archolos, Stare Miasto	4	3	Zanzibart	coin	1213	1199
+Q	Q201	Wyruszamy do miasta	Wyspa	2	3	Edgar	book	-1372	-384
+Q	FAQ002	Wyrwać chwasta	Miasto Archolos, Stare Miasto	2	3	Ernesto	gate	494	1013
+Q	Q504	Wyszkoleni ludzie	Miasto Archolos, Dzielnica Biedoty	5	3	Tajemniczy nieznajomy	key	-346	-1733
+Q	Q301	Wśród Łotrów	~ Miejsce nieznane	3	3	Thiago	key	596	-462
+Q	Q501	Z deszczu pod rynnę...	Klasztor	5	3	Riordian	coin	-574	-2464
+Q	PQ110	Za kilka wytrychów	Miasto Archolos, Dzielnica Rzemieślników	3	3	Davis	key	902	470
+Q	SQ124	Za zamkniętymi drzwiami	Ustronie Żeglarza	1	3	Zachary	key	-1495	1296
+Q	SQ511	Zaginione okruszki	Kopalnia Królewska	5	3	Lucio	eye	1731	-1292
+Q	Q205	Zaginiony oddział	Miasto Archolos, koszary	2	1	Roderich	eye	-235	667
+Q	SQ304	Zakopane skarby	Przystań Łotrów	3	3	Moritz	ring	781	-1205
+Q	QA401	Zamykamy interes	Miasto Archolos, okolice Gildii Kupieckiej	5	2	Lorenzo	coin	-867	-818
+Q	SQ229	Zielona latarnia	Miasto Archolos, Dzielnica Portowa	2	3	Nevil	herb	-638	121
+Q	SQ228	Zniszczone plony	Farma Bermara	2	3	Willem	hood	-2012	1397
+Q	SQ309	Złote Innosy	Miasto Archolos, Dzielnica Świątynna	3	3	Candac	coin	71	1601
+Q	SQ119	Złoty interes	Kopalnia Gildii Kupieckiej	1	3	Roel	coin	-2096	174
+Q	SQ512	Światło w ciemności	Wilcza Nora	5	3	Brenda	letter	1844	-71
+Q	SQ315	Żądełko	Przystań Łotrów	3	3	Oscar	key	888	-1405
 T	2	149	3
 T	2	181	0
 T	3	81	0
@@ -484,3 +484,190 @@ T	189	119	2
 T	189	120	2
 T	195	41	1
 T	196	48	2
+D	0	DIA_SHEPHERD_HELLO
+D	1	DIA_RAMSEY_SQ416_TAKEQUEST	DIA_RAMSEY_SQ416_WAITASEC
+D	2	DIA_KURT_GQ001_START
+D	3	DIA_LENNART_QM303_START
+D	4	DIA_KURT_Q108_FISHINGTIME
+D	5	DIA_WINSTAN_QM304_START
+D	6	DIA_BODOWIN_Q106_SCAVENGERSGONE
+D	7	DIA_NOTGER_Q601_HELLO
+D	8	DIA_LORIA_SQ415_START
+D	9	DIA_MATEY_SQ226_WHERE
+D	10	DIA_GRAYSON_KQ401_HELLO
+D	11	DIA_TOMAS_EXIT	DIA_TOMAS_WAITIHAVEQUEST
+D	12	DIA_DANIS_SQ411_FORWHAT
+D	13	DIA_LORENZO_DOYOURECRUIT	DIA_MATEY_Q202_PAY
+D	14	DIA_ALENA_SQ230_DEAL	DIA_ALENA_SQ230_START
+D	15	DIA_LENA_SQ507_REALSTART
+D	16	DIA_LIMAN_NEW_SQ407_START
+D	17	DIA_BRADLOCK_SQ225_START
+D	18	DIA_KUNO_CQ001_START
+D	19	DIA_IKER_SQ409_START
+D	20	DIA_KNUT_CITY
+D	21	DIA_TRIMEGISTO_SQ313_START
+D	22	DIA_EGON_SQ421_WHAT
+D	23	DIA_DUNCAN_EXIT
+D	25	DIA_SAUL_SQ310_START	DIA_SAUL_SQ310_TAKEQUEST
+D	26	DIA_MALEN_SQ311_START
+D	27	DIA_KETH_CQ004_START
+D	28	DIA_CREDNAR_WHATDO
+D	29	DIA_4021_CITYGUARD_FIRSTGATEVISIT	DIA_4022_CITYGUARD_THIRDBRIBEATTEMPT	DIA_CITYGUARD_CITYENTER	DIA_CITYGUARD_SECONDWARN	DIA_EDGAR_STOPRIGHTTHERECRIMINALSCUM	DIA_EDGAR_YOUAGAIN	DIA_WILBERT_FIRSTMEET	DIA_WILBERT_SECONDMEET
+D	30	DIA_WEGAR_QM402_START
+D	31	DIA_ULRYK_Q404_JON
+D	32	DIA_OSCAR_WHATDO
+D	33	DIA_GARDENER_SQ502_START
+D	34	DIA_LENNART_QM302_START	DIA_LENNART_QM302_TAKEQUEST
+D	35	DIA_NELSON_TAKEQUEST
+D	36	DIA_RODERICH_QM401_START
+D	37	DIA_WULSTAN_MG102_HELLO
+D	38	DIA_CORTEZ_CURRENCYQUESTIONS	DIA_CORTEZ_WELCOME
+D	39	DIA_LORENZO_SQ503_START	DIA_RODERICH_SQ503_START
+D	40	DIA_LUTZ_SQ410_HELP	DIA_MARTHA_SQ410_WHATNOW
+D	41	DIA_LORENZO_QA306_ASK	DIA_LORENZO_QA306_START
+D	42	DIA_CORTEZ_WELCOME
+D	43	DIA_EZEKIEL_SQ227_START
+D	44	DIA_ODGAR_HOWTOBEPEON	DIA_ODGAR_PQ108_STARTQUEST	DIA_ODGAR_WHOAYOUARAXOS	DIA_ODGAR_WHOAYOUMILITIA
+D	45	DIA_KURT_Q106_START
+D	46	DIA_MIRON_EXIT
+D	47	DIA_SOUTHERNER01_SQ413_START	DIA_SOUTHERNER_SQ413_TAKEQUEST
+D	49	DIA_ARENAMASTER_TOURNAMENTBUTCOOLER
+D	50	DIA_ERGO_SQ224_START	DIA_ERGO_SQ224_TAKEQUEST
+D	51	DIA_WULSTAN_MG104_HELLO	DIA_WULSTAN_TEACHCIRCLE4_LATER
+D	52	DIA_SVEN_SQ123_IWANTQUEST	DIA_SVEN_SQ123_START
+D	53	DIA_SAILORCROOK_SQ218_HELLO
+D	55	DIA_WILLEM_NEEDHELP	DIA_WILLEM_SEATAKEQUEST
+D	56	DIA_INGOLF_SQ510_HELLO
+D	57	DIA_RUUD_HELLO
+D	58	DIA_OLDDOG_TRYPET
+D	59	DIA_LUCAS_SQ404_PRESTART
+D	60	DIA_ADELARD_QA301_START
+D	61	DIA_TONAN_SQ414_GUIDEME	DIA_TONAN_SQ414_NOMOREORCS
+D	62	DIA_SOREN_SQ208_START
+D	63	DIA_GASPAR_SQ514_START
+D	64	DIA_SLAGER_HOWTOBEPEON	DIA_SLAGER_PQ103_STARTING	DIA_SLAGER_WHOAYOUARAXOS	DIA_SLAGER_WHOAYOUMILITIA
+D	65	DIA_BEVIN_CANHELP
+D	66	DIA_VEIT_CANIHELP	DIA_VEIT_SQ107_TAKEQUEST
+D	67	DIA_HERSHLIK_HOWTOBEPEON	DIA_HERSHLIK_PQ105_STARTING	DIA_HERSHLIK_WHOAYOUARAXOS	DIA_HERSHLIK_WHOAYOUMILITIA
+D	68	DIA_LORENZO_Q206_START
+D	69	DIA_RUPERT_SQ103_START
+D	70	DIA_KNUT_WORK
+D	71	DIA_ARETHE_SQ417_TAKEQUEST	DIA_ARETHE_SQ417_WHAT
+D	72	DIA_RODERICH_LASTQUEST
+D	73	DIA_WINSTAN_QM305_START
+D	74	DIA_INNKEEPER_SQ405_REALSTART
+D	75	DIA_GAROS_QA303_START
+D	76	DIA_BRUNO_HELLO	DIA_BRUNO_TAKEQUEST
+D	77	DIA_OLAF_KURT
+D	78	DIA_ELFEG_SQ515_SILBACH	DIA_ELFEG_SQ515_TAKEQUEST
+D	79	DIA_CARDEN_HELP	DIA_CARDEN_TAKELURKER
+D	80	DIA_FOLKARD_SQ109_START	DIA_FOLKARD_SQ109_TAKEQUEST
+D	81	DIA_WEGAR_QM301_START
+D	82	DIA_BERMAR_SQ125_START
+D	83	DIA_MEDIKAMENTEN_QM203_HOW
+D	84	DIA_GRAYSON_KQ407_HOWHELP
+D	85	DIA_RODERICH_GUARDWEAPON
+D	86	DIA_FREDRIK_SQ202HELP	DIA_FREDRIK_SQ202_START
+D	87	DIA_HELMUD_SQ117_START	DIA_HELMUD_SQ117_TAKEQUEST
+D	88	DIA_GASPAR_SQ206_KILLANIMALS
+D	89	DIA_BRENDA_SQ423_WILLHELP
+D	90	DIA_KOBUS_HELLO
+D	91	DIA_OTMAR_SQ223_START
+D	92	DIA_IVY_INSIDE
+D	93	DIA_JORN_Q101_HELLO
+D	94	DIA_LEXX_SQ207_WHO
+D	96	DIA_KESSEL_Q514_START
+D	97	DIA_PABLO_Q206_REALLYWANT
+D	98	DIA_BORIS_CQ002_START
+D	99	DIA_ALBYN_SQ221_START
+D	101	DIA_BASTIAN_SQ102_START
+D	102	DIA_DIMA_FAQ001_CHANGEDMIND	DIA_DIMA_FAQ001_START
+D	103	DIA_GARD_SQ219_HELLO
+D	104	DIA_HERSHLIK_PQ104
+D	105	DIA_DAVIS_PQ109_START	DIA_DAVIS_PQ109_TAKEQUEST
+D	106	DIA_ODGAR_PEON
+D	107	DIA_SLAGER_START
+D	108	DIA_BORIS_PQ106_START
+D	109	DIA_LIDA_SQ424_START	DIA_LIDA_SQ424_TAKEQUEST	DIA_LIDA_SQ424_WHAT
+D	110	DIA_RIORDIAN_Q515_START
+D	111	DIA_OLAF_TROUBLESOME3START	DIA_OLAF_TROUBLESOME3START_LATER
+D	112	DIA_YEZEGAN_SQ406_HELP	DIA_YEZEGAN_SQ406_TAKEQUEST
+D	113	DIA_LORENZO_CHANCEPROMOTION
+D	114	DIA_RIORDIAN_Q503_GOTKEY	DIA_RIORDIAN_Q503_GOTLASTKEY
+D	115	DIA_MATEY_Q202_PAY	DIA_RODERICH_Q203
+D	117	DIA_IVY_AFTERBEN
+D	118	DIA_SALZER_SQ201_START	DIA_SALZER_SQ201_TAKEQUEST
+D	119	DIA_KESSEL_Q505_WHATDO
+D	120	DIA_BEN_HELLO
+D	121	TRIA_KESSEL_Q503_START
+D	122	DIA_LARRY_GETTER
+D	123	DIA_KESSEL_Q505_WHATDO
+D	124	DIA_GUMBERT_SQ127_START
+D	125	DIA_RIEROL_SQ509_START
+D	126	DIA_ARTUR_SQ506_START	DIA_ARTUR_SQ506_TAKEQUEST
+D	127	DIA_KURT_Q103_HELLO
+D	128	DIA_NOB_SQ115_START
+D	129	DIA_GASPAR_SQ120_YOUNEEDHELP
+D	130	DIA_BASTIAN_SQ101_START
+D	132	DIA_WOODCUTTER_SQ419_HELLO	DIA_WOODCUTTER_SQ419_TAKEQUEST
+D	133	DIA_WEGAR_QM201_HOW
+D	134	DIA_CORTEZ_BCFINISHV1	DIA_CORTEZ_BCFINISHV2	DIA_CORTEZ_PAYMENT	DIA_CORTEZ_STANQUESTIONS
+D	135	DIA_GRAYSON_KQ406_WHAT
+D	136	DIA_OTMAR_QA304_START	DIA_OTMAR_QA304_TAKEQUEST
+D	137	DIA_KESSEL_SQ504_JUSTICE
+D	138	DIA_RODERICH_Q203
+D	139	DIA_RIORDIAN_ASK	DIA_RIORDIAN_SQ121_START
+D	140	DIA_ARMAR_QUEST
+D	141	DIA_ERNESTO_SQ412_WHAT
+D	142	DIA_LEWKO_SQ312_STARTOK
+D	143	DIA_11302_BODYGUARD_HAIAMINDANGER
+D	144	DIA_OKTAV_QM202_START
+D	145	DIA_ADELARD_QA305_START
+D	146	DIA_GAROS_QA302_START
+D	147	DIA_BERTO_Q205_RUNAWAY
+D	148	DIA_ALBYN_Q104_FRATERNALASSISTANCE4	DIA_ALBYN_Q104_FRATERNALASSISTANCE5
+D	149	DIA_LOKVAR_SQ105_ALLDONE	DIA_LOKVAR_SQ105_START	DIA_LOKVAR_SQ105_TAKEQUEST
+D	150	DIA_CORTEZ_Q306INVITE
+D	151	DIA_WULSTAN_BRIDGEMEET	DIA_WULSTAN_HELLO	DIA_WULSTAN_TEACHCIRCLE1_LATER
+D	152	DIA_HOMER_SQ317_HELLO
+D	154	DIA_EZEKIEL_SQ118_START
+D	156	DIA_NADINE_SQ316_COMPREHENSION
+D	157	DIA_GRAYSON_KQ401_HELLO
+D	158	DIA_LORENZO_Q312_FINISH	DIA_RODERICH_Q312_FINISH
+D	159	DIA_VOLKER_HELLO
+D	160	DIA_VOLKER_HELLO
+D	161	DIA_VOLKER_HELLO
+D	162	DIA_LUTZ_EXIT	DIA_LUTZ_MARTHATAKEQUEST	DIA_LUTZ_TAKEQUEST
+D	163	DIA_GRAYSON_KQ404_WHATDO
+D	165	DIA_OSVALD_SQ111_START	DIA_OSVALD_SQ111_TAKEQUEST
+D	166	DIA_HARRY_GATEJORN	DIA_HARRY_Q102_FABIOCHOSEN	DIA_JORN_Q103_ALLRIGHT	DIA_VIKTOR_Q102_MYWAY	DIA_VIKTOR_Q102_MYWAY_EARLY
+D	167	DIA_ALCAS_HELLO	DIA_LORENZO_AFTERMINE	DIA_RODERICH_AFTERMINE
+D	168	DIA_FANE_SQ113_WHO
+D	169	DIA_HELMUD_NEW_SQ513_ULRYK	DIA_IWO_SQ513_THANKS
+D	170	DIA_BAES_WILLSEARCHFUR
+D	171	DIA_LIAM_SQ126_TAKEJOB
+D	172	DIA_HELMUD_NEW_SQ302_HELLO
+D	173	DIA_KESSEL_Q405_FINISH
+D	174	DIA_BORIS_HOWTOBEPEON	DIA_BORIS_PQ107_STARTING	DIA_BORIS_WHOAYOUARAXOS	DIA_BORIS_WHOAYOUMILITIA
+D	175	DIA_CANDAC_SQ508_START
+D	176	DIA_TENGRAL_CQ005_START
+D	177	DIA_LORENZO_CHANCEPROMOTION
+D	178	DIA_GRAYSON_KQ405_START
+D	180	DIA_ZANZIBART_SQ422_START
+D	181	DIA_4021_CITYGUARD_FIRSTGATEVISIT	DIA_EDGAR_STOPRIGHTTHERECRIMINALSCUM	DIA_EDGAR_YOUAGAIN
+D	182	DIA_ERNESTO_FAQ002_TOTHEPOINT
+D	183	DIA_KESSEL_Q505_WHATDO
+D	184	DIA_THIAGO_CORTEZ	DIA_THIAGO_WELCOME	DIA_THIAGO_WHO
+D	185	DIA_RIORDIAN_Q501_START
+D	186	DIA_DAVIS_HOWTOBEPEON	DIA_DAVIS_PQ110_STARTING	DIA_DAVIS_WHOAYOUARAXOS	DIA_DAVIS_WHOAYOUMILITIA
+D	187	DIA_ZACHARY_SQ124_START	DIA_ZACHARY_SQ124_TAKEQUEST
+D	188	DIA_LUCIO_SQ511_START
+D	189	DIA_RODERICH_Q205
+D	190	DIA_MORITZ_TAKEQUEST	DIA_MORITZ_WHATSUP
+D	191	DIA_LORENZO_QA401_START
+D	192	DIA_NEVIL_SQ229_REALSTART
+D	193	DIA_WILLEM_SQ228_START	DIA_WILLEM_SQ228_TAKEQUEST
+D	194	DIA_CANDAC_SQ309	DIA_CANDAC_SQ309TAKE
+D	195	DIA_ROEL_SQ119_START
+D	196	DIA_BRENDA_SQ512_AREYOUREADY
+D	197	DIA_OSCAR_SQ315_START	DIA_OSCAR_SQ315_TAKEQUEST

@@ -99,12 +99,37 @@ pub fn starts(m: &Model) -> Vec<Option<Start>> {
         other.sort();
         other.iter().find_map(|&(_, f)| on_map(f)).or_else(|| x.put.clone().filter(|w| !away(w)))
     };
+    // Guards and diggers share their names, people with a story do not
+    let mut names: Map<&str, usize> = Map::default();
+    people.values().filter_map(|p| p.name.as_deref()).for_each(|n| *names.entry(n).or_default() += 1);
+    // The person with whom it begins most often. Of several the one whose name is in the quest
     let start = |q: &Quest| {
-        q.events.iter().filter(|e| e.kind == Kind::Create).flat_map(|e| m.dialogs_of(e.f)).find_map(|i| {
-            let p = *who.get(&i)?;
-            let person = people.get(&p).and_then(|x| x.name.clone()).unwrap_or_default();
-            Some(Start { waypoint: home(p)?, person })
-        })
+        let mut all: Vec<(usize, usize)> = vec![];
+        for e in q.events.iter().filter(|e| e.kind == Kind::Create) {
+            for i in m.dialogs_of(e.f) {
+                let Some(&p) = who.get(&i) else { continue };
+                match all.iter_mut().find(|x| x.0 == p) {
+                    Some(x) => x.1 += 1,
+                    None => all.push((p, 1)),
+                }
+            }
+        }
+        let places: Vec<Option<String>> = all.iter().map(|x| home(x.0)).collect();
+        let title = q.title.to_lowercase();
+        let name = |p: usize| people.get(&p).and_then(|x| x.name.clone()).unwrap_or_default();
+        // How many of the others are at the same place
+        let near = |w: &Option<String>| places.iter().filter(|o| o.is_some() && area(o) == area(w)).count();
+        let best = (0..all.len()).filter(|&k| places[k].is_some()).max_by_key(|&k| {
+            let n = name(all[k].0).to_lowercase();
+            let own = names.get(name(all[k].0).as_str()) == Some(&1);
+            (n.len() > 3 && title.contains(&n), own, near(&places[k]), all[k].1, std::cmp::Reverse(k))
+        })?;
+        Some(Start { waypoint: places[best].clone()?, person: name(all[best].0) })
     };
     m.quests.iter().map(start).collect()
+}
+
+/// The first two words of a waypoint.
+fn area(w: &Option<String>) -> String {
+    w.as_deref().unwrap_or("").to_uppercase().split('_').take(2).collect::<Vec<_>>().join("_")
 }

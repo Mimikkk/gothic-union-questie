@@ -1,203 +1,203 @@
 # Made by tools/reader. G sides | Q code, title, place, chapter, sides, person, picture, x, y | T from, to, kind
 G	straż=1+2	najemnicy=6+7	klasztor=4+5
-Q	REDLIGHT	Afera z zielem	Khorinis, port	1	1	Andre	herb	-597	-431
-Q	ANGARSAMULETT	Amulet Angara	Górnicza Dolina, zamek	4	7	Angar	ring	2061	206
-Q	BABOGAERTNER	Babo i ogród	Klasztor	1	4	Babo	hood	812	-1088
-Q	DAR_BRINGORCELITERING	Bajer	Farma Onara	4	6	Dar	key	1055	446
-Q	ADDON_KILLBRAGO	Bandyci Cavalorna	Okolice wieży Xardasa	1	7	Cavalorn	letter	-1339	-453
-Q	MALETH	Bandyci na farmie Lobarta	Farma Lobarta	1	7	Maleth	turnip	-423	-1431
-Q	KILLLIGHTHOUSEBANDITS	Bandyci w latarni morskiej Jacka	Khorinis, dolne miasto	1	7	Jack	sextant	-1284	471
-Q	GORAXESSEN	Baranie kiełbaski	Klasztor	1	4	Gorax	pot	806	-1481
-Q	RESCUEBENNET	Bennet siedzi w więzieniu	Farma Onara	3	7	Hodges	chain	840	418
-Q	JORADIEB	Bezczelny złodziej	Khorinis, dolne miasto	1	7	Jora	mask	-1073	493
-Q	FOUNDVINOSKELLEREI	Bimber	Farma Akila	3	7	Ehnim	cup	2262	-1307
-Q	HEALRANDOLPH	Brak	Farma Akila	4	1	Randolph	gate	2475	-1292
-Q	THORBEN	Błogosławieństwo bogów	Khorinis, plac targowy	1	7	Thorben	flame	-42	1009
-Q	KILLTROLLBLACK	Czarna skóra	Farma Onara	1	7	Raoul	bow	1362	-345
-Q	LEHRLING	Czeladnik z Khorinis	Khorinis, dolne miasto	1	7	Harad	hammer	-578	674
-Q	PEPEWOLVES	Cztery wilki dla Pepe	Farma Onara	1	7	Pepe	claw	1459	-147
-Q	BECOMEMIL	Członek straży miejskiej	Khorinis, port	1	7	Andre	helm	8	-435
-Q	ADDON_GREG_NW	Człowiek z opaską na oku	Farma Lobarta	1	7	Greg	mask	-221	-1458
-Q	WETTSAUFEN	Do dna	Farma Akila	1	7	Randolph	cup	2266	-1484
-Q	CORDPROVE	Dobry wojownik	Farma Onara	1	7	Cord	sword	740	32
-Q	ADDON_TEMPEL	Dojście do świątyni	Jarkendar, obóz bandytów	1	7	Strażnik bramy	flame	-2380	-439
-Q	BABOSDOCS	Dokumenty	Klasztor	3	7	Babo	book	1215	-687
-Q	BALTRAM	Dostawa Baltrama	Khorinis, dolne miasto	1	7	Baltram	crate	-566	298
-Q	GORAXWEIN	Dostawa wina	Klasztor	1	4	Gorax	cup	1025	-1471
-Q	OV	Dostać się do górnego miasta	Khorinis, plac targowy	1	7	Bosper	key	266	829
-Q	MISOLDWORLD	Dowody	Khorinis, dolne miasto	1	7	Lord Hagen	letter	-777	274
-Q	ADDON_HOLOWEN	Drewno na palisadę	Jarkendar, obóz piratów	1	7	Henry	crate	-1915	1024
-Q	SYLVIOKILLICEGOLEM	Dwa lodowe golemy dla Sylvia	Górnicza Dolina	4	7	Sylvio	key	2154	-320
-Q	HALLENVONIRDORATH	Dwór Irdorath	Dwór Irdorath	6	7		gate	2260	-869
-Q	IGNAZ	Eksperyment	Khorinis, port	1	7	Ignaz	hood	-513	-241
-Q	AKILSSLDSTILLTHERE	Farmer w potrzebie	Farma Akila	1	7	Akil	turnip	2066	-1500
-Q	ADDON_SENYAN	Fatalna sytuacja	Jarkendar, obóz bandytów	1	7	Senyan	coin	-2473	-262
-Q	MINENANTEILE	Fałszywe udziały w kopalni	Klasztor	3	6	Serpentes	coin	1635	-1073
-Q	NAGUR	Fałszywy posłaniec	Khorinis, port	1	7	Nagur	letter	-184	-67
-Q	BOSPERWOLF	Futra dla Bospera	Khorinis, plac targowy	1	7	Bosper	bow	-146	822
-Q	PECK	Gdzie jest Peck?	Khorinis, port	1	1	Andre	eye	-494	-634
-Q	ADDON_WHOSTOLEPEOPLE	Gdzie są zaginieni ludzie?	Khorinis, dolne miasto	1	7	Skip	eye	-1193	278
-Q	ADDON_ROASTGROG	Grog dla kucharza	Jarkendar, obóz piratów	1	7	Pirat	cup	-1720	835
-Q	THEKLAEINTOPF	Gulasz	Farma Onara	1	7	Thekla	pot	634	235
-Q	GROMASKTEACHER	Głodny myśliwy	Okolice Khorinis	1	7	Grom	bow	2009	1522
-Q	GEROLDGIVEFOOD	Głód	Górnicza Dolina, zamek	4	7	Gerold	pot	2249	608
-Q	ADDON_BANDITTRADER	Handlarz bronią dla bandytów	Okolice farmy Onara	1	7	Elvrich	sword	-1138	1007
-Q	ORCELITE	Hordy orkowych wojowników	Khorinis, dolne miasto	1	1	Lord Hagen	sword	-983	275
-Q	KILLHOSHPAK	Hosh-Pak	Górnicza Dolina, zamek	4	7	Orik	coin	2048	611
-Q	GARVELL	Informacje dla Garvella	Khorinis, port	1	7	Garvell	book	-290	-645
-Q	KLOSTER	Jak się dostać do klasztoru	Klasztor	1	7	Isgaroth	book	1647	-1490
-Q	CITY	Jak się dostać do miasta Khorinis	Farma Lobarta	1	7	Maleth	key	198	-1437
-Q	JANBECOMESSMITH	Jan i kuźnia	Górnicza Dolina, zamek	4	7	Jan	hammer	2456	213
-Q	BECOMESLD	Jeden z najemników	Farma Onara	1	7	Lee	mask	526	-341
-Q	ADDON_JOE	Joe	Khorinis, dolne miasto	1	7	Hakon	sword	-1403	303
-Q	ADDON_TELEPORTSNW	Kamienie teleportacyjne	Wykopaliska Magów Wody	1	7	Merdarion	ring	-1364	-1005
-Q	ADDON_STONEPLATE	Kamienna tablica na bagnie	Jarkendar, bagno	1	7	Franko	book	-2163	295
-Q	ADDON_STONEPLATES	Kamienne tablice	Wykopaliska Magów Wody	1	7	Myxir	book	-1146	-983
-Q	BILGOTESCORT	Klątwa Bilgota	Górnicza Dolina, kopalnia Fajetha	2	7	Bilgot	flame	2046	941
-Q	PARLANFEGEN	Komnata nowicjuszy	Klasztor	1	4	Parlan	gate	1113	-1290
-Q	ADDON_KAMMERN	Komnaty świątyni	Jarkendar	1	7	Saturas	flame	-2063	-1196
-Q	ADDON_KOMPASS	Kompas Garretta	Jarkendar, obóz piratów	1	7	Garett	sextant	-2111	1020
-Q	SCOUTMINE	Kopacze i ruda	Górnicza Dolina, zamek	2	7	Garond	pick	1858	598
-Q	KEROLOTHSGELDBEUTEL	Kradzież	Górnicza Dolina, zamek	4	7	Keroloth	mask	2455	618
-Q	ADDON_RAVENKDW	Kruk	Jarkendar, obóz bandytów	1	7	Thorus	hood	-2157	-457
-Q	CASSIAKELCHE	Krwawe puchary	Khorinis, kanały	1	7	Cassia	cup	-157	302
-Q	KARRASCHARM	Krótka wycieczka do miasta	Klasztor	1	4	Karras	hood	610	-1076
-Q	CAPTAIN	Kto będzie dowodził moim okrętem?	Klasztor	5	7	Milten	letter	817	-690
-Q	HANNARETRIEVELETTER	Ktoś coś zgubił?	Khorinis, dolne miasto	3	7	Hanna	hood	-982	690
-Q	JORA	Kupieckie złoto	Khorinis, dolne miasto	1	7	Jora	coin	-882	475
-Q	DRAGOMIRSARMBRUST	Kusza Dragomira	Tawerna Pod Martwą Harpią	1	7	Dragomir	sword	-1184	-1377
-Q	MALETHSGEHSTOCK	Laska Maletha	Farma Lobarta	3	2	Maleth	shirt	-223	-1053
-Q	HEALHILDA	Leczenie Hildy	Farma Lobarta	3	5	Lobart	letter	-17	-1049
-Q	BRONKOEINGESCHUECHTERT	Leniwy farmer	Farma Sekoba	1	7	Till	turnip	1211	770
-Q	BANDITS	Listy gończe	Okolice wieży Xardasa	1	7	Bandyta	letter	-1534	-448
-Q	LOBARTSORKPROBLEM	Lobarta problem z orkami	Farma Lobarta	4	3	Lobart	sword	198	-1064
-Q	RICHTERLAKAI	Lokaj sędziego	Farma Onara	3	2	Lee	coin	947	-350
-Q	ADDON_LUCIA	Lucia	Okolice farmy Onara	1	7	Elvrich	sword	-1134	1217
-Q	ADDON_KDW	Magowie Wody	Okolice wieży Xardasa	1	7	Cavalorn	book	-1443	-251
-Q	ADDON_MALCOMSSTUNT	Malcolm	Jarkendar, obóz piratów	1	7	Owen	book	-1918	813
-Q	MATTEO	Matteo i Gritta	Khorinis, dolne miasto	1	7	Matteo	sword	-472	493
-Q	ADDON_FORTUNO	Meandry umysłu	Jarkendar, obóz bandytów	1	7	Fortuno	mask	-1960	-450
-Q	ALRIKSCHWERT	Miecz Alrika	Khorinis, dolne miasto	1	7	Alrik	sword	-1394	676
-Q	FERROSSWORD	Miecz Ferosa	Górnicza Dolina, zamek	4	7	Feros	sword	2255	218
-Q	RODWETTE	Miecz Roda	Farma Onara	1	7	Rod	sword	1368	35
-Q	DRACHENEIERNEORAS	Mikstura Neorasa ze smoczych jaj	Klasztor	4	5	Neoras	dragon	1443	-685
-Q	BRINGMEAT	Mięso	Górnicza Dolina, zamek	2	7	Engor	pot	1838	215
-Q	ADDON_BRINGMEAT	Mięso dla Morgana	Jarkendar	1	7	Jack Aligator	pot	-2367	-1382
-Q	ADDON_QUARHODRON	Moc Strażnika Umarłych	Jarkendar	1	7	Saturas	hood	-2269	-1176
-Q	ADDON_TELEPORTSADW	Moc kamieni ogniskujących	Jarkendar	1	7	Merdarion	ring	-1851	-1172
-Q	ADDON_HAMMER	Mocna gorzałka	Jarkendar, obóz bandytów	1	7	Snaf	cup	-2589	-457
-Q	MARDUKBETEN	Modlitwa za paladynów	Klasztor	1	4	Marduk	helm	1525	-1297
-Q	MYCREW	Moja załoga	Khorinis, port	5	7		sextant	125	-655
-Q	ADDON_KILLJUAN	Morderca Angusa i Hanka	Jarkendar, obóz piratów	1	7	Bill	sword	-2420	622
-Q	TALBIN_RUNS	Muszę się stąd wydostać!	Górnicza Dolina	4	7	Talbin	chain	2350	-309
-Q	HAKONBANDITEN	Najazdy bandytów	Khorinis, dolne miasto	1	7	Hakon	sword	-1178	671
-Q	ADDON_EROL	Napadnięci kupcy	Tawerna Pod Martwą Harpią	1	7	Erol	coin	-1389	-1367
-Q	ADDON_BRANDONBOOZE	Napój dla Brandona	Jarkendar, obóz piratów	1	7	Brandon	cup	-2319	1016
-Q	CREW	Nie można podróżować bez załogi	Khorinis, port	5	7	Angar	sextant	209	-459
-Q	ADDON_SKLAVEN	Niewolnicy Kruka	Jarkendar	1	7	Saturas	hood	-2046	-803
-Q	TORLOFMILIZ	Odpędzić straż	Farma Onara	1	7	Torlof	helm	543	26
-Q	FRIEDEN	Oferta pokoju	Farma Onara	1	2	Lee	eye	1157	-342
-Q	INNOSEYE	Oko Innosa	Okolice wieży Xardasa	1	7	Xardas	eye	-1224	-40
-Q	OPOLOSSTUDY	Opolos i biblioteka	Klasztor	1	4	Opolos	book	1436	-1483
-Q	OPOLOSREZEPT	Opolos i przepis	Klasztor	1	4	Opolos	herb	1218	-1465
-Q	ADDON_SKIPSGROG	Opuszczony Skip	Jarkendar, obóz piratów	1	7	Skip	coin	-2317	810
-Q	ADDON_CANYONORCS	Orkowie w kanionie	Jarkendar	1	7	Riordian	sword	-2566	-998
-Q	ADDON_FISK	Paczka pełna wytrychów	Jarkendar, obóz bandytów	1	7	Fisk	crate	-2381	-42
-Q	WAREHOUSE	Paczuszka pełna ziela	Khorinis, port	1	1	Andre	herb	-398	-434
-Q	CIPHERPAKET	Paczuszka z zielem	Farma Onara	1	7	Cipher	herb	838	229
-Q	BUCHHALLENVONIRDORATH	Pan smoków	Dwór Irdorath	6	7		dragon	2473	-847
-Q	BRUTUSMEATBUGS	Paskudna nora	Górnicza Dolina, zamek	4	7	Brutus	hood	2369	413
-Q	HILDA	Patelnia dla Hildy	Farma Lobarta	1	7	Hilda	pan	-326	-1251
-Q	LUTERO	Pazury zębacza	Khorinis, górne miasto	1	7	Lutero	claw	-512	1017
-Q	CASSIARING	Pierścień Constantina	Khorinis, kanały	1	7	Cassia	ring	69	298
-Q	TENGRONRING	Pierścień Tengrona	Górnicza Dolina, kopalnia Fajetha	2	7	Tengron	ring	2038	1160
-Q	ADDON_BALTRAMSKIPTRADE	Piracki handel	Khorinis, dolne miasto	1	7	Skip	sextant	-681	490
-Q	ADDON_MORGANBEACH	Plaża na północy	Jarkendar, obóz piratów	1	7	Greg	sextant	-2235	631
-Q	FESTERRAUBER	Polne bestie	Farma Onara	1	7	Fester	claw	842	-153
-Q	ADDON_CLEARCANYON	Polowanie na brzytwiaki	Jarkendar, obóz piratów	1	7	Greg	claw	-1822	625
-Q	ADDON_LOGAN	Polowanie na błotne węże	Jarkendar, bagno	1	7	Logan	claw	-2380	299
-Q	DRACHENJAGD	Polowanie na smoki	Klasztor	3	7	Pyrokar	dragon	1752	-900
-Q	ADDON_RATHUNT	Polowanie na szczury	Jarkendar	1	7	Jack Aligator	claw	-2167	-1391
-Q	FAJETHKILLSNAPPER	Polowanie na zębacze	Górnicza Dolina, kopalnia Fajetha	2	7	Fajeth	claw	1839	965
-Q	ADDON_BRINGRANGERTOLARES	Pomoc dla Laresa	Khorinis, port	1	7	Lares	hood	-710	-629
-Q	MARCOSJUNGS	Pomoc dla Marcosa	Górnicza Dolina	2	7	Marcos	book	2040	-136
-Q	ADDON_VATRASABLOESUNG	Pomoc dla Vatrasa	Jarkendar	1	7	Saturas	letter	-1960	-988
-Q	ADDON_ORNAMENT	Portal	Okolice wieży Xardasa	1	7	Cavalorn	key	-1223	-246
-Q	ADDON_HOUSESOFRULERS	Posiadłości budowniczych	Jarkendar	1	7	Saturas	hammer	-2368	-978
-Q	DEMENTOREN	Poszukiwacze	Klasztor	3	4	Pyrokar	hood	919	-895
-Q	SHIP	Potrzebuję okrętu	Farma Onara	5	7	Lee	sextant	731	-360
-Q	HYGLASBRINGBOOK	Potęga Gwiazd	Klasztor	3	7	Hyglas	flame	720	-876
-Q	PYROKARCLEARDEMONTOWER	Powrót do wieży	Klasztor	5	7	Pyrokar	key	1017	-690
-Q	BACKTOSHIP	Powrót na okręt	Dwór Irdorath	6	7		sextant	2482	-652
-Q	ISGAROTHWOLF	Problemy Isgarotha	Klasztor	1	4	Sergio	key	1333	-1291
-Q	FELDRAEUBER	Problemy na farmie Lobarta	Khorinis, port	1	1	Andre	turnip	-191	-450
-Q	ADDON_FARIMSFISH	Problemy ze strażą	Khorinis, port	1	7	Farim	helm	-94	-651
-Q	GAANSCHNAUBI	Prychająca istota	Farma Bengara	1	7	Gaan	mask	1495	1518
-Q	FIRECONTEST	Próba Ognia	Klasztor	1	4		flame	1337	-883
-Q	ADDON_ESTEBAN	Próba zabójstwa	Jarkendar, obóz bandytów	1	7	Esteban	sword	-2273	-261
-Q	ADDON_RELICTS	Relikty	Jarkendar	1	7	Saturas	key	-2147	-995
-Q	ADDON_HOLRIORDIAN	Riordian	Wykopaliska Magów Wody	1	7	Saturas	gate	-1146	-793
-Q	BUSTER_KILLSHADOWBEASTS	Rogi cieniostwora dla Bustera	Farma Onara	3	2	Buster	claw	1259	233
-Q	BENGARALLEIN	Samotność i bezradność	Farma Bengara	3	7	Bengar	book	1690	1522
-Q	BRINGROSIBACKTOSEKOB	Sekob tęskni za żoną	Farma Sekoba	5	7	Sekob	key	1406	971
-Q	RAMIREZSEXTANT	Sekstans	Khorinis, kanały	2	7	Ramirez	sextant	67	475
-Q	NEORASPFLANZEN	Siedem ziół	Klasztor	1	4	Neoras	herb	912	-1273
-Q	KICKBULLCO	Skopać tyłek Bullkowi	Farma Onara	1	7	Pepe	sword	1266	-167
-Q	DRACHENEIER	Smocze jaja	Okolice Khorinis	5	2		dragon	2230	1517
-Q	DIEGOSRESIDENCE	Sprawa Diega	Khorinis, plac targowy	3	7	Diego	mask	151	1223
-Q	FERNANDO	Sprawa Fernanda	Khorinis, górne miasto	2	7	Fernando	mask	-705	1028
-Q	ADDON_HUNO	Stal Huna	Jarkendar, obóz bandytów	1	7	Huno	sword	-2056	-245
-Q	ADDON_CAVALORNTHEHUT	Stara chata Cavalorna	Okolice wieży Xardasa	1	7	Cavalorn	coin	-1118	-440
-Q	ADDON_LANCE	Straż przednia Magów Wody	Jarkendar	1	7	Saturas	helm	-1947	-1382
-Q	SLDRESPEKT	Szacunek	Farma Onara	1	7	Torlof	key	946	30
-Q	ALWIN	Szalony Fellan	Khorinis, port	1	7	Alwin	mask	-297	-249
-Q	ADDON_SCOUTBANDITS	Szpiegowanie bandytów	Jarkendar, obóz piratów	1	7	Greg	eye	-2015	622
-Q	ADDON_KLAUE	Szpon Beliara	Jarkendar	1	7	Saturas	claw	-2457	-1180
-Q	SAGITTAHERB	Słoneczny aloes	Las koło farmy Sekoba	1	7	Sagitta	herb	-1659	1549
-Q	GEMEINSCHAFT	Służba społeczności	Klasztor	1	4	Parlan	hood	1744	-1297
-Q	TORLOF_DMT	Torlofa strach przed Złym	Farma Onara	3	7	Torlof	gate	1456	231
-Q	BABOTRAIN	Trening bojowy Babo	Klasztor	1	4	Babo	sword	603	-1484
-Q	ADDON_BUDDLER	Trzy kamienie – trzech kopaczy	Jarkendar, obóz bandytów	1	7	Thorus	ring	-1854	-252
-Q	RUNE	Tworzenie runy	Klasztor	1	4	Ulthar	flame	1524	-878
-Q	KLEIDUNG	Ubiór roboczy Lobarta	Farma Lobarta	1	7	Lobart	shirt	301	-1254
-Q	ROSISFLUCHT	Ucieczka Rosi	Farma Sekoba	5	7	Rosi	chain	1415	773
-Q	URSHAK	Ur-Shak	Górnicza Dolina	4	7	Ur-Shak	coin	2444	-133
-Q	RESCUEGORN	Uratować Gorna	Górnicza Dolina, zamek	2	7	Milten	chain	1951	418
-Q	ADDON_RANGERHELPKDF	Ułatwione przyjęcie do klasztoru	Khorinis, plac targowy	1	7	Daron	book	61	828
-Q	ADDON_RANGERHELPSLD	Ułatwione przyjęcie do najemników	Khorinis, port	1	7	Lares	book	-100	-241
-Q	ADDON_RANGERHELPMIL	Ułatwione przyjęcie do straży	Khorinis, port	1	7	Lares	helm	-699	-249
-Q	ADDON_FRANCO	Wejdź (do obozu bandytów)	Jarkendar, obóz bandytów	1	7	Ramon	sword	-2174	-48
-Q	BOTSCHAFT	Wiadomość	Khorinis, plac targowy	2	7	Vatras	letter	-46	1221
-Q	HARADORK	Wielkie wyzwanie	Khorinis, dolne miasto	1	7	Harad	sword	-764	685
-Q	ADDON_BANDITSTOWER	Wieża	Jarkendar, obóz piratów	1	7	Greg	hood	-2124	837
-Q	ADDON_RINGOFWATER	Wodny Krąg	Okolice wieży Xardasa	1	7	Cavalorn	sword	-1022	-253
-Q	SEKOBDMT	Wygnany farmer	Farma Sekoba	3	7	Sekob	turnip	1201	989
-Q	JARVISSLDKO	Wyzwanie Jarvisa	Farma Onara	1	7	Jarvis	sword	1145	30
-Q	CANTHAR	Względy Canthara	Farma Lobarta	1	7	Canthar	gate	-25	-1459
-Q	VINO	Za buletkę wina	Farma Lobarta	1	7	Vino	cup	-438	-1041
-Q	CIPHERHERB	Za kilka ziół więcej	Farma Onara	1	7	Cipher	herb	1054	-163
-Q	ADDON_MISSINGPEOPLE	Zaginieni ludzie	Khorinis, port	1	7	Farim	eye	115	-250
-Q	NEORASREZEPT	Zaginiony przepis	Klasztor	1	4	Neoras	eye	710	-1284
-Q	BALTHASARSSCHAFE	Zakazane pastwisko	Farma Sekoba	1	7	Balthasar	turnip	1006	778
-Q	RUEBENBRINGEN	Zanieść rzepy Hildzie	Farma Lobarta	1	7	Lobart	turnip	-132	-1239
-Q	ADDON_FLUT	Zatopione miasto	Jarkendar	1	7	Nefarius	sword	-2564	-1381
-Q	ULTHAR_HEILESCHREINE_PAL	Zbezczeszczone kapliczki	Klasztor	3	1	Ulthar	flame	1012	-1089
-Q	DYRIANDRIN	Zbrodnia Dyriana	Klasztor	1	4	Dyrian	letter	1133	-888
-Q	ADDON_BDTRUESTUNG	Zbroja bandyty	Jarkendar	1	7	Saturas	sword	-2251	-799
-Q	WOLF_BRINGCRAWLERPLATES	Zbroja pełzacza	Farma Onara	2	7	Wilk	claw	1053	222
-Q	TORLOFPACHT	Zebrać czynsz	Farma Onara	1	7	Torlof	coin	644	-143
-Q	RUEBEN	Zebrać rzepę z pola	Farma Lobarta	1	7	Lobart	turnip	82	-1250
-Q	SENGRATH_MISSING	Zguba w ciemności	Górnicza Dolina, zamek	4	7	Udar	hood	2578	407
-Q	ADDON_PICKFORCONSTANTINO	Zioła dla Constantina	Okolice wieży Xardasa	1	7	Lester	herb	-1434	-44
-Q	ORICBRUDER	Złe wieści	Górnicza Dolina	2	7	Jergan	letter	1932	-334
-Q	AKILSCHAFDIEBE	Złodzieje owiec	Farma Akila	3	7	Akil	claw	2462	-1481
-Q	ADDON_BROMORSGOLD	Złota misa Bromora	Okolice farmy Onara	1	7	Elvrich	cup	-1338	1019
-Q	HELPDIEGONW	Złoto Diega	Khorinis, plac targowy	3	7	Diego	coin	160	1019
-Q	TOPICBRUTUSKASSE	Złoto dla Brutusa	Górnicza Dolina, zamek	2	7	Brutus	coin	2158	419
-Q	DRAGONHUNTER	Łowcy smoków	Górnicza Dolina	4	7		dragon	2254	-111
-Q	BOSPERBOGEN	Łuk Bospera	Khorinis, plac targowy	1	7	Bosper	bow	357	1013
-Q	SCHNITZELJAGD	Ścieżka Wiernych	Klasztor	1	4	Pyrokar	hood	1430	-1098
-Q	GOLEM	Żyjąca skała	Klasztor	1	4	Serpentes	gate	1232	-1098
+Q	REDLIGHT	Afera z zielem	Khorinis, port	1	1	Andre	herb	-147	1148
+Q	ANGARSAMULETT	Amulet Angara	Górnicza Dolina, zamek	4	7	Angar	ring	2488	-1073
+Q	BABOGAERTNER	Babo i ogród	Klasztor	1	4	Babo	hood	1542	-572
+Q	DAR_BRINGORCELITERING	Bajer	Farma Onara	4	6	Dar	key	986	1351
+Q	ADDON_KILLBRAGO	Bandyci Cavalorna	Okolice wieży Xardasa	1	7	Cavalorn	letter	-1500	705
+Q	MALETH	Bandyci na farmie Lobarta	Farma Lobarta	1	7	Maleth	turnip	-138	-1515
+Q	KILLLIGHTHOUSEBANDITS	Bandyci w latarni morskiej Jacka	Khorinis, dolne miasto	1	7	Jack	sextant	-111	14
+Q	GORAXESSEN	Baranie kiełbaski	Klasztor	1	4	Gorax	pot	709	-568
+Q	RESCUEBENNET	Bennet siedzi w więzieniu	Farma Onara	3	7	Bennet	chain	1392	1143
+Q	JORADIEB	Bezczelny złodziej	Khorinis, dolne miasto	1	7	Jora	mask	-126	-356
+Q	FOUNDVINOSKELLEREI	Bimber	Farma Akila	3	7	Ehnim	cup	2132	1372
+Q	HEALRANDOLPH	Brak	Farma Akila	4	1	Randolph	gate	2139	1554
+Q	THORBEN	Błogosławieństwo bogów	Khorinis, plac targowy	1	7	Thorben	flame	-703	-711
+Q	KILLTROLLBLACK	Czarna skóra	Farma Onara	1	7	Raoul	bow	996	771
+Q	LEHRLING	Czeladnik z Khorinis	Khorinis, dolne miasto	1	7	Harad	hammer	-725	-353
+Q	PEPEWOLVES	Cztery wilki dla Pepe	Farma Onara	1	7	Pepe	claw	1303	944
+Q	BECOMEMIL	Członek straży miejskiej	Khorinis, port	1	7	Andre	helm	-359	1167
+Q	ADDON_GREG_NW	Człowiek z opaską na oku	Farma Lobarta	1	7	Greg	mask	280	-1489
+Q	WETTSAUFEN	Do dna	Farma Akila	1	7	Randolph	cup	1719	1380
+Q	CORDPROVE	Dobry wojownik	Farma Onara	1	7	Cord	sword	584	1151
+Q	ADDON_TEMPEL	Dojście do świątyni	Jarkendar, obóz bandytów	1	7	Strażnik bramy	flame	-1761	-580
+Q	BABOSDOCS	Dokumenty	Klasztor	3	7	Babo	book	615	36
+Q	BALTRAM	Dostawa Baltrama	Khorinis, dolne miasto	1	7	Baltram	crate	-316	234
+Q	GORAXWEIN	Dostawa wina	Klasztor	1	4	Gorax	cup	916	-568
+Q	OV	Dostać się do górnego miasta	Khorinis, plac targowy	1	7	Bosper	key	-916	-1104
+Q	MISOLDWORLD	Dowody	Khorinis, dolne miasto	1	7	Lord Hagen	letter	192	-178
+Q	ADDON_HOLOWEN	Drewno na palisadę	Jarkendar, obóz piratów	1	7	Henry	crate	-1851	-1511
+Q	SYLVIOKILLICEGOLEM	Dwa lodowe golemy dla Sylvia	Górnicza Dolina	4	7	Sylvio	key	2268	-520
+Q	HALLENVONIRDORATH	Dwór Irdorath	Dwór Irdorath	6	7		gate	2274	272
+Q	IGNAZ	Eksperyment	Khorinis, port	1	7	Ignaz	hood	-463	754
+Q	AKILSSLDSTILLTHERE	Farmer w potrzebie	Farma Akila	1	7	Akil	turnip	1920	1370
+Q	ADDON_SENYAN	Fatalna sytuacja	Jarkendar, obóz bandytów	1	7	Senyan	coin	-2177	-579
+Q	MINENANTEILE	Fałszywe udziały w kopalni	Klasztor	3	6	Serpentes	coin	1634	22
+Q	NAGUR	Fałszywy posłaniec	Khorinis, port	1	7	Nagur	letter	-355	552
+Q	BOSPERWOLF	Futra dla Bospera	Khorinis, plac targowy	1	7	Bosper	bow	-908	-700
+Q	PECK	Gdzie jest Peck?	Khorinis, port	1	1	Andre	eye	-261	768
+Q	ADDON_WHOSTOLEPEOPLE	Gdzie są zaginieni ludzie?	Khorinis, port	1	7	Farim	eye	-774	577
+Q	ADDON_ROASTGROG	Grog dla kucharza	Jarkendar, obóz piratów	1	7	Pirat	cup	-2164	-1320
+Q	THEKLAEINTOPF	Gulasz	Farma Onara	1	7	Thekla	pot	894	576
+Q	GROMASKTEACHER	Głodny myśliwy	Okolice Khorinis	1	7	Grom	bow	1992	-177
+Q	GEROLDGIVEFOOD	Głód	Górnicza Dolina, zamek	4	7	Gerold	pot	1980	-1274
+Q	ADDON_BANDITTRADER	Handlarz bronią dla bandytów	Okolice farmy Onara	1	7	Elvrich	sword	-1177	178
+Q	ORCELITE	Hordy orkowych wojowników	Khorinis, dolne miasto	1	1	Lord Hagen	sword	-6	-158
+Q	KILLHOSHPAK	Hosh-Pak	Górnicza Dolina, zamek	4	7	Orik	coin	2483	-1448
+Q	GARVELL	Informacje dla Garvella	Khorinis, port	1	7	Garvell	book	-556	568
+Q	KLOSTER	Jak się dostać do klasztoru	Klasztor	1	7	Isgaroth	book	1424	-378
+Q	CITY	Jak się dostać do miasta Khorinis	Farma Lobarta	1	7	Maleth	key	-122	-1110
+Q	JANBECOMESSMITH	Jan i kuźnia	Górnicza Dolina, zamek	4	7	Jan	hammer	2290	-1060
+Q	BECOMESLD	Jeden z najemników	Farma Onara	1	7	Lee	mask	467	964
+Q	ADDON_JOE	Joe	Khorinis, dolne miasto	1	7	Hakon	sword	-526	41
+Q	ADDON_TELEPORTSNW	Kamienie teleportacyjne	Tawerna Pod Martwą Harpią	1	7	Orlan	ring	-1640	1242
+Q	ADDON_STONEPLATE	Kamienna tablica na bagnie	Jarkendar, bagno	1	7	Franko	book	-2388	-30
+Q	ADDON_STONEPLATES	Kamienne tablice	Wykopaliska Magów Wody	1	7	Myxir	book	-1023	1522
+Q	BILGOTESCORT	Klątwa Bilgota	Górnicza Dolina, kopalnia Fajetha	2	7	Bilgot	flame	1446	-919
+Q	PARLANFEGEN	Komnata nowicjuszy	Klasztor	1	4	Parlan	gate	1233	-366
+Q	ADDON_KAMMERN	Komnaty świątyni	Jarkendar	1	7	Quarhodron	flame	-2230	687
+Q	ADDON_KOMPASS	Kompas Garretta	Jarkendar, obóz piratów	1	7	Garett	sextant	-2274	-1491
+Q	SCOUTMINE	Kopacze i ruda	Górnicza Dolina, zamek	2	7	Garond	pick	1871	-1076
+Q	KEROLOTHSGELDBEUTEL	Kradzież	Górnicza Dolina, zamek	4	7	Keroloth	mask	2585	-1249
+Q	ADDON_RAVENKDW	Kruk	Jarkendar, obóz bandytów	1	7	Thorus	hood	-2087	-369
+Q	CASSIAKELCHE	Krwawe puchary	Khorinis, kanały	1	7	Cassia	cup	-1350	-369
+Q	KARRASCHARM	Krótka wycieczka do miasta	Klasztor	1	4	Karras	hood	1322	-565
+Q	CAPTAIN	Kto będzie dowodził moim okrętem?	Khorinis, dolne miasto	5	7	Kardif	letter	-125	212
+Q	HANNARETRIEVELETTER	Ktoś coś zgubił?	Khorinis, dolne miasto	3	7	Hanna	hood	99	38
+Q	JORA	Kupieckie złoto	Khorinis, dolne miasto	1	7	Jora	coin	94	-379
+Q	DRAGOMIRSARMBRUST	Kusza Dragomira	Tawerna Pod Martwą Harpią	1	7	Dragomir	sword	-1641	1445
+Q	MALETHSGEHSTOCK	Laska Maletha	Farma Lobarta	3	2	Maleth	shirt	287	-1119
+Q	HEALHILDA	Leczenie Hildy	Farma Lobarta	3	5	Lobart	letter	78	-1117
+Q	BRONKOEINGESCHUECHTERT	Leniwy farmer	Farma Sekoba	1	7	Till	turnip	1953	805
+Q	BANDITS	Listy gończe	Okolice wieży Xardasa	1	7	Bandyta	letter	-1601	530
+Q	LOBARTSORKPROBLEM	Lobarta problem z orkami	Farma Lobarta	4	3	Lobart	sword	482	-1122
+Q	RICHTERLAKAI	Lokaj sędziego	Farma Onara	3	2	Lee	coin	685	574
+Q	ADDON_LUCIA	Lucia	Okolice farmy Onara	1	7	Elvrich	sword	-1369	182
+Q	ADDON_KDW	Magowie Wody	Okolice wieży Xardasa	1	7	Cavalorn	book	-1301	727
+Q	ADDON_MALCOMSSTUNT	Malcolm	Jarkendar, obóz piratów	1	7	Owen	book	-1638	-1510
+Q	MATTEO	Matteo i Gritta	Khorinis, dolne miasto	1	7	Matteo	sword	-638	-171
+Q	ADDON_FORTUNO	Meandry umysłu	Jarkendar, obóz bandytów	1	7	Fortuno	mask	-1966	-565
+Q	ALRIKSCHWERT	Miecz Alrika	Khorinis, dolne miasto	1	7	Alrik	sword	-324	-362
+Q	FERROSSWORD	Miecz Ferosa	Górnicza Dolina, zamek	4	7	Feros	sword	2083	-1063
+Q	RODWETTE	Miecz Roda	Farma Onara	1	7	Rod	sword	780	770
+Q	DRACHENEIERNEORAS	Mikstura Neorasa ze smoczych jaj	Klasztor	4	5	Neoras	dragon	1025	216
+Q	BRINGMEAT	Mięso	Górnicza Dolina, zamek	2	7	Engor	pot	2076	-1470
+Q	ADDON_BRINGMEAT	Mięso dla Morgana	Jarkendar	1	7	Jack Aligator	pot	-2440	302
+Q	ADDON_QUARHODRON	Moc Strażnika Umarłych	Jarkendar	1	7	Quarhodron	hood	-2339	516
+Q	ADDON_TELEPORTSADW	Moc kamieni ogniskujących	Jarkendar	1	7	Merdarion	ring	-2028	699
+Q	ADDON_HAMMER	Mocna gorzałka	Jarkendar, obóz bandytów	1	7	Snaf	cup	-1862	-766
+Q	MARDUKBETEN	Modlitwa za paladynów	Klasztor	1	4	Marduk	helm	1529	-164
+Q	MYCREW	Moja załoga	Khorinis, port	5	7		sextant	-48	768
+Q	ADDON_KILLJUAN	Morderca Angusa i Hanka	Jarkendar, obóz piratów	1	7	Bill	sword	-2158	-1104
+Q	TALBIN_RUNS	Muszę się stąd wydostać!	Górnicza Dolina	4	7	Talbin	chain	2474	-525
+Q	HAKONBANDITEN	Najazdy bandytów	Khorinis, dolne miasto	1	7	Hakon	sword	-331	34
+Q	ADDON_EROL	Napadnięci kupcy	Tawerna Pod Martwą Harpią	1	7	Erol	coin	-1851	1261
+Q	ADDON_BRANDONBOOZE	Napój dla Brandona	Jarkendar, obóz piratów	1	7	Brandon	cup	-1549	-1299
+Q	CREW	Nie można podróżować bez załogi	Khorinis, port	5	7	Lee	sextant	53	568
+Q	ADDON_SKLAVEN	Niewolnicy Kruka	Jarkendar	1	7	Saturas	hood	-2027	321
+Q	TORLOFMILIZ	Odpędzić straż	Farma Onara	1	7	Torlof	helm	689	954
+Q	FRIEDEN	Oferta pokoju	Farma Onara	1	2	Lee	eye	1303	571
+Q	INNOSEYE	Oko Innosa	Okolice wieży Xardasa	1	7	Xardas	eye	-1197	512
+Q	OPOLOSSTUDY	Opolos i biblioteka	Klasztor	1	4	Opolos	book	919	-180
+Q	OPOLOSREZEPT	Opolos i przepis	Klasztor	1	4	Opolos	herb	1127	-161
+Q	ADDON_SKIPSGROG	Opuszczony Skip	Jarkendar, obóz piratów	1	7	Skip	coin	-2059	-1487
+Q	ADDON_CANYONORCS	Orkowie w kanionie	Jarkendar	1	7	Riordian	sword	-2632	696
+Q	ADDON_FISK	Paczka pełna wytrychów	Jarkendar, obóz bandytów	1	7	Fisk	crate	-2085	-767
+Q	WAREHOUSE	Paczuszka pełna ziela	Khorinis, port	1	1	Andre	herb	-146	958
+Q	CIPHERPAKET	Paczuszka z zielem	Farma Onara	1	7	Cipher	herb	787	1362
+Q	BUCHHALLENVONIRDORATH	Pan smoków	Dwór Irdorath	6	7		dragon	2487	467
+Q	BRUTUSMEATBUGS	Paskudna nora	Górnicza Dolina, zamek	4	7	Brutus	hood	2383	-1256
+Q	HILDA	Patelnia dla Hildy	Farma Lobarta	1	7	Hilda	pan	-32	-1302
+Q	LUTERO	Pazury zębacza	Khorinis, górne miasto	1	7	Lutero	claw	-66	-720
+Q	CASSIARING	Pierścień Constantina	Khorinis, kanały	1	7	Cassia	ring	-1155	-356
+Q	TENGRONRING	Pierścień Tengrona	Górnicza Dolina, kopalnia Fajetha	2	7	Tengron	ring	1239	-1130
+Q	ADDON_BALTRAMSKIPTRADE	Piracki handel	Khorinis, dolne miasto	1	7	Skip	sextant	-231	-165
+Q	ADDON_MORGANBEACH	Plaża na północy	Jarkendar, obóz piratów	1	7	Morgan	sextant	-1753	-1115
+Q	FESTERRAUBER	Polne bestie	Farma Onara	1	7	Fester	claw	1094	562
+Q	ADDON_CLEARCANYON	Polowanie na brzytwiaki	Jarkendar, obóz piratów	1	7	Greg	claw	-1955	-1307
+Q	ADDON_LOGAN	Polowanie na błotne węże	Jarkendar, bagno	1	7	Logan	claw	-2175	-43
+Q	DRACHENJAGD	Polowanie na smoki	Klasztor	3	7	Pyrokar	dragon	1639	-350
+Q	ADDON_RATHUNT	Polowanie na szczury	Jarkendar	1	7	Jack Aligator	claw	-2650	315
+Q	FAJETHKILLSNAPPER	Polowanie na zębacze	Górnicza Dolina, kopalnia Fajetha	2	7	Fajeth	claw	1443	-1113
+Q	ADDON_BRINGRANGERTOLARES	Pomoc dla Laresa	Khorinis, port	1	7	Lares	hood	-762	962
+Q	MARCOSJUNGS	Pomoc dla Marcosa	Górnicza Dolina	2	7	Marcos	book	1963	-718
+Q	ADDON_VATRASABLOESUNG	Pomoc dla Vatrasa	Khorinis, plac targowy	1	7	Vatras	letter	-692	-1091
+Q	ADDON_ORNAMENT	Portal	Okolice wieży Xardasa	1	7	Cavalorn	key	-1405	528
+Q	ADDON_HOUSESOFRULERS	Posiadłości budowniczych	Jarkendar	1	7	Riordian	hammer	-2428	708
+Q	DEMENTOREN	Poszukiwacze	Klasztor	3	4	Pyrokar	hood	1031	19
+Q	SHIP	Potrzebuję okrętu	Farma Onara	5	7	Lee	sextant	483	574
+Q	HYGLASBRINGBOOK	Potęga Gwiazd	Klasztor	3	7	Hyglas	flame	807	34
+Q	PYROKARCLEARDEMONTOWER	Powrót do wieży	Klasztor	5	7	Pyrokar	key	812	236
+Q	BACKTOSHIP	Powrót na okręt	Dwór Irdorath	6	7		sextant	2479	259
+Q	ISGAROTHWOLF	Problemy Isgarotha	Klasztor	1	4	Sergio	key	1340	-161
+Q	FELDRAEUBER	Problemy na farmie Lobarta	Khorinis, port	1	1	Andre	turnip	-353	963
+Q	ADDON_FARIMSFISH	Problemy ze strażą	Khorinis, port	1	7	Farim	helm	-158	559
+Q	GAANSCHNAUBI	Prychająca istota	Farma Bengara	1	7	Gaan	mask	1340	-1489
+Q	FIRECONTEST	Próba Ognia	Klasztor	1	4		flame	617	-359
+Q	ADDON_ESTEBAN	Próba zabójstwa	Jarkendar, obóz bandytów	1	7	Esteban	sword	-2293	-772
+Q	ADDON_RELICTS	Relikty	Jarkendar	1	7	Saturas	key	-2118	504
+Q	ADDON_HOLRIORDIAN	Riordian	Wykopaliska Magów Wody	1	7	Saturas	gate	-1232	1507
+Q	BUSTER_KILLSHADOWBEASTS	Rogi cieniostwora dla Bustera	Farma Onara	3	2	Buster	claw	1399	752
+Q	BENGARALLEIN	Samotność i bezradność	Farma Bengara	3	7	Bengar	book	1558	-1473
+Q	BRINGROSIBACKTOSEKOB	Sekob tęskni za żoną	Farma Sekoba	5	7	Sekob	key	2141	806
+Q	RAMIREZSEXTANT	Sekstans	Khorinis, kanały	2	7	Ramirez	sextant	-1156	-152
+Q	NEORASPFLANZEN	Siedem ziół	Klasztor	1	4	Neoras	herb	1233	36
+Q	KICKBULLCO	Skopać tyłek Bullkowi	Farma Onara	1	7	Pepe	sword	1102	962
+Q	DRACHENEIER	Smocze jaja	Okolice Khorinis	5	2		dragon	2196	-167
+Q	DIEGOSRESIDENCE	Sprawa Diega	Khorinis, plac targowy	3	7	Diego	mask	-592	-895
+Q	FERNANDO	Sprawa Fernanda	Khorinis, górne miasto	2	7	Fernando	mask	-278	-702
+Q	ADDON_HUNO	Stal Huna	Jarkendar, obóz bandytów	1	7	Huno	sword	-2478	-780
+Q	ADDON_CAVALORNTHEHUT	Stara chata Cavalorna	Okolice wieży Xardasa	1	7	Cavalorn	coin	-1394	899
+Q	ADDON_LANCE	Straż przednia Magów Wody	Jarkendar	1	7	Saturas	helm	-2541	506
+Q	SLDRESPEKT	Szacunek	Farma Onara	1	7	Buster	key	791	1162
+Q	ALWIN	Szalony Fellan	Khorinis, port	1	7	Alwin	mask	-561	960
+Q	ADDON_SCOUTBANDITS	Szpiegowanie bandytów	Jarkendar, obóz piratów	1	7	Greg	eye	-1952	-1100
+Q	ADDON_KLAUE	Szpon Beliara	Jarkendar	1	7	Saturas	claw	-1916	498
+Q	SAGITTAHERB	Słoneczny aloes	Las koło farmy Sekoba	1	7	Sagitta	herb	-1686	-32
+Q	GEMEINSCHAFT	Służba społeczności	Klasztor	1	4	Parlan	hood	1116	-562
+Q	TORLOF_DMT	Torlofa strach przed Złym	Farma Onara	3	7	Torlof	gate	1200	1161
+Q	BABOTRAIN	Trening bojowy Babo	Klasztor	1	4	Babo	sword	1030	-355
+Q	ADDON_BUDDLER	Trzy kamienie – trzech kopaczy	Jarkendar, obóz bandytów	1	7	Thorus	ring	-2389	-570
+Q	RUNE	Tworzenie runy	Klasztor	1	4	Ulthar	flame	824	-364
+Q	KLEIDUNG	Ubiór roboczy Lobarta	Farma Lobarta	1	7	Lobart	shirt	595	-1309
+Q	ROSISFLUCHT	Ucieczka Rosi	Farma Sekoba	5	7	Rosi	chain	2141	1011
+Q	URSHAK	Ur-Shak	Górnicza Dolina	4	7	Ur-Shak	coin	2364	-713
+Q	RESCUEGORN	Uratować Gorna	Górnicza Dolina, zamek	2	7	Milten	chain	2277	-1469
+Q	ADDON_RANGERHELPKDF	Ułatwione przyjęcie do klasztoru	Khorinis, plac targowy	1	7	Daron	book	-1120	-719
+Q	ADDON_RANGERHELPSLD	Ułatwione przyjęcie do najemników	Khorinis, port	1	7	Lares	book	62	961
+Q	ADDON_RANGERHELPMIL	Ułatwione przyjęcie do straży	Khorinis, port	1	7	Lares	helm	-674	762
+Q	ADDON_FRANCO	Wejdź (do obozu bandytów)	Jarkendar, obóz bandytów	1	7	Ramon	sword	-2279	-387
+Q	BOTSCHAFT	Wiadomość	Khorinis, plac targowy	2	7	Vatras	letter	-1007	-913
+Q	HARADORK	Wielkie wyzwanie	Khorinis, dolne miasto	1	7	Harad	sword	-417	-155
+Q	ADDON_BANDITSTOWER	Wieża	Jarkendar, obóz piratów	1	7	Henry	hood	-1752	-1304
+Q	ADDON_RINGOFWATER	Wodny Krąg	Okolice wieży Xardasa	1	7	Cavalorn	sword	-1091	717
+Q	SEKOBDMT	Wygnany farmer	Farma Sekoba	3	7	Sekob	turnip	1943	1021
+Q	JARVISSLDKO	Wyzwanie Jarvisa	Farma Onara	1	7	Jarvis	sword	992	1166
+Q	CANTHAR	Względy Canthara	Farma Lobarta	1	7	Canthar	gate	72	-1496
+Q	VINO	Za buletkę wina	Farma Lobarta	1	7	Vino	cup	477	-1489
+Q	CIPHERHERB	Za kilka ziół więcej	Farma Onara	1	7	Cipher	herb	882	968
+Q	ADDON_MISSINGPEOPLE	Zaginieni ludzie	Khorinis, port	1	7	Garvell	eye	149	766
+Q	NEORASREZEPT	Zaginiony przepis	Klasztor	1	4	Neoras	eye	1237	209
+Q	BALTHASARSSCHAFE	Zakazane pastwisko	Farma Sekoba	1	7	Balthasar	turnip	1739	799
+Q	RUEBENBRINGEN	Zanieść rzepy Hildzie	Farma Lobarta	1	7	Lobart	turnip	168	-1296
+Q	ADDON_FLUT	Zatopione miasto	Jarkendar	1	7	Nefarius	sword	-2230	903
+Q	ULTHAR_HEILESCHREINE_PAL	Zbezczeszczone kapliczki	Klasztor	3	1	Ulthar	flame	1425	29
+Q	DYRIANDRIN	Zbrodnia Dyriana	Klasztor	1	4	Dyrian	letter	506	-552
+Q	ADDON_BDTRUESTUNG	Zbroja bandyty	Jarkendar	1	7	Saturas	sword	-2233	308
+Q	WOLF_BRINGCRAWLERPLATES	Zbroja pełzacza	Farma Onara	2	7	Wilk	claw	1206	760
+Q	TORLOFPACHT	Zebrać czynsz	Farma Onara	1	7	Torlof	coin	575	757
+Q	RUEBEN	Zebrać rzepę z pola	Farma Lobarta	1	7	Lobart	turnip	389	-1303
+Q	SENGRATH_MISSING	Zguba w ciemności	Górnicza Dolina, zamek	4	7	Udar	hood	2169	-1271
+Q	ADDON_PICKFORCONSTANTINO	Zioła dla Constantina	Khorinis, dolne miasto	1	7	Constantino	herb	-524	-355
+Q	ORICBRUDER	Złe wieści	Górnicza Dolina	2	7	Jergan	letter	2054	-522
+Q	AKILSCHAFDIEBE	Złodzieje owiec	Farma Akila	3	7	Akil	claw	1925	1566
+Q	ADDON_BROMORSGOLD	Złota misa Bromora	Khorinis, dolne miasto	1	7	Bromor	cup	-733	23
+Q	HELPDIEGONW	Złoto Diega	Khorinis, plac targowy	3	7	Diego	coin	-797	-916
+Q	TOPICBRUTUSKASSE	Złoto dla Brutusa	Górnicza Dolina, zamek	2	7	Brutus	coin	1868	-1459
+Q	DRAGONHUNTER	Łowcy smoków	Górnicza Dolina	4	7		dragon	2154	-737
+Q	BOSPERBOGEN	Łuk Bospera	Khorinis, plac targowy	1	7	Bosper	bow	-1119	-1083
+Q	SCHNITZELJAGD	Ścieżka Wiernych	Klasztor	1	4	Pyrokar	hood	721	-168
+Q	GOLEM	Żyjąca skała	Klasztor	1	4	Serpentes	gate	498	-183
 T	4	73	3
 T	7	23	0
 T	9	64	3
@@ -305,3 +305,197 @@ T	194	47	0
 T	194	78	0
 T	194	116	2
 T	194	161	0
+D	0	DIA_ANDRE_FIND_DEALER
+D	1	DIA_ANGAR_WIEKOMMSTDUHIERHER
+D	2	DIA_BABO_PLANTLORE
+D	3	DIA_DAR_ORCRING
+D	4	DIA_ADDON_CAVALORN_HELFEN
+D	5	DIA_MALETH_BANDITSALIVE
+D	6	DIA_JACK_JOB
+D	7	DIA_GORAX_AUFGABE
+D	8	DIA_BENNET_WHYPRISON	DIA_HODGES_DONTWORK
+D	9	DIA_JORA_HOLDEINGOLD
+D	10	DIA_EHNIM_MOLERATFETT
+D	11	DIA_RANDOLPH_PERM
+D	12	DIA_THORBEN_OTHERMASTERS
+D	13	DIA_RAOUL_TROLL
+D	14	DIA_CONSTANTINO_HERBSRUNNING	DIA_CONSTANTINO_ZUSTIMMUNG	DIA_HARAD_ARBEIT	DIA_HARAD_ORCRUNNING	DIA_MATTEO_HOWCANYOUHELP	DIA_MATTEO_WOALSLEHRLING	DIA_THORBEN_ARBEIT	DIA_THORBEN_ZUSTIMMUNG
+D	15	DIA_PEPE_KILLWOLVES
+D	16	DIA_ANDRE_ASKTOJOIN
+D	17	DIA_ADDON_GREG_NW_HALLO	DIA_ADDON_GREG_NW_RAKECAVETHERE	DIA_ADDON_GREG_NW_WAS	DIA_ADDON_GREG_NW_WHATWANTFROMSLD
+D	18	DIA_RANDOLPH_WASISTINTAVERNE	DIA_RUKHAR_WASMACHSTDU
+D	19	DIA_CORD_WANNAJOIN
+D	20	DIA_ADDON_BDT_10018_TORWACHE_FIRSTWARN
+D	21	DIA_BABO_KAP3_UNHAPPY
+D	22	DIA_BALTRAM_TRICK
+D	23	DIA_GORAX_AUFGABE2
+D	24	DIA_BOSPER_INTOOV	DIA_RUPERT_HELPMEINTOOV
+D	25	DIA_LORD_HAGEN_PASS
+D	26	DIA_ADDON_HENRY_OWEN
+D	27	DIA_SYLVIO_WASISTPASSIERT
+D	29	DIA_IGNAZ_TEILNEHMEN
+D	30	DIA_AKIL_HALLO	DIA_ALVARES_HAUAB	DIA_KATI_SLDNOCHDA	DIA_RANDOLPH_SCHWERELUFT
+D	31	DIA_ADDON_BDT_1084_SENYAN_HI
+D	32	DIA_SERPENTES_MINENANTEILE
+D	33	DIA_NAGUR_AUFTRAG
+D	34	DIA_BOSPER_JOB
+D	35	DIA_ANDRE_WAFFE
+D	36	DIA_ADDON_CORAGON_MISSINGPEOPLE	DIA_ADDON_DEXTER_MISSINGPEOPLE	DIA_ADDON_ELVRICH_WHATEXACTLY	DIA_ADDON_FARIM_WILLIAM	DIA_ADDON_GARVELL_MISSINGPEOPLE	DIA_ADDON_HALVOR_MISSINGPEOPLE	DIA_ADDON_KARDIF_MISSINGPEOPLE	DIA_ADDON_LARES_PEOPLEMISSING	DIA_ADDON_LOTHAR_MISSINGPEOPLE	DIA_ADDON_PYROKAR_MISSINGPEOPLE	DIA_ADDON_SKIP_NW_LANDKARTE	DIA_ADDON_SKIP_NW_NAME	DIA_ADDON_VATRAS_HOWTOJOIN	DIA_ADDON_VATRAS_MISSINGPEOPLE	DIA_MIL_7_STANDARD	DIA_VLK_16_STANDARD	DIA_VLK_8_STANDARD
+D	37	DIA_ADDON_ROASTPIRATE_GIMMEGROG
+D	38	DIA_THEKLA_PERM
+D	39	DIA_GROM_ASKTEACHER
+D	40	DIA_GEROLD_KAP4_ALLESRUHIG
+D	41	DIA_ADDON_ELVRICH_FERNANDOSWAFFEN	DIA_ADDON_VATRAS_TELLME
+D	42	DIA_INGMAR_ORKELITE	DIA_LORD_HAGEN_ANTIPALADINE
+D	43	DIA_ORIC_WILLHELP
+D	44	DIA_GARVELL_MISSION
+D	45	DIA_ISGAROTH_KLOSTER	DIA_PEDRO_TEMPEL	DIA_ULF_AUFNAHME
+D	46	DIA_CANTHAR_WHATOFFER	DIA_MALETH_TOTHECITY	DIA_MIL_310_STADTWACHE_FIRSTWARN
+D	47	DIA_JAN_DRAGONS
+D	48	DIA_LEE_CLEARWHAT	DIA_TORLOF_PROBE
+D	49	DIA_ADDON_HAKON_MISSINGPEOPLE
+D	50	DIA_ADDON_MERDARION_TELEPORTSTEIN	DIA_ADDON_ORLAN_TELEPORTSTEIN
+D	51	DIA_ADDON_FRANCO_MIS2
+D	52	DIA_ADDON_MYXIR_STEINTAFELN	DIA_ADDON_MYXIR_WILLYOUTEACHME	DIA_ADDON_VATRAS_STONEPLATE
+D	53	DIA_BILGOT_KNOWSLEADSNAPPER
+D	54	DIA_PARLAN_AUFGABE
+D	55	DIA_ADDON_QUARHODRON_GIBMIRKEY	DIA_ADDON_SATURAS_TALKEDTOGHOST
+D	56	DIA_ADDON_GARETT_TIPS
+D	57	DIA_GAROND_NEEDPROOF
+D	58	DIA_KEROLOTH_KAP4_HELLO
+D	59	DIA_ADDON_BDT_10014_THORUS_RAVEN	DIA_ADDON_SATURAS_ADWSTART
+D	60	DIA_CASSIA_BLUTKELCHE
+D	61	DIA_KARRAS_AUFGABE
+D	62	DIA_JACK_BEMYCAPTAIN	DIA_JORGEN_BEMYCAPTAIN	DIA_KARDIF_CREW	DIA_LEE_GETSHIP	DIA_MILTENNW_WHERECAPTAIN	DIA_TORLOF_BEMYCAPTAIN
+D	63	DIA_HANNA_ANYNEWS
+D	64	DIA_JORA_HOLDEINGOLD
+D	65	DIA_DRAGOMIR_DANGEROUS
+D	66	DIA_MALETH_PROBLEME
+D	67	DIA_HILDA_KRANK	DIA_LOBART_DMT
+D	68	DIA_TILL_BRONKOZURARBEIT
+D	69	DIA_1013_BANDIT_NAME
+D	70	DIA_LOBART_ORKPROBLEM
+D	71	DIA_LEE_RICHTER
+D	72	DIA_ADDON_ELVRICH_LUCIALETTER	DIA_ADDON_ELVRICH_WHEREISLUCIA	DIA_ADDON_NADJA_LUCIAINFO
+D	73	DIA_ADDON_CAVALORN_BRAGOKILLED	DIA_ADDON_CAVALORN_PCKILLEDBRAGO	DIA_ADDON_SATURAS_KEINEAHNUNG	DIA_ADDON_VATRAS_TELLME
+D	74	DIA_ADDON_OWEN_MALCOMSTUNT
+D	75	DIA_MATTEO_PRICEOFHELP
+D	76	DIA_ADDON_FORTUNO_HI
+D	77	DIA_ALRIK_WANNAFIGHT
+D	78	DIA_DJG_715_FERROS_OLDCAMP
+D	79	DIA_ROD_STARKGENUG
+D	80	DIA_NEORAS_DRACHENEIER
+D	81	DIA_ENGOR_HELP
+D	82	DIA_ADDON_ALLIGATORJACK_HUNTEND
+D	83	DIA_ADDON_QUARHODRON_HELLO	DIA_ADDON_SATURAS_TUERZU
+D	84	DIA_ADDON_MERDARION_FOKUSGEBEN
+D	85	DIA_ADDON_SNAF_COOK
+D	86	DIA_MARDUK_ARBEIT
+D	88	DIA_ADDON_BILL_FOUNDFRIENDS
+D	89	DIA_TALBIN_FOUNDENGROM
+D	90	DIA_HAKON_BANDITEN
+D	91	DIA_ADDON_EROL_WHAT
+D	92	DIA_ADDON_BRANDON_WANNALEARN
+D	93	DIA_ANGAR_NW_KNOWWHEREENEMY	DIA_BENNET_KNOWWHEREENEMY	DIA_BIFF_KNOWWHEREENEMY	DIA_DIEGONW_KNOWWHEREENEMY	DIA_GORNNW_NACH_DJG_KNOWWHEREENEMY	DIA_LEE_GETSHIP	DIA_LEE_KNOWWHEREENEMY	DIA_MILTENNW_KNOWWHEREENEMY	DIA_NONE_101_MARIO_YOUNEEDME	DIA_VATRAS_KNOWWHEREENEMY	DIA_WOLF_SHIP
+D	94	DIA_ADDON_SATURAS_ADWSTART	DIA_ADDON_VATRAS_CLOSEMEETING
+D	95	DIA_TORLOF_AUFGABEN	DIA_TORLOF_THEOTHERMISSION
+D	96	DIA_LEE_TOHAGEN
+D	97	DIA_XARDAS_TODO
+D	98	DIA_OPOLOS_HOWLONG
+D	99	DIA_OPOLOS_BEIBRINGEN
+D	100	DIA_ADDON_SKIP_ANGUSHANK
+D	101	DIA_ADDON_RIORDIAN_FOUNDHOUSE
+D	102	DIA_ADDON_FISK_LIEFERUNG
+D	103	DIA_ANDRE_FIRSTMISSION
+D	104	DIA_CIPHER_TRADEWHAT
+D	105	DIA_DRAGONTALK_MAIN_4
+D	106	DIA_BRUTUS_WARUMNICHTARBBEIT
+D	107	DIA_HILDA_EINKAUFEN
+D	108	DIA_LUTERO_SNAPPER
+D	109	DIA_CASSIA_BEWEISEN
+D	110	DIA_TENGRON_NEWS
+D	111	DIA_ADDON_SKIP_NW_BALTRAM
+D	112	DIA_ADDON_GREG_AUFTRAEGE2	DIA_ADDON_MORGAN_JOINMORGAN
+D	113	DIA_FESTER_TOGETHERNOW
+D	114	DIA_ADDON_GREG_JOINPIRATES
+D	115	DIA_ADDON_LOGAN_HI
+D	116	DIA_PYROKAR_KAP3_READY
+D	117	DIA_ADDON_ALLIGATORJACK_PIRLAGER
+D	118	DIA_FAJETH_HALLO
+D	119	DIA_ADDON_LARES_YOURMISSION
+D	120	DIA_MARCOS_GAROND
+D	121	DIA_ADDON_SATURAS_RAVENSDEAD	DIA_ADDON_VATRAS_ABLOESEPRE
+D	122	DIA_ADDON_CAVALORN_TRIGGERED	DIA_ADDON_NEFARIUS_SCBRINGORNAMENTS	DIA_ADDON_SATURAS_NEFARIUS
+D	123	DIA_ADDON_RIORDIAN_FOUNDHOUSE	DIA_ADDON_RIORDIAN_WHEREAREHOUSES	DIA_ADDON_SATURAS_STONEPLATEHINT
+D	124	DIA_PYROKAR_BACKFROMOW	DIA_XARDAS_DMTSINDDA
+D	125	DIA_LEE_GETSHIP
+D	126	DIA_HYGLAS_BRINGBOOK
+D	127	DIA_PYROKAR_MACHDTFREI
+D	129	DIA_SERGIO_AUFGABE
+D	130	DIA_ANDRE_HILFBAUERLOBART
+D	131	DIA_ADDON_FARIM_MILIZPROBS
+D	132	DIA_GAAN_JAGD
+D	134	DIA_ADDON_ESTEBAN_MIS
+D	135	DIA_ADDON_SATURAS_ADWSTART	DIA_ADDON_SATURAS_TALKEDTOGHOST
+D	136	DIA_ADDON_SATURAS_EXIT
+D	137	DIA_BUSTER_SHADOWBEASTS
+D	138	DIA_BENGAR_ALLEIN
+D	139	DIA_SEKOB_PERM
+D	140	DIA_RAMIREZ_SEXTANT
+D	141	DIA_NEORAS_ARBEIT
+D	142	DIA_PEPE_BULLCO
+D	143	DIA_DRAGONTALK_MAIN_1
+D	144	DIA_DIEGONW_HAVEYOURGOLD
+D	145	DIA_FERNANDO_MINENTAL
+D	146	DIA_ADDON_HUNO_SOMETHINGS
+D	147	DIA_ADDON_CAVALORN_HALLO
+D	148	DIA_ADDON_SATURAS_POORRANGER
+D	149	DIA_BUSTER_WANNAJOIN	DIA_RAOUL_STIMME	DIA_TORLOF_RESPEKT
+D	150	DIA_ALWIN_FELLANRUNNING
+D	151	DIA_ADDON_GREG_BANDITARMOR
+D	152	DIA_ADDON_SATURAS_BELIARSWEAPON	DIA_ADDON_SATURAS_TALKEDTOGHOST
+D	153	DIA_SAGITTA_TEACHALCHEMYREQUEST
+D	154	DIA_PARLAN_WELCOME
+D	155	DIA_TORLOF_DEMENTOREN
+D	156	DIA_BABO_ANLIEGEN
+D	157	DIA_ADDON_BDT_10014_THORUS_REIN
+D	158	DIA_ULTHAR_TEST
+D	159	DIA_LOBART_KLEIDUNG	DIA_LOBART_WORKNOW
+D	160	DIA_ROSI_HILFE
+D	161	DIA_URSHAK_HALLO
+D	162	DIA_MILTENOW_GORN
+D	163	DIA_ADDON_DARON_GUILDHELP	DIA_ADDON_LARES_GILDE	DIA_ADDON_PEDRO_STATUETTE	DIA_ADDON_VATRAS_GUILDHELP
+D	164	DIA_ADDON_LARES_GILDE
+D	165	DIA_ADDON_LARES_GILDE
+D	166	DIA_ADDON_FRANCO_HI	DIA_ADDON_RAMON_FIRSTWARN	DIA_ADDON_SANCHO_LAGER
+D	167	DIA_VATRAS_MISSION
+D	168	DIA_HARAD_TAUGENICHTS
+D	169	DIA_ADDON_GREG_AUFTRAEGE2	DIA_ADDON_HENRY_PALISADE_WHATFOR
+D	170	DIA_ADDON_CAVALORN_JUNGS	DIA_ADDON_LARES_WHATAREYOUGUYS	DIA_ADDON_SATURAS_GEHEIMBUND	DIA_ADDON_VATRAS_HOWTOJOIN
+D	171	DIA_SEKOB_DMT
+D	172	DIA_JARVIS_MISSIONKO
+D	173	DIA_CANTHAR_PAYPRICEINCITY
+D	174	DIA_VINO_SEEKWORK
+D	175	DIA_CIPHER_YESJOIN
+D	176	DIA_ADDON_AKIL_MISSINGPEOPLE	DIA_ADDON_BENGAR_MISSINGPEOPLE	DIA_ADDON_BROMOR_MISSINGPEOPLE	DIA_ADDON_CORD_RANGERHELP2GETSLD	DIA_ADDON_DEXTER_PATRICK	DIA_ADDON_ELVRICH_WASNUN	DIA_ADDON_FARIM_WILLIAM	DIA_ADDON_GARVELL_MISSINGPEOPLE	DIA_ADDON_LARES_PEOPLEMISSING	DIA_ADDON_THORBEN_MISSINGPEOPLE
+D	177	DIA_NEORAS_ARBEIT
+D	178	DIA_BALTHASAR_TALKTOBENGAR
+D	179	DIA_LOBART_RUEBENRUNNING
+D	180	DIA_ADDON_NEFARIUS_NEUES
+D	181	DIA_ULTHAR_SCHREINEVERGIFTET
+D	182	DIA_DYRIAN_SCROLL
+D	183	DIA_ADDON_SATURAS_ADWSTART
+D	184	DIA_WOLF_ABOUTCRAWLER
+D	185	DIA_TORLOF_AUFGABEN	DIA_TORLOF_THEOTHERMISSION
+D	186	DIA_LOBART_WORKNOW
+D	187	DIA_UDAR_SENGRATH
+D	188	DIA_ADDON_LESTER_VORSCHLAG	DIA_CONSTANTINO_BRINGHERBS
+D	189	DIA_JERGAN_BURG
+D	190	DIA_AKIL_SCHAFDIEB
+D	191	DIA_ADDON_BROMOR_LUCIA	DIA_ADDON_ELVRICH_BROMOR
+D	192	DIA_DIEGONW_HELPYOU	DIA_DIEGONW_NEEDHELP
+D	193	DIA_BRUTUS_KASSE
+D	194	DIA_LORD_HAGEN_PASS	DIA_XARDAS_FIRSTEXIT	SH_OLDWORLD_INFO1	SH_OLDWORLD_INFO2	SH_OLDWORLD_INFO3	SH_OLDWORLD_INFO4	SH_OLDWORLD_INFO5	SH_OLDWORLD_INFO6
+D	195	DIA_BOSPER_BOGENRUNNING
+D	196	DIA_PYROKAR_TEST
+D	197	DIA_SERPENTES_TEST

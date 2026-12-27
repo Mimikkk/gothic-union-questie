@@ -282,6 +282,13 @@ pub fn write(root: &Path, g: &str, m: &Model, game: &Game, facts: &Facts, starts
     for (&(a, b), l) in &facts.links {
         writeln!(out, "T\t{a}\t{b}\t{}", *l as u8).unwrap();
     }
+    // The dialogs that begin each quest: the plugin looks at their conditions while playing
+    for (i, q) in m.quests.iter().enumerate() {
+        let all: std::collections::BTreeSet<&str> = q.events.iter().filter(|e| e.kind == Kind::Create).flat_map(|e| m.dialogs_of(e.f)).map(|d| m.d.sym[d].name.as_str()).collect();
+        if !all.is_empty() {
+            writeln!(out, "D\t{i}\t{}", all.into_iter().collect::<Vec<_>>().join("\t")).unwrap();
+        }
+    }
     let file = if g == "km" { "archolos" } else { g };
     std::fs::write(root.join(format!("core/web/{file}.tsv")), out).unwrap();
 }
