@@ -16,6 +16,10 @@ namespace ENGINE {
   extern bool g_testButton, g_testing;
   extern float g_drawTime;
   extern int g_drawn;
+  // Ready.cpp
+  void Ready_Reset();
+  void TellReady(QuestieCore* core);
+  void TellPlace(QuestieCore* core);
   // Test.cpp
   void Test_OnFrame();
 }

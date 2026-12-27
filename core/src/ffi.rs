@@ -202,3 +202,45 @@ pub extern "C" fn questie_is_typing(c: &Core) -> i32 {
 pub extern "C" fn questie_spoilers(c: &mut Core, level: i32) {
     c.ui.spoilers = level.clamp(0, 2) as u8;
 }
+
+/// Dialog that begins a quest: its name, null after the last one.
+#[no_mangle]
+pub extern "C" fn questie_dialog(c: &Core, number: u32, quest: &mut i32) -> *const c_char {
+    thread_local!(static NAME: std::cell::RefCell<std::ffi::CString> = Default::default());
+    let Some((q, n)) = c.game.web.dialogs.get(number as usize) else { return std::ptr::null() };
+    *quest = *q as i32;
+    NAME.with(|x| {
+        *x.borrow_mut() = std::ffi::CString::new(n.as_str()).unwrap_or_default();
+        x.borrow().as_ptr()
+    })
+}
+
+/// The quests that can begin now.
+#[no_mangle]
+pub extern "C" fn questie_ready(c: &mut Core, quests: *const i32, count: u32) {
+    safe((), || {
+        let mut ready = vec![false; c.game.web.quests.len()];
+        for i in 0..count as usize {
+            if let Some(r) = ready.get_mut(unsafe { *quests.add(i) } as usize) {
+                *r = true;
+            }
+        }
+        c.game.ready = ready;
+    });
+}
+
+/// Only with hints somebody wants to know what can begin.
+#[no_mangle]
+pub extern "C" fn questie_hints(c: &Core) -> i32 {
+    (c.ui.spoilers == 1) as i32
+}
+
+/// The waypoint next to the hero.
+#[no_mangle]
+pub extern "C" fn questie_walk(c: &mut Core, waypoint: *const c_char) {
+    safe((), || {
+        let w = text(waypoint);
+        c.game.walk(&w);
+        c.ui.arrive(&c.game);
+    });
+}

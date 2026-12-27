@@ -21,7 +21,7 @@ add_custom_command(OUTPUT ${CORE_LIB} COMMAND cargo build --release --lib --targ
   WORKING_DIRECTORY ${CORE} DEPENDS ${CORE_FILES} COMMENT "Rust core" VERBATIM)
 add_custom_target(core DEPENDS ${CORE_LIB})
 
-add_library(zQuestie SHARED src/Plugin.cpp src/Picture.cpp src/Test.cpp)
+add_library(zQuestie SHARED src/Plugin.cpp src/Picture.cpp src/Ready.cpp src/Test.cpp)
 add_dependencies(zQuestie core)
 target_link_libraries(zQuestie PRIVATE gothic_api union_api_lib ${CORE_LIB} ntdll userenv ws2_32 bcrypt synchronization)
 set_property(SOURCE src/Plugin.cpp APPEND PROPERTY OBJECT_DEPENDS ${CORE_LIB})

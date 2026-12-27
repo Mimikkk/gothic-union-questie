@@ -97,6 +97,14 @@ fn main() {
                 c.input().down = false;
             }
             "wheel" => (c.input().x, c.input().y, c.input().wheel) = (numbers[0], numbers[1], numbers[2]),
+            "ready" => {
+                let codes: Vec<&str> = value.split(',').collect();
+                c.game.ready = c.game.web.quests.iter().map(|q| codes.contains(&q.code.as_str())).collect();
+            }
+            "place" => {
+                let q = c.game.web.quests.iter().position(|q| q.code == value).expect("quest");
+                c.ui.chosen = Chosen::Place(q);
+            }
             "find" => c.ui.find = value.into(),
             "recap" => c.ui.recap = true,
             "down" => c.input().keys.push(Key::Down),
@@ -109,7 +117,7 @@ fn main() {
             "close" => {
                 c.input().keys.push(Key::Close);
                 c.game.me_mut().tracked = Some("Kopacze i ruda".into());
-                c.ui.news(5, "Garond napisze list, gdy sprawdzę, co z trzema grupami kopaczy.".into());
+                c.ui.news(5, "Kopacze i ruda".into(), "Garond napisze list, gdy sprawdzę, co z trzema grupami kopaczy.".into());
             }
             "shot" => {
                 for _ in 0..40 {

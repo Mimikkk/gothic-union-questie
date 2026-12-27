@@ -66,6 +66,8 @@ pub enum Act {
     View(u8),
     Quest(usize),
     Note(usize),
+    /// The place of this quest, which is not known itself
+    Place(usize),
     Filter(usize),
     Spoil(u8),
     Yes,
@@ -81,6 +83,7 @@ pub enum Act {
     Zoom(bool),
     Whole,
     Hero(usize),
+    More(usize),
     Heroes,
     Nothing,
 }
@@ -90,6 +93,8 @@ pub enum Chosen {
     Nothing,
     Quest(usize),
     Note(usize),
+    /// The place of this quest, which is not known itself
+    Place(usize),
 }
 
 /// Where the web is looked at: middle, and pixels for one unit.
@@ -138,8 +143,10 @@ pub struct Ui {
     web: Rect,
     /// Seconds since the start, for things that move
     pub time: f32,
-    /// Message about a new thought: quest, text, seconds left
-    toast: Option<(usize, String, f32)>,
+    /// Message: title, text, seconds left
+    toast: Option<(String, String, f32)>,
+    /// Places and numbers that were announced
+    announced: Vec<(String, usize)>,
     /// Opening shows the quest of the last message for some seconds
     pub recent: Option<(usize, f32)>,
     pub close: bool,
@@ -172,6 +179,7 @@ impl Ui {
             web: Rect::default(),
             time: 0.0,
             toast: None,
+            announced: vec![],
             recent: None,
             close: false,
         }
@@ -231,9 +239,21 @@ impl Ui {
         }
     }
 
-    pub fn news(&mut self, quest: usize, text: String) {
+    /// The hero has come to a place where something can begin.
+    pub fn arrive(&mut self, g: &Game) {
+        let Some(h) = g.hints(self.spoilers).into_iter().find(|h| h.place == g.here && !h.place.is_empty()) else { return };
+        let mark = (h.place.clone(), h.quests.len());
+        if self.announced.contains(&mark) || self.toast.is_some() {
+            return;
+        }
+        self.announced.push(mark);
+        let text = format!("{} {}", self.t("Możesz tu zacząć", "Here you can begin"), many(self.polish, h.quests.len()));
+        self.toast = Some((h.place, text, 6.0));
+    }
+
+    pub fn news(&mut self, quest: usize, title: String, text: String) {
         self.recent = Some((quest, 10.0));
-        self.toast = Some((quest, text, 6.0));
+        self.toast = Some((title, text, 6.0));
     }
 
     // ------------------------------------------------------------------ input
@@ -261,6 +281,20 @@ impl Ui {
                 self.chosen = Chosen::Note(n);
                 self.recap = false;
                 self.scroll.insert(SHEET, 0.0);
+            }
+            Act::Place(q) => {
+                self.chosen = Chosen::Place(q);
+                self.recap = false;
+                self.scroll.insert(SHEET, 0.0);
+            }
+            Act::More(q) => {
+                let title = g.web.quests[q].title.clone();
+                let told = g.me_mut().told.entry(title.clone()).or_insert(0);
+                *told += 1;
+                if *told >= 3 {
+                    g.me_mut().revealed.push(title);
+                    self.chosen = Chosen::Quest(q);
+                }
             }
             Act::Filter(i) => self.off[i] = !self.off[i],
             Act::Spoil(2) if !self.asked => self.ask = true,
@@ -802,7 +836,7 @@ impl Ui {
                 text(&mut d, x, y, pal().text, l);
             }
         }
-        if let Some((q, thought, left)) = &mut self.toast {
+        if let Some((title, thought, left)) = &mut self.toast {
             *left -= dt;
             if messages {
                 let a = left.clamp(0.0, 1.0) * ((6.0 - *left) * 4.0).clamp(0.0, 1.0);
@@ -812,7 +846,6 @@ impl Ui {
                 let r = Rect::new(((w - bw) / 2.0).round(), (0.05 * h).round(), bw, (38.0 + 22.0 * lines.len() as f32) * s);
                 d.rect(r, faded(rgb(0x12110f), a * 0.92));
                 d.frame(r, 1.0, faded(pal().active, a));
-                let title = g.web.quests.get(*q).map_or("", |q| q.title.as_str());
                 d.text(r.x + 18.0 * s, r.y + 24.0 * s, Font::Text, faded(pal().active, a), title);
                 for (k, l) in lines.iter().enumerate() {
                     d.text(r.x + 18.0 * s, r.y + (46.0 + 22.0 * k as f32) * s, Font::Text, faded(pal().text, a), l);
@@ -844,4 +877,16 @@ pub fn latest<'a>(list: &'a [Seen]) -> Vec<(usize, &'a str, Option<When>)> {
     l.sort_by_key(|t| std::cmp::Reverse(t.2.number));
     l.truncate(5);
     l.into_iter().map(|t| (t.0, t.1, Some(t.2))).collect()
+}
+
+/// "2 zadania", "5 zadań"
+pub fn many(polish: bool, n: usize) -> String {
+    let word = match (polish, n % 10, n % 100) {
+        (true, _, _) if n == 1 => "zadanie",
+        (true, 2..=4, c) if !(12..=14).contains(&c) => "zadania",
+        (true, _, _) => "zadań",
+        _ if n == 1 => "quest",
+        _ => "quests",
+    };
+    format!("{n} {word}")
 }

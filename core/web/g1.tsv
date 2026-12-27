@@ -27,7 +27,7 @@ Q	CH1_SPREADJOINTS	Pozyskiwanie klientów	Nowy Obóz	1	7	Baal Kagan	coin	424	562
 Q	CH6_SLEEPER	Przebudzenie Śniącego	Świątynia Śniącego	5	7	Xardas	hood	1315	423
 Q	CH1_SNAFSRECIPE	Przepis Snafa	Stary Obóz	1	7	Snaf	herb	375	-702
 Q	CH1_JOINNC	Przyjęcie do Nowego Obozu	Nowy Obóz	1	7	Lares	helm	113	385
-Q	CH1_JOINOC	Przyjęcie do Starego Obozu	Stary Obóz	1	7	Zły	helm	483	-522
+Q	CH1_JOINOC	Przyjęcie do Starego Obozu	Stary Obóz	1	7	Diego	helm	483	-522
 Q	CH1_JOINPSI	Przyjęcie do obozu Bractwa	Obóz na bagnie	1	7	Cor Kalom	helm	-217	56
 Q	CH1_KALOMSRECIPE	Receptura Bractwa	Stary Obóz	1	7	Dexter	herb	587	-711
 Q	CH2_SNIPESDEAL	Skrzynia Aarona	Stara Kopalnia	1	7	Snipes	crate	-1315	-696
@@ -41,7 +41,7 @@ Q	CH4_FINDORCSHAMAN	Wypędzony szaman orków	Wieża Xardasa	1	7	Xardas	hood	1007
 Q	CH1_DRUGMONOPOL	Wytwórnia ziela	Obóz na bagnie	1	4	Cor Kalom	herb	-629	53
 Q	CH4_FINDXARDAS	Xardas Nekromanta	Nowy Obóz, Magowie Wody	4	7	Saturas	hood	373	36
 Q	CH1_MORDRAGKO	Zadanie od Thorusa	Stary Obóz, zamek	1	7	Thorus	book	-259	-495
-Q	CH1_LOSTNEK	Zaginiony Strażnik	Stary Obóz	1	7	Zły	eye	677	-501
+Q	CH1_LOSTNEK	Zaginiony Strażnik	Stary Obóz	1	7	Fletcher	eye	677	-501
 Q	CH1_GHORIMSRELIEF	Zastępstwo dla Ghorima	Obóz na bagnie	1	7	Ghorim	key	-510	434
 Q	CH1_HORATIOSTEACHINGS	Zbieracz Horacy	Nowy Obóz	1	7	Horacy	gate	308	778
 Q	CH1_DELIVERWEED	Zbiory bagiennego ziela	Obóz na bagnie	1	7	Baal Orun	herb	-520	246

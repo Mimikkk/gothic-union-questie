@@ -26,6 +26,11 @@ extern "C" {
   const QuestieVertex* questie_frame(QuestieCore*, float w, float h, float seconds, int tracker, int messages, unsigned* count);
   float questie_scale(const QuestieCore*);
   unsigned questie_atlas_size(const QuestieCore*);
+  // hints: the dialogs that begin quests, those that can begin now, and where the hero is
+  int questie_hints(const QuestieCore*);
+  const char* questie_dialog(const QuestieCore*, unsigned number, int* quest);
+  void questie_ready(QuestieCore*, const int* quests, unsigned count);
+  void questie_walk(QuestieCore*, const char* waypoint);
   // names of the files that the core wants from the game, before questie_new
   const char* questie_wanted(const char* game, unsigned number);
   void questie_file(const char* name, const unsigned char* bytes, unsigned size);

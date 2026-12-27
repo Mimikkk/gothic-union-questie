@@ -277,6 +277,7 @@ pub fn write(root: &Path, g: &str, m: &Model, game: &Game, facts: &Facts, starts
         // A person that only the developers see
         let who = if who.to_lowercase().contains("helper") { "" } else { who };
         let p = &places[i];
+        let who = p.person.as_deref().unwrap_or(who);
         writeln!(out, "Q\t{}\t{}\t{}\t{}\t{sides}\t{who}\t{}\t{:.0}\t{:.0}", q.code, q.title, p.name, p.chapter, picture(&q.title), at[i].0, at[i].1).unwrap();
     }
     for (&(a, b), l) in &facts.links {

@@ -75,6 +75,32 @@ impl Ui {
             return;
         }
         match self.chosen {
+            Chosen::Place(q) => {
+                let place = g.web.quests[q].place.clone();
+                let quests = g.hints(self.spoilers).into_iter().find(|h| h.place == place).map_or(vec![], |h| h.quests);
+                p.text(d, Font::Title, INK.text, if place.is_empty() { self.t("Gdzieś", "Somewhere") } else { &place });
+                p.gap(6.0);
+                if quests.is_empty() {
+                    p.text(d, Font::Text, INK.weak, self.t("Nic więcej nie możesz tu teraz zacząć.", "Nothing else can begin here now."));
+                } else {
+                    p.text(d, Font::Text, INK.weak, &format!("{} {}.", self.t("Możesz tu teraz zacząć", "Here you can begin"), many(self.polish, quests.len())));
+                }
+                for (n, q) in quests.into_iter().enumerate() {
+                    let quest = &g.web.quests[q];
+                    let told = g.me().told.get(&quest.title).copied().unwrap_or(0);
+                    p.gap(14.0);
+                    let name = if told > 1 { quest.title.clone() } else { format!("{} {}", self.t("Zadanie", "Quest"), n + 1) };
+                    p.text(d, Font::Text, INK.text, &name);
+                    if told > 0 {
+                        let who = if quest.who.is_empty() { self.t("ktoś bez imienia", "somebody without a name") } else { &quest.who };
+                        p.text(d, Font::Text, INK.weak, &format!("{} {who}", self.t("Porozmawiaj:", "Talk to:")));
+                    }
+                    let more = [self.t("Kto je daje?", "Who gives it?"), self.t("Jak się nazywa?", "What is it called?"), self.t("Odsłoń całe", "Reveal it")][told.min(2) as usize];
+                    p.gap(8.0);
+                    self.button(d, p.x, p.y, more, false, Act::More(q), i);
+                    p.gap(36.0);
+                }
+            }
             Chosen::Note(n) if n < g.notes().len() => {
                 let n = &g.notes()[n];
                 p.text(d, Font::Title, INK.text, n.title);

@@ -53,11 +53,14 @@ pub struct Web {
     pub sides: Vec<(String, Vec<i32>)>,
     pub quests: Vec<Quest>,
     pub threads: Vec<(usize, usize, Link)>,
+    /// Dialogs that begin a quest
+    pub dialogs: Vec<(usize, String)>,
+    places: Vec<(String, String)>,
 }
 
 impl Web {
-    pub fn parse(text: &str, icons: &[String]) -> Web {
-        let mut w = Web::default();
+    pub fn parse(game: &str, text: &str, icons: &[String]) -> Web {
+        let mut w = Web { places: places(game), ..Default::default() };
         for l in text.lines() {
             let f: Vec<&str> = l.split('\t').collect();
             let int = |i: usize| f.get(i).and_then(|x| x.parse::<i32>().ok()).unwrap_or(0);
@@ -74,12 +77,36 @@ impl Web {
                     x: int(8) as f32,
                     y: int(9) as f32,
                 }),
+                "D" => w.dialogs.extend(f[2..].iter().map(|n| (int(1) as usize, n.to_string()))),
                 "T" => w.threads.push((int(1) as usize, int(2) as usize, [Link::Opens, Link::Finishes, Link::Tells, Link::Together][int(3).clamp(0, 3) as usize])),
                 _ => {}
             }
         }
         w
     }
+}
+
+/// Beginning of a waypoint and the name of its place, the longest first.
+fn places(game: &str) -> Vec<(String, String)> {
+    let text = match game {
+        "g1" => include_str!("../../data/places-g1.txt"),
+        "g2" => include_str!("../../data/places-g2.txt"),
+        "archolos" => include_str!("../../data/places-archolos.txt"),
+        _ => "",
+    };
+    let line = |l: &str| {
+        let (a, b) = l.split_once(" = ")?;
+        Some((a.trim().to_string(), b.rsplit_once(',')?.0.trim().to_string()))
+    };
+    let mut all: Vec<_> = text.lines().filter(|l| !l.starts_with(['#', '@'])).filter_map(line).collect();
+    all.sort_by_key(|p| std::cmp::Reverse(p.0.len()));
+    all
+}
+
+/// Quests that can begin in a place now, without anything that the player has not asked for.
+pub struct Hint {
+    pub place: String,
+    pub quests: Vec<usize>,
 }
 
 /// A topic as the game has it.
@@ -117,6 +144,8 @@ pub struct Hero {
     /// Threads that the player has made, by title
     pub threads: Vec<(String, String)>,
     pub revealed: Vec<String>,
+    /// How much was told about a quest that is not known, by title
+    pub told: HashMap<String, u8>,
     pub tracked: Option<String>,
 }
 
@@ -184,6 +213,10 @@ pub struct Game {
     /// A thought that has just come
     pub fresh: Option<(usize, String)>,
     synced: bool,
+    /// Quests that can begin at this moment
+    pub ready: Vec<bool>,
+    /// Where the hero is
+    pub here: String,
 }
 
 impl Game {
@@ -192,7 +225,7 @@ impl Game {
         let mut all: Heroes = read.unwrap_or_default();
         all.heroes.retain(|h| h.id > 0);
         let base = web.quests.len();
-        let mut g = Game { web, now: Now::default(), file, all, hero: 0, peek: None, topics: vec![], link: vec![], base, fresh: None, synced: false };
+        let mut g = Game { web, now: Now::default(), file, all, hero: 0, peek: None, topics: vec![], link: vec![], base, fresh: None, synced: false, ready: vec![], here: String::new() };
         g.new_hero();
         g
     }
@@ -371,6 +404,44 @@ impl Game {
             }
         }
         out
+    }
+
+    /// What can begin now, by place. Only quests that are neither known nor shown.
+    pub fn hints(&self, spoilers: u8) -> Vec<Hint> {
+        if spoilers != 1 || self.peek.is_some() {
+            return vec![];
+        }
+        let shown = self.quests(spoilers);
+        let mut out: Vec<Hint> = vec![];
+        for (id, q) in self.web.quests.iter().enumerate().take(self.base) {
+            if !self.ready.get(id).copied().unwrap_or(false) || shown.iter().any(|s| s.id == id) {
+                continue;
+            }
+            match out.iter_mut().find(|h| h.place == q.place) {
+                Some(h) => h.quests.push(id),
+                None => out.push(Hint { place: q.place.clone(), quests: vec![id] }),
+            }
+        }
+        out
+    }
+
+    /// How many quests each side can still find: in the chapters until now, or in all with full spoilers.
+    pub fn left(&self, spoilers: u8) -> Vec<(String, usize)> {
+        let known: Vec<usize> = self.quests(0).iter().filter(|q| q.known).map(|q| q.id).collect();
+        let last = if spoilers == 2 { i32::MAX } else { self.chapter() };
+        let open = |s: usize| self.web.quests[..self.base].iter().enumerate().filter(|(i, q)| q.chapter <= last && q.sides & 1 << s != 0 && !known.contains(i)).count();
+        self.web.sides.iter().enumerate().map(|(s, side)| (side.0.clone(), open(s))).collect()
+    }
+
+    /// The hero is near this waypoint. True when that is another place than before.
+    pub fn walk(&mut self, waypoint: &str) -> bool {
+        let w = waypoint.to_uppercase();
+        let place = self.web.places.iter().find(|p| w.starts_with(&p.0)).map_or("", |p| &p.1);
+        let new = place != self.here;
+        if new {
+            self.here = place.to_string();
+        }
+        new
     }
 
     pub fn notes(&self) -> Vec<Note<'_>> {

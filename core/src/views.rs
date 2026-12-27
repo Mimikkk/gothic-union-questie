@@ -18,15 +18,16 @@ impl Ui {
     // ------------------------------------------------------------------ web
 
     /// Moves the look towards its goal and gives where everything has to be drawn.
-    fn move_look(&mut self, g: &Game, list: &[Seen], r: Rect, s: f32, dt: f32) -> Look {
+    fn move_look(&mut self, g: &Game, list: &[Seen], spots: &[(f32, f32)], r: Rect, s: f32, dt: f32) -> Look {
         let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
-        for q in list {
-            (x0, y0) = (x0.min(q.quest.x), y0.min(q.quest.y));
-            (x1, y1) = (x1.max(q.quest.x), y1.max(q.quest.y));
+        for (x, y) in list.iter().map(|q| (q.quest.x, q.quest.y)).chain(spots.iter().copied()) {
+            (x0, y0) = (x0.min(x), y0.min(y));
+            (x1, y1) = (x1.max(x), y1.max(y));
         }
         // The names need the same room on the screen at every zoom
-        let z = ((r.w - 170.0 * s) / (x1 - x0).max(1.0)).min((r.h - 170.0 * s) / (y1 - y0).max(1.0)).min(1.05 * s);
-        let whole = Look { x: (x0 + x1) / 2.0, y: (y0 + y1) / 2.0 - 22.0 * s / z, z };
+        let low = if self.spoilers > 0 { 110.0 * s } else { 0.0 };
+        let z = ((r.w - 170.0 * s) / (x1 - x0).max(1.0)).min((r.h - 170.0 * s - low) / (y1 - y0).max(1.0)).min(1.05 * s);
+        let whole = Look { x: (x0 + x1) / 2.0, y: (y0 + y1) / 2.0 + (low / 2.0 - 22.0 * s) / z, z };
         if let Some(q) = self.center.take() {
             let at = &g.web.quests[q];
             let z = self.goal.or(self.look).map_or(0.8 * s, |l| l.z.max(0.62 * s));
@@ -57,14 +58,17 @@ impl Ui {
     pub fn draw_web(&mut self, d: &mut Draw, g: &Game, list: &[Seen], r: Rect, dt: f32, i: &Input) {
         let s = d.atlas.scale;
         d.clip = r;
-        if list.is_empty() {
+        let hints = if self.find.is_empty() { g.hints(self.spoilers) } else { vec![] };
+        // Nobody can see that this is the place of the first of them
+        let spots: Vec<(f32, f32)> = hints.iter().map(|h| (g.web.quests[h.quests[0]].x, g.web.quests[h.quests[0]].y)).collect();
+        if list.is_empty() && hints.is_empty() {
             self.empty(d, r);
             return;
         }
-        let look = self.move_look(g, list, r, s, dt);
+        let look = self.move_look(g, list, &spots, r, s, dt);
         let (mx, my, z) = (r.x + r.w / 2.0, r.y + r.h / 2.0, look.z);
         let at = |x: f32, y: f32| (mx + (x - look.x) * z, my + (y - look.y) * z);
-        let class = class(z, s);
+        let class = class_of(z, s);
         let k = z / (ZOOMS[class] * s);
         let atlas = d.atlas;
         let pictures = &atlas.zoom[class];
@@ -243,6 +247,30 @@ impl Ui {
             self.hot.push((Rect::new(i.x - 4.0, i.y - 4.0, 8.0, 8.0), Act::Quest(q.id)));
         }
 
+        // What can begin somewhere: a diamond with a number, at a free spot of that place
+        for (h, &(sx, sy)) in hints.iter().zip(&spots) {
+            let (x, y) = at(sx, sy);
+            let tz = z.max(0.68 * s);
+            let size = 38.0 * tz * 0.8;
+            let over = free && (i.x - x).abs() + (i.y - y).abs() < size;
+            let on = matches!(self.chosen, Chosen::Place(q) if g.web.quests[q].place == h.place);
+            let kd = tz / (ZOOMS[class_of(tz, s)] * s) * 0.8;
+            let p = &atlas.zoom[class_of(tz, s)];
+            if on || over {
+                d.centered(x, y, atlas.soft, size * 3.0 / atlas.soft.w, faded(pal().mine, 0.5));
+            }
+            d.centered(x, y, p.diamond, kd, if on || over { pal().text } else { pal().mine });
+            let n = h.quests.len().to_string();
+            let w = d.width(Font::Head, &n);
+            d.text(x - w / 2.0, y + 8.0 * s, Font::Head, if on || over { pal().text } else { pal().mine }, &n);
+            if !list.iter().any(|q| q.quest.place == h.place) {
+                let name = if h.place.is_empty() { self.t("Gdzieś", "Somewhere") } else { &h.place };
+                title(d, x, y + size + 14.0 * tz, tz, name, pal().mine, false);
+            }
+            self.hot.push((Rect::new(x - size * 0.7, y - size * 0.7, size * 1.4, size * 1.4), Act::Place(h.quests[0])));
+        }
+        self.draw_left(d, g, r);
+
         // Buttons
         let label = self.t("Całość", "Whole");
         let widths = [label, "–", "+"].map(|t| self.button_width(d, t));
@@ -273,7 +301,8 @@ impl Ui {
     pub fn draw_grid(&mut self, d: &mut Draw, g: &Game, list: &[Seen], r: Rect, i: &Input) {
         let s = d.atlas.scale;
         d.clip = r;
-        if list.is_empty() {
+        let hints = if self.find.is_empty() { g.hints(self.spoilers) } else { vec![] };
+        if list.is_empty() && hints.is_empty() {
             self.empty(d, r);
             return;
         }
@@ -283,14 +312,20 @@ impl Ui {
         let side = (168.0 * s).round();
         let width = ((r.w - side - 8.0 * s) / columns as f32).floor();
         let chapter = |q: &Quest| q.chapter.clamp(1, columns);
-        // Early places first
         let mut rows: BTreeMap<&str, Vec<&Seen>> = BTreeMap::new();
         for q in list {
             rows.entry(&q.quest.place).or_default().push(q);
         }
-        let early = |q: &[&Seen]| q.iter().map(|q| q.quest.x + 4000.0 * chapter(q.quest) as f32).sum::<f32>() / q.len() as f32;
+        for h in &hints {
+            rows.entry(&h.place).or_default();
+        }
+        // Early places first
+        let early = |p: &str| {
+            let (n, sum) = g.web.quests.iter().filter(|q| q.place == p).fold((0.0, 0.0), |a, q| (a.0 + 1.0, a.1 + q.x + 4000.0 * chapter(q) as f32));
+            sum / f32::max(n, 1.0)
+        };
         let mut rows: Vec<(&str, Vec<&Seen>)> = rows.into_iter().collect();
-        rows.sort_by(|a, b| a.0.is_empty().cmp(&b.0.is_empty()).then(early(&a.1).total_cmp(&early(&b.1))));
+        rows.sort_by(|a, b| a.0.is_empty().cmp(&b.0.is_empty()).then(early(a.0).total_cmp(&early(b.0))));
 
         let head = (44.0 * s).round();
         let body = Rect::new(r.x, r.y + head, r.w, r.h - head);
@@ -304,7 +339,8 @@ impl Ui {
             let names = d.wrap(Font::Text, side - 26.0 * s, name);
             // Every cell is filled from left to right
             let mut tiles: Vec<(Rect, &Seen, String)> = vec![];
-            let mut height = (th + 2.0 * gap).max((21.0 * names.len() as f32 + 18.0) * s).round();
+            let more = if hints.iter().any(|h| h.place == *place) { 24.0 } else { 0.0 };
+            let mut height = (th + 2.0 * gap).max((21.0 * names.len() as f32 + 18.0 + more) * s).round();
             for c in 1..=columns {
                 let x0 = r.x + side + (c - 1) as f32 * width + gap + 1.0;
                 let room = width - 2.0 * gap;
@@ -335,6 +371,13 @@ impl Ui {
                 }
                 for (k, l) in names.iter().enumerate() {
                     d.text(r.x + 14.0 * s, y + (28.0 + 21.0 * k as f32) * s, Font::Text, pal().weak, l);
+                }
+                if let Some(h) = hints.iter().find(|h| h.place == *place) {
+                    let text = format!("{} {}", h.quests.len(), self.t("do zaczęcia", "can begin"));
+                    let t = Rect::new(r.x + 14.0 * s, y + (14.0 + 21.0 * names.len() as f32) * s, side - 20.0 * s, 22.0 * s);
+                    let hover = self.over(t, i) && body.has(i.x, i.y);
+                    d.text(t.x, t.y + 16.0 * s, Font::Small, if hover { pal().text } else { pal().mine }, &text);
+                    self.hot.push((t.and(body), Act::Place(h.quests[0])));
                 }
                 for (t, q, text) in &tiles {
                     self.tile(d, *t, q, text, body, i);
@@ -460,14 +503,14 @@ impl Ui {
 }
 
 /// The pictures that are large enough for a zoom.
-fn class(z: f32, s: f32) -> usize {
+fn class_of(z: f32, s: f32) -> usize {
     ZOOMS.iter().position(|k| k * s >= z * 0.97).unwrap_or(ZOOMS.len() - 1)
 }
 
 /// Title of a quest in the web: up to three lines with a dark edge.
 fn title(d: &mut Draw, x: f32, y: f32, z: f32, text: &str, c: Color, struck: bool) {
     let s = d.atlas.scale;
-    let class = class(z, s);
+    let class = class_of(z, s);
     let k = z / (ZOOMS[class] * s);
     let (font, halo) = (Font::Web(class as u8), Font::Halo(class as u8));
     let lines = d.wrap(Font::Web(2), 178.0 * s, text);
@@ -498,4 +541,39 @@ fn title_size(d: &Draw, z: f32, text: &str) -> (f32, f32) {
     let lines = d.wrap(Font::Web(2), 178.0 * s, text);
     let w = lines.iter().map(|l| d.width(Font::Web(2), l)).fold(0.0, f32::max);
     (w * z / s, 21.0 * z * lines.len().min(3) as f32)
+}
+
+impl Ui {
+    /// What is left to find, for each side. Only with hints or full spoilers.
+    fn draw_left(&self, d: &mut Draw, g: &Game, r: Rect) {
+        if self.spoilers == 0 || g.web.sides.is_empty() {
+            return;
+        }
+        let s = d.atlas.scale;
+        let left = g.left(self.spoilers);
+        let own = g.side();
+        let head = if self.spoilers == 2 { self.t("Jeszcze do odkrycia", "Still to find") } else { self.t("Nieznane do tego rozdziału", "Unknown until this chapter") };
+        let w = left.iter().map(|l| d.width(Font::Text, &l.0) + 60.0 * s).fold(d.width(Font::Text, head), f32::max) + 28.0 * s;
+        let h = (36.0 + 23.0 * left.len() as f32) * s;
+        let t = Rect::new(r.x + 14.0 * s, r.bottom() - h - 14.0 * s, w, h);
+        d.rect(t, faded(rgb(0x0b0a09), 0.86));
+        d.frame(t, 1.0, pal().line);
+        d.text(t.x + 14.0 * s, t.y + 22.0 * s, Font::Text, pal().text, head);
+        for (k, (name, n)) in left.iter().enumerate() {
+            let y = t.y + (45.0 + 23.0 * k as f32) * s;
+            // The other sides are over once the hero has chosen one
+            let c = match own {
+                Some(o) if o == k => pal().active,
+                Some(_) => faded(pal().weak, 0.5),
+                None => pal().weak,
+            };
+            let end = d.text(t.x + 14.0 * s, y, Font::Text, c, name);
+            if own.is_some_and(|o| o != k) {
+                d.rect(Rect::new(t.x + 14.0 * s, (y - 5.0 * s).round(), end - t.x - 14.0 * s, 1.0), c);
+            }
+            let n = n.to_string();
+            let nw = d.width(Font::Text, &n);
+            d.text(t.right() - 14.0 * s - nw, y, Font::Text, c, &n);
+        }
+    }
 }

@@ -10,6 +10,7 @@ struct Place {
     prefix: String,
     name: String,
     chapter: i32,
+    person: Option<String>,
 }
 
 /// Beginning of a waypoint = name, chapter. The longest beginning comes first.
@@ -17,9 +18,10 @@ struct Place {
 fn table(path: &Path) -> Vec<Place> {
     let text = std::fs::read_to_string(path).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
     let line = |l: &str| {
+        let (l, person) = l.split_once(" | ").map_or((l, None), |x| (x.0, Some(x.1.trim().to_string())));
         let (a, b) = l.split_once(" = ")?;
         let (n, c) = b.rsplit_once(',')?;
-        Some(Place { prefix: a.trim().into(), name: n.trim().into(), chapter: c.trim().parse().ok()? })
+        Some(Place { prefix: a.trim().into(), name: n.trim().into(), chapter: c.trim().parse().ok()?, person })
     };
     let mut all: Vec<Place> = text.lines().filter(|l| !l.starts_with('#')).filter_map(line).collect();
     all.sort_by_key(|p| std::cmp::Reverse(p.prefix.len()));
@@ -31,6 +33,7 @@ pub const UNKNOWN: &str = "~ Miejsce nieznane";
 pub struct Placed {
     pub name: String,
     pub chapter: i32,
+    pub person: Option<String>,
 }
 
 /// Name of the place and the chapter of each quest.
@@ -44,7 +47,7 @@ pub fn placed(root: &Path, g: &str, m: &Model, facts: &Facts, starts: &[Option<S
             // The first digit in the name of the topic is the chapter
             chapter = chapter.max(q.code.chars().find_map(|x| x.to_digit(10)).unwrap_or(1) as i32);
         }
-        Placed { name: place.map_or(UNKNOWN.into(), |p| p.name.clone()), chapter }
+        Placed { name: place.map_or(UNKNOWN.into(), |p| p.name.clone()), chapter, person: place.and_then(|p| p.person.clone()) }
     };
     m.quests.iter().enumerate().map(one).collect()
 }

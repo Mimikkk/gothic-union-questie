@@ -24,7 +24,7 @@ namespace ENGINE {
 static std::string Text(const zSTRING& s) { return s.ToChar() ? s.ToChar() : ""; }
 
 // ================================================================ settings and log
-static bool g_enabled = true, g_replace = true, g_messages = true, g_tracker = true;
+static bool g_enabled = true, g_replace = true, g_messages = true, g_tracker = true, g_places = true;
 // key code of the second key, 0 = none
 static int g_key = KEY_J;
 static float g_mouseSpeed = 1;
@@ -65,6 +65,7 @@ static void ReadSettings() {
   g_enabled = zoptions->ReadInt(section, "Enabled", 1) != 0;
   g_replace = zoptions->ReadInt(section, "ReplaceJournal", 1) != 0;
   g_messages = zoptions->ReadInt(section, "Messages", 1) != 0;
+  g_places = zoptions->ReadInt(section, "PlaceHints", 1) != 0;
   g_tracker = zoptions->ReadInt(section, "Tracker", 1) != 0;
   g_mouseSpeed = zoptions->ReadReal(section, "MouseSpeed", 1.0f);
   const std::string key = Text(zoptions->ReadString(section, "Key", "J"));
@@ -297,6 +298,7 @@ void ShowQuestie() {
   if (g_paused && ogame->pause_screen) screen->RemoveItem(ogame->pause_screen);
   if (!g_mouseX) { g_mouseX = zrenderer->vid_xdim * 0.5f; g_mouseY = zrenderer->vid_ydim * 0.5f; }
   questie_mouse(g_core, g_mouseX, g_mouseY, 0, 0);
+  TellReady(g_core);
   questie_show(g_core);
 }
 
@@ -368,6 +370,7 @@ void __fastcall LoadSavegame_h(oCGame* self, void* edx, int slot, int globals) {
   if (FILE* f = file.empty() ? nullptr : fopen(file.c_str(), "rb")) { if (fscanf(f, "%u", &hero) != 1) hero = 0; fclose(f); }
   TellStatus();
   TellTopics();
+  Ready_Reset();
   questie_load(g_core, hero);
   g_mark = JournalMark();
   int topics = 0, entries = 0;
@@ -384,6 +387,7 @@ void __fastcall LoadGame_h(oCGame* self, void* edx, int slot, const zSTRING& wor
   ReadSettings();
   if (!g_enabled || !Core()) return;
   TellStatus();
+  Ready_Reset();
   questie_new_game(g_core);
   g_mark = 0;
   Log("new game");
@@ -417,7 +421,15 @@ static void __fastcall Blit_h(void*, void*) {
   before = now;
 
   const bool open = IsOpen();
-  if (open) { MoveMouse(); TellStatus(); }
+  if (open) {
+    MoveMouse();
+    TellStatus();
+    // somebody has just asked for hints
+    static int asked = 0;
+    const int asks = questie_hints(g_core);
+    if (asks && !asked) TellReady(g_core);
+    asked = asks;
+  }
   // a message waits until a talk is over
   const bool talking = !open && (!oCInformationManager::GetInformationManager().HasFinished() || (ogame && ogame->IsOnPause()));
   unsigned count = 0;
@@ -451,6 +463,8 @@ void __fastcall Render_h(void* self, void* edx) {
     screen->InsertItem(g_view);
     static int frame = 0;
     if (++frame % 30 == 0 && !IsOpen()) TellJournal(false);
+    // the hints change slowly
+    if (g_places && frame % 180 == 0 && !IsOpen()) { TellReady(g_core); TellPlace(g_core); }
     const bool free = !IsOpen() && ogame && !ogame->IsOnPause() && oCInformationManager::GetInformationManager().HasFinished();
     static bool was = false;
     const bool down = g_key && zinput->KeyPressed(g_key);

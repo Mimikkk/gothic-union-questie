@@ -37,7 +37,7 @@ pub fn web(game: &str, icons: &[String]) -> Web {
         "archolos" => include_str!("../web/archolos.tsv"),
         _ => "",
     };
-    Web::parse(text, icons)
+    Web::parse(game, text, icons)
 }
 
 fn scale(height: f32) -> f32 {
@@ -57,7 +57,8 @@ impl Core {
     pub fn journal(&mut self, topics: Vec<Topic>) {
         self.game.journal(topics);
         if let Some((q, text)) = self.game.fresh.take() {
-            self.ui.news(q, text);
+            let title = self.game.web.quests[q].title.clone();
+            self.ui.news(q, title, text);
         }
     }
 

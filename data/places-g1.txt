@@ -13,3 +13,6 @@ CASTLE_ = Górska forteca, 1
 WP_INTRO = Miejsce wymiany, 1
 OW_ = Kolonia, 1
 @Nieznajomy = Kolonia, 1
+# A third part is the person, when the scripts name a guard first
+@Przyjęcie do Starego Obozu = Stary Obóz, 1 | Diego
+@Zaginiony Strażnik = Stary Obóz, 1 | Fletcher
