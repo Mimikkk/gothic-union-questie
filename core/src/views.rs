@@ -127,22 +127,33 @@ impl Ui {
             }
         };
         // The name of each place above its quests, like on a map. A place without a known quest is not named
-        let mut taken: Vec<Rect> = vec![];
+        let mut taken: Vec<Rect> = spots.iter().map(|p| at(p.0, p.1)).map(|(x, y)| around(x, y, 30.0 * z.max(0.68 * s))).collect();
         let mut places: BTreeMap<&str, (f32, f32, f32)> = BTreeMap::new();
         for q in list.iter().filter(|q| !q.quest.place.is_empty()) {
             let p = places.entry(&q.quest.place).or_insert((f32::MAX, f32::MIN, f32::MAX));
             *p = (p.0.min(q.quest.x), p.1.max(q.quest.x), p.2.min(q.quest.y));
         }
+        let circles: Vec<Rect> = list.iter().map(|q| at(q.quest.x, q.quest.y)).map(|(x, y)| around(x, y, RADIUS * z)).collect();
         let near = ((z / s - 0.45) / 0.3).clamp(0.0, 1.0);
         for (name, (x0, x1, top)) in places {
             let (x, y) = at((x0 + x1) / 2.0, top);
             let k = (z / s * 1.7).clamp(0.72, 1.0);
-            let room = ((x1 - x0 + 330.0) * z).max(150.0 * s);
+            let room = ((x1 - x0 + 330.0) * z).max(190.0 * s);
             let lines = d.wrap(Font::Head, room / k, name);
-            for (n, l) in lines.iter().rev().enumerate() {
+            let high = lines.len() as f32 * 25.0 * k * s;
+            let wide = lines.iter().map(|l| d.width(Font::Head, l) * k).fold(0.0, f32::max);
+            let low = y - (RADIUS + 24.0) * z - 2.0 * s;
+            // From far away the places are closer together than their names are high: then a little higher or lower, and without room not at all
+            let steps = [(0.0, 0.0), (0.0, -0.5), (0.0, 0.5), (0.0, -1.0), (0.0, 1.0), (-0.3, 0.0), (0.3, 0.0), (0.0, -1.5), (0.0, 1.5), (-0.3, -1.0), (0.3, -1.0), (-0.3, 1.0), (0.3, 1.0), (0.0, -2.0), (0.0, 2.0)];
+            let place = |(dx, dy): (f32, f32)| Rect::new(x - wide / 2.0 + dx * wide, low - high + dy * 25.0 * k * s, wide, high);
+            let clear = |t: &Rect, of: &[Rect]| !of.iter().any(|o| { let o = o.and(t.inset(-2.0 * s)); o.w > 0.0 && o.h > 0.0 });
+            // At best it hides no quest either
+            let best = steps.into_iter().map(place).find(|t| clear(t, &taken) && clear(t, &circles));
+            let Some(block) = best.or_else(|| steps.into_iter().map(place).find(|t| clear(t, &taken))) else { continue };
+            taken.push(block);
+            for (n, l) in lines.iter().enumerate() {
                 let w = d.width(Font::Head, l) * k;
-                let (lx, ly) = (x - w / 2.0, y - (RADIUS + 24.0) * z - (8.0 + 25.0 * n as f32 * k) * s);
-                taken.push(Rect::new(lx, ly - 19.0 * k * s, w, 25.0 * k * s));
+                let (lx, ly) = (block.x + (wide - w) / 2.0, block.y + (19.0 + 25.0 * n as f32) * k * s);
                 d.scaled(lx.round(), ly.round(), Font::Head, k, faded(pal().weak, 0.95 - 0.3 * near), l);
             }
         }
