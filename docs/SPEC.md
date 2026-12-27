@@ -1,6 +1,6 @@
 # gothic-union-questie: specification
 
-Status: second draft, 2026-12-27. Nothing is built yet. The look and the behaviour are shown in the [mock-up](mockup.html).
+Status: 2026-12-27. Built and running in all three games, not released. What is missing is in section 8. The behaviour was first shown in the [mock-up](mockup.html), the look now comes from the games (3.10).
 
 ## 1. What it is
 
@@ -77,6 +77,8 @@ The last five thoughts across all quests, and what is in progress. The web shows
 
 ### 3.6 Warnings
 
+Not built yet: the reader knows which factions a quest is for, but not which quest excludes which.
+
 A quest that excludes others says so before it is done.
 
 | Spoilers | Text |
@@ -100,6 +102,10 @@ By state, and by text in titles and thoughts. Search never says that something h
 Everybody who was played is in a list: name, guild, chapter, time played, last day. Choosing one shows their web, grid and journal as they were in their last save. It is only for looking, and a mark says so.
 
 A hero gets the name of the guild and a number. It can be changed.
+
+### 3.10 Look
+
+Frames, lines, buttons, parchment and letters are those of the running game, read from its own files, so that it also fits packs of textures. The rings come from the locks of zLockpick: twisted gold for a quest in progress, iron for the others.
 
 ## 4. Spoilers
 
@@ -154,7 +160,7 @@ These numbers are calculated from the state of the hero at this moment. A quest 
 
 ### 5.2 From the scripts
 
-The compiled scripts are in memory (`parser`). The plugin reads the byte code once and looks for:
+`tools/reader` reads the byte code of a game once, before a release. The result for the three games is part of the plugin (`core/web`). In the 32 bits of the game there is no room for the whole reader: it needs up to 182 MB. In other mods the plugin only knows the journal. The reader looks for:
 
 | What | How |
 |---|---|
@@ -187,7 +193,7 @@ Only the nearest one counts: when A opens C and C opens B, there is no thread fr
 | Gothic II | 33 | 6 | 32 | 36 | 107 of 198 |
 | Gothic I | 6 | 7 | 5 | 6 | 22 of 46 |
 
-A file `System\Questie\<name>.txt` can add, correct and remove threads, places and chapters. One for each of the three games comes with the plugin.
+Later: a file `System\Questie\<name>.txt` that adds, corrects and removes threads, places and chapters.
 
 ### 5.4 Position in the web
 
@@ -206,8 +212,8 @@ A value can be a number, one of several numbers, or anything. The guild and the 
 
 It is used twice:
 
-- **With the values of the running game:** what can begin now (*ready*), and what can still happen for each faction.
-- **With an empty game:** chapter, factions and threads of each quest.
+- **With the values of the running game**, by the plugin: what can begin now (*ready*). It follows the conditions of the 303 dialogs that begin quests in Gothic II (274 in Archolos) through the memory of the game, without calling anything. 2.5 ms, 6 ms in Archolos.
+- **With an empty game**, by the reader: chapter, factions and threads of each quest.
 
 | Quests that can be begun | | Only there |
 |---|---|---|
@@ -221,7 +227,7 @@ It is used twice:
 
 No quest is left that nobody can begin. In Gothic I nearly everything begins before the choice of a camp.
 
-`tools/reader` (Rust) does all this from the files of the game: `cargo run --release -- report g2`. One pass takes about 0.02 s for Gothic II and 0.2 s for Archolos, all of them together 0.25 s and 2 s on 16 threads. The plugin runs it in the background, and keeps what never changes in the file of 6.2.
+`tools/reader` (Rust) does all this from the files of the game: `cargo run --release -- report g2`. One pass takes about 0.02 s for Gothic II and 0.2 s for Archolos, all of them together 0.25 s and 2 s on 16 threads.
 
 Not exact: quests that begin with an item come out too early when the item lies in a place that opens later. The table of places corrects those by title. In Archolos the number in the name of the topic counts as well.
 
@@ -246,10 +252,10 @@ A person belongs to the place where the daily routine puts them for most hours. 
 | `Enabled` | `1` | |
 | `ReplaceJournal` | `1` | the key of the journal opens Questie |
 | `Key` | `J` | a second key, empty = none |
-| `Spoilers` | `0` | 0 none, 1 hints, 2 full |
 | `Messages` | `1` | the message about a new thought |
 | `PlaceHints` | `1` | the message about quests in a place, only with hints |
 | `Tracker` | `1` | the tracked quest on the screen |
+| `MouseSpeed` | `1.0` | |
 
 The language is that of the scripts: Polish or English.
 
@@ -258,8 +264,7 @@ The language is that of the scripts: Polish or English.
 **Files of the game are never changed.**
 
 - `System\Questie\heroes.json`: **all heroes in one file.** For each one: name, guild, chapter, time played, the journal with the time of each thought, own threads, revealed quests, the tracked quest.
-- `QUESTIE.SAV` in the folder of each save, next to the files of the game: only the number of the hero. zUtilities and Hedin Quick Loot keep files there in the same way (`ZUTILITIES.SAV`, `AUTO_QUICK_LOOT.SAV`). It goes along when a save is copied.
-- `System\Questie\web-<hash of the scripts>.bin`: what was read from the scripts. Can be deleted.
+- `QUESTIE.SAV` in the folder of each save: only the number of the hero. The plugin writes it once after a load into the folder of the running game (`current`), and the game copies it into each save. So nothing has to be done while saving, which also suits the background saving of zFastSaveLoad.
 
 Which hero is it?
 
@@ -270,31 +275,35 @@ Which hero is it?
 | Save from before the plugin | The hero whose journal is the beginning or the continuation of this one, otherwise a new one |
 | An older save of a hero is loaded | The same hero. Own threads stay, thoughts from later are hidden and come back |
 
-Without the file nothing breaks: it is a new hero, and two heroes can be joined by hand.
+Without the file nothing breaks. A `heroes.json` that cannot be read is put aside as `heroes.broken`. The level of spoilers is kept in `heroes.json`.
 
 ## 7. Limits
 
-| | |
-|---|---|
-| Closed | at most 0.1 ms of each picture |
-| Open | at most 3 ms of each picture, with all quests visible |
-| First start | reading the scripts in a thread of its own, without a stutter. Until it is ready the journal view works |
-| Memory | at most 20 MB. The game has only 32 bits |
-| Renderers | DXVK and GD3D11, drawn like the interface of the game |
-| Screens | from 1280 x 720, and 21:9 |
-| Other plugins | tested with zFastSaveLoad, zLockpick, zVisuals, zUtilities, Hedin Quick Loot, ItemMap |
+| | Limit | Measured |
+|---|---|---|
+| Open, some quests | 3 ms of each picture | 0.3 ms, with GD3D11 0.9 ms |
+| Open, all quests | 3 ms | 0.9 ms, **with GD3D11 5.7 ms**: the tested version draws nothing but single polygons |
+| Start | no stutter | 75 ms, once while loading |
+| Memory | 20 MB | about 18 MB |
+| Renderers | DXVK and GD3D11 | both tested |
+| Screens | from 1280 x 720, and 21:9 | 1920 x 1080 in the game, others only in pictures |
+| Other plugins | zFastSaveLoad, zLockpick, zVisuals, zUtilities, Hedin Quick Loot, ItemMap | loading with zFastSaveLoad and zLockpick. **Saving with zFastSaveLoad not yet**: in the test copy it hangs without Questie as well |
 
 ## 8. When it is done (version 0.1)
 
-1. Every topic of the journal of the game is in Questie with the same status and the same entries. Compared by a test in all three games, with an early and a late save.
-2. In the levels *None* and *Hints* no title, of an unknown quest that the player has not asked for can be found in any view, message or search. Tested by comparing everything that is drawn with what the player knows.
-3. 50 threads of each game (in Gothic I all) are checked by hand. At least 95 % of *opens* and *needed* are right.
-4. No two circles or titles overlap in the web with all quests.
-5. A save made with the plugin is the same as one made without it.
-6. 30 loads and level changes with the window open and closed, without a crash.
-7. The limits of section 7 are measured, not estimated.
-8. *Ready* is right: in each game 30 quests that the plugin calls ready are begun by a test player, and 30 that it does not are refused.
-9. Two heroes with several saves each stay apart, also after copying a save and with background saving of zFastSaveLoad.
+| | | |
+|---|---|---|
+| 1 | Every topic of the journal is in Questie with the same status and the same entries | tested in the core, not yet against an early and a late save of each game |
+| 2 | In the levels *None* and *Hints* no title of an unknown quest can be found in any view, message or search | tested for all three games: everything that is written is compared (`core/tests`) |
+| 3 | 50 threads of each game (in Gothic I all) are checked by hand, 95 % of *opens* and *needed* are right | **open** for Gothic I and Archolos, about 60 looked at in Gothic II |
+| 4 | No two circles or titles lie on each other in the web with all quests | done. From far away only names with enough room are shown |
+| 5 | A save made with the plugin is the same as one made without it, except for `QUESTIE.SAV` | **open** |
+| 6 | 30 loads with the window open and closed, without a crash | 30 in Gothic II and in Gothic I, 16 in Archolos. Changes of the level **open** |
+| 7 | The limits of section 7 are measured | done |
+| 8 | *Ready* is right: 30 quests that are called ready can be begun, 30 others are refused | **open**, only the list of a new game was looked at |
+| 9 | Heroes stay apart, also after copying a save and with zFastSaveLoad | tested in the core and with one save, **open** with zFastSaveLoad |
+| 10 | Warnings (3.6) | **not built** |
+| 11 | English: names of places and titles | built, not seen in an English game. Names of people without a name of their own stay Polish |
 
 ## 9. Order of work
 
