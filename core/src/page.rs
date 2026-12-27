@@ -36,29 +36,37 @@ impl Pen {
         let (start, x) = (self.y, self.x + 22.0 * s);
         if let Some(w) = when {
             self.y += 19.0 * s;
-            d.text(x, self.y - 4.0 * s, Font::Small, METAL, &format!("{day} {}, {}:00", w.day + 1, w.hour));
+            d.text(x, self.y - 4.0 * s, Font::Small, INK.metal, &format!("{day} {}, {}:00", w.day + 1, w.hour));
         }
         for l in d.wrap(Font::Text, self.w - 22.0 * s, text) {
             self.y += 23.5 * s;
             if self.seen() {
-                d.text(x, self.y.round() - 5.0 * s, Font::Text, TALLOW, &l);
+                d.text(x, self.y.round() - 5.0 * s, Font::Text, INK.text, &l);
             }
         }
-        d.rect(Rect::new(self.x + 5.0 * s, start + 4.0 * s, (2.0 * s).round(), self.y - start + 10.0 * s), METAL);
+        d.rect(Rect::new(self.x + 5.0 * s, start + 4.0 * s, (2.0 * s).round(), self.y - start + 10.0 * s), INK.metal);
         d.centered(self.x + 6.0 * s, start + 13.0 * s, d.atlas.dot, 1.0, c);
         self.y += 11.0 * s;
     }
 }
 
 impl Ui {
-    pub fn draw_page(&mut self, d: &mut Draw, g: &Game, r: Rect, i: &Input) {
+    pub fn draw_page(&mut self, d: &mut Draw, g: &Game, all: Rect, i: &Input) {
         let s = d.atlas.scale;
+        // A sheet of paper with torn edges
+        let sheet = Rect::new(all.x + 6.0 * s, all.y + 4.0 * s, all.w - 12.0 * s, all.h - 10.0 * s);
+        d.clip = all;
+        if d.atlas.paper.w > 0.0 {
+            let (_, edge) = d.atlas.ends();
+            d.slices(sheet, d.atlas.paper, edge, 0.9 * s, false, rgb(0xf2ece0));
+        } else {
+            d.rect(sheet, rgb(0xc8b894));
+        }
+        let r = sheet.inset(22.0 * s);
         d.clip = r;
-        d.rect(r, PAGE);
-        d.rect(Rect::new(r.x, r.y, 1.0, r.h), METAL);
-        self.hot.push((r, Act::Nothing));
+        self.hot.push((all, Act::Nothing));
         let top = r.y - self.scroll.get(&SHEET).copied().unwrap_or(0.0).round();
-        let mut p = Pen { r, x: r.x + 20.0 * s, w: r.w - 42.0 * s, y: top + 14.0 * s, s };
+        let mut p = Pen { r, x: r.x + 12.0 * s, w: r.w - 26.0 * s, y: top + 4.0 * s, s };
         let day = self.t("dzień", "day");
         let seen = g.quests(self.spoilers);
         if self.recap {
@@ -69,11 +77,11 @@ impl Ui {
         match self.chosen {
             Chosen::Note(n) if n < g.notes().len() => {
                 let n = &g.notes()[n];
-                p.text(d, Font::Title, TALLOW, n.title);
-                p.text(d, Font::Text, SMOKE, self.t("Notatka", "Note"));
+                p.text(d, Font::Title, INK.text, n.title);
+                p.text(d, Font::Text, INK.weak, self.t("Notatka", "Note"));
                 p.gap(12.0);
                 for t in &n.thoughts {
-                    p.thought(d, day, t.text, t.when, SLATE);
+                    p.thought(d, day, t.text, t.when, INK.mine);
                 }
             }
             Chosen::Quest(id) if seen.iter().any(|q| q.id == id) => {
@@ -82,20 +90,20 @@ impl Ui {
             }
             _ => {
                 self.chosen = Chosen::Nothing;
-                p.text(d, Font::Title, TALLOW, self.t("Wybierz zadanie", "Choose a quest"));
+                p.text(d, Font::Title, INK.text, self.t("Wybierz zadanie", "Choose a quest"));
                 p.gap(6.0);
-                p.text(d, Font::Text, SMOKE, self.t("Kliknij kółko w sieci. Małe kulki nad nim to twoje myśli, czyli wpisy z dziennika.", "Click a circle in the web. The small beads above it are your thoughts, the entries of the journal."));
+                p.text(d, Font::Text, INK.weak, self.t("Kliknij kółko w sieci. Małe kulki nad nim to twoje myśli, czyli wpisy z dziennika.", "Click a circle in the web. The small beads above it are your thoughts, the entries of the journal."));
             }
         }
         self.scrolled(d, SHEET, r, p.y - top + 24.0 * s);
     }
 
     fn recap_page(&mut self, d: &mut Draw, seen: &[Seen], p: &mut Pen, i: &Input) {
-        p.text(d, Font::Title, TALLOW, self.t("Na czym skończyłem?", "Where was I?"));
+        p.text(d, Font::Title, INK.text, self.t("Na czym skończyłem?", "Where was I?"));
         p.gap(12.0);
         let last = latest(seen);
         if last.is_empty() {
-            p.text(d, Font::Text, SMOKE, self.t("Questie zna kolejność wpisów dopiero od chwili, gdy je widzi. Zagraj kawałek i wróć tutaj.", "Questie knows the order of entries from the moment it sees them. Play for a while and come back."));
+            p.text(d, Font::Text, INK.weak, self.t("Questie zna kolejność wpisów dopiero od chwili, gdy je widzi. Zagraj kawałek i wróć tutaj.", "Questie knows the order of entries from the moment it sees them. Play for a while and come back."));
         }
         let day = self.t("dzień", "day");
         let mut before = None;
@@ -106,10 +114,10 @@ impl Ui {
                 p.gap(4.0);
                 before = Some(id);
             }
-            p.thought(d, day, text, when, color(q.state));
+            p.thought(d, day, text, when, state_color(&INK, q.state));
         }
         p.gap(10.0);
-        p.text(d, Font::Bold, SMOKE, self.t("Nadal w toku", "Still in progress"));
+        p.text(d, Font::Text, INK.weak, self.t("Nadal w toku", "Still in progress"));
         for id in ordered(seen) {
             let q = seen.iter().find(|x| x.id == id).unwrap();
             if q.state == State::Active {
@@ -121,12 +129,12 @@ impl Ui {
     fn quest_page(&mut self, d: &mut Draw, g: &Game, seen: &[Seen], q: &Seen, p: &mut Pen, i: &Input) {
         let s = p.s;
         let full = self.spoilers == 2 || g.me().revealed.contains(&q.quest.title);
-        p.text(d, Font::Title, TALLOW, &q.quest.title);
+        p.text(d, Font::Title, INK.text, &q.quest.title);
         p.gap(26.0);
         let dot = if q.state == State::Unknown { d.atlas.dot_open } else { d.atlas.dot };
-        d.centered(p.x + 6.0 * s, p.y - 10.0 * s, dot, 1.0, color(q.state));
-        let c = if q.state == State::Closed { SMOKE } else { color(q.state) };
-        d.text(p.x + 20.0 * s, p.y - 5.0 * s, Font::Bold, c, self.state_name(q.state));
+        d.centered(p.x + 6.0 * s, p.y - 10.0 * s, dot, 1.0, state_color(&INK, q.state));
+        let c = if q.state == State::Closed { INK.weak } else { state_color(&INK, q.state) };
+        d.text(p.x + 20.0 * s, p.y - 5.0 * s, Font::Text, c, self.state_name(q.state));
         let place = &q.quest.place;
         let line = match (place.is_empty(), q.quest.chapter) {
             (_, 0) => place.clone(),
@@ -134,22 +142,22 @@ impl Ui {
             (false, c) => format!("{place}, {} {c}", self.t("rozdział", "chapter")),
         };
         if !line.is_empty() {
-            p.text(d, Font::Text, SMOKE, &line);
+            p.text(d, Font::Text, INK.weak, &line);
         }
         if !q.quest.who.is_empty() {
-            p.text(d, Font::Text, SMOKE, &format!("{} {}", self.t("Zleca:", "Given by:"), q.quest.who));
+            p.text(d, Font::Text, INK.weak, &format!("{} {}", self.t("Zleca:", "Given by:"), q.quest.who));
         }
         let open: Vec<&str> = g.web.sides.iter().enumerate().filter(|x| q.quest.sides & 1 << x.0 != 0).map(|x| x.1 .0.as_str()).collect();
         if full && !open.is_empty() && open.len() < g.web.sides.len() {
-            p.text(d, Font::Text, RUST, &format!("{} {}", self.t("Tylko:", "Only:"), open.join(", ")));
+            p.text(d, Font::Text, INK.failed, &format!("{} {}", self.t("Tylko:", "Only:"), open.join(", ")));
         }
         p.gap(12.0);
         if q.thoughts.is_empty() {
             let how = if q.quest.who.is_empty() { self.t("Zaczyna się od przedmiotu albo wydarzenia.", "It begins with an item or an event.").into() } else { format!("{} {}.", self.t("Aby zacząć, porozmawiaj z postacią", "To begin, talk to"), q.quest.who) };
-            p.text(d, Font::Text, TALLOW, &how);
+            p.text(d, Font::Text, INK.text, &how);
         }
         for t in &q.thoughts {
-            p.thought(d, self.t("dzień", "day"), t.text, t.when, color(q.state));
+            p.thought(d, self.t("dzień", "day"), t.text, t.when, state_color(&INK, q.state));
         }
         self.ties(d, g, seen, q, full, p, i);
         if g.peek.is_some() {
@@ -173,7 +181,7 @@ impl Ui {
         p.gap(18.0);
         let mut x = p.x;
         for (text, on, act) in buttons {
-            let w = d.width(Font::Bold, text) + 24.0 * s;
+            let w = self.button_width(d, text);
             if x > p.x && x + w > p.x + p.w {
                 x = p.x;
                 p.gap(40.0);
@@ -216,11 +224,11 @@ impl Ui {
             return;
         }
         p.gap(8.0);
-        p.text(d, Font::Bold, SMOKE, self.t("Nici", "Threads"));
+        p.text(d, Font::Text, INK.weak, self.t("Nici", "Threads"));
         let mut last = u8::MAX;
         for (n, word, other, there) in ties {
             if n != last {
-                p.text(d, Font::Small, METAL, word);
+                p.text(d, Font::Small, INK.metal, word);
                 last = n;
             }
             // A name that is only known because this quest was revealed
@@ -230,14 +238,14 @@ impl Ui {
         if mine.is_empty() {
             return;
         }
-        p.text(d, Font::Small, SLATE, self.t("twoje nici", "your threads"));
+        p.text(d, Font::Small, INK.mine, self.t("twoje nici", "your threads"));
         for o in mine {
             let y = p.y;
             self.link(d, p, 12.0, &g.web.quests[o].title, Act::Quest(o), i);
             if g.peek.is_none() {
                 let t = Rect::new(p.x + p.w - 24.0 * s, y + 2.0 * s, 24.0 * s, 22.0 * s);
-                let c = if self.over(t, i) { RUST } else { METAL };
-                d.text(t.x + 8.0 * s, t.y + 16.0 * s, Font::Bold, c, "×");
+                let c = if self.over(t, i) { INK.failed } else { INK.metal };
+                d.text(t.x + 8.0 * s, t.y + 16.0 * s, Font::Text, c, "×");
                 self.hot.push((t.and(p.r), Act::Unlink(o)));
             }
         }
@@ -254,9 +262,9 @@ impl Ui {
         let hover = live && self.over(t, i) && p.r.has(i.x, i.y);
         for l in lines {
             p.gap(23.0);
-            let end = d.text(x, p.y.round() - 5.0 * s, Font::Text, if live { TALLOW } else { SMOKE }, &l);
+            let end = d.text(x, p.y.round() - 5.0 * s, Font::Text, if live { INK.text } else { INK.weak }, &l);
             if live {
-                d.rect(Rect::new(x, p.y.round() - 2.0 * s, end - x, 1.0), if hover { TALLOW } else { METAL });
+                d.rect(Rect::new(x, p.y.round() - 2.0 * s, end - x, 1.0), if hover { INK.text } else { INK.metal });
             }
         }
         if live {

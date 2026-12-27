@@ -4,6 +4,8 @@ use questie_core::draw::Vertex;
 use questie_core::game::*;
 use questie_core::ui::*;
 use questie_core::*;
+use std::collections::HashMap;
+use std::io::{Read, Seek, SeekFrom};
 use std::time::Instant;
 use tiny_skia::*;
 
@@ -28,11 +30,49 @@ fn journal(web: &Web, steps: usize) -> Vec<Topic> {
     out
 }
 
+/// The files that the look needs, straight from the volumes of the game.
+fn files(game: &str) -> HashMap<String, Vec<u8>> {
+    let home = std::env::var("USERPROFILE").unwrap();
+    let km = "C:/Program Files (x86)/Steam/steamapps/common/TheChroniclesOfMyrtana/Data";
+    let volumes = match game {
+        "g1" => vec![format!("{home}/gothic1-test/Data/Textures.vdf"), format!("{home}/gothic1-test/Data/Fonts.vdf")],
+        "archolos" => vec![format!("{home}/gothic2-test/Data/Textures.vdf"), format!("{km}/KM_Textures.mod")],
+        _ => vec![format!("{home}/gothic2-test/Data/Textures.vdf"), format!("{home}/gothic2-test/Data/Textures_Addon.vdf")],
+    };
+    let word = |b: &[u8], i: usize| u32::from_le_bytes(b[i * 4..i * 4 + 4].try_into().unwrap());
+    let mut out = HashMap::new();
+    for v in volumes {
+        let mut f = std::fs::File::open(&v).unwrap();
+        let mut head = [0u8; 24];
+        f.seek(SeekFrom::Start(272)).unwrap();
+        f.read_exact(&mut head).unwrap();
+        let mut table = vec![0u8; word(&head, 0) as usize * 80];
+        f.seek(SeekFrom::Start(word(&head, 4) as u64)).unwrap();
+        f.read_exact(&mut table).unwrap();
+        for e in table.chunks(80) {
+            let name = String::from_utf8_lossy(&e[..64]).trim().to_uppercase();
+            if atlas::wanted(game).contains(&name.as_str()) {
+                let mut d = vec![0u8; word(&e[64..], 1) as usize];
+                f.seek(SeekFrom::Start(word(&e[64..], 0) as u64)).unwrap();
+                f.read_exact(&mut d).unwrap();
+                out.insert(name, d);
+            }
+        }
+    }
+    out
+}
+
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let (dir, w, h) = (&a[0], a[1].parse::<f32>().unwrap(), a[2].parse::<f32>().unwrap());
     let t = Instant::now();
-    let mut c = Core::new("g2", true, h, None);
+    // The look of any of the games, but always with the quests of Gothic II, so that nothing is given away
+    let name = std::env::var("LOOK").unwrap_or("g2".into());
+    let mut c = Core::new(&name, true, h, None, files(&name));
+    c.game = Game::new(web("g2", &c.atlas.icons), None);
+    if let Ok(f) = std::env::var("ATLAS") {
+        save(&c, &f);
+    }
     println!("start {:?}, atlas full {}", t.elapsed(), c.atlas.full);
     c.game.now = Now { guild: 0, chapter: 1, day: 0, hour: 9, minute: 5 };
     c.game.journal(vec![]);
@@ -93,13 +133,13 @@ fn main() {
 /// The same as the graphics card: triangles with a texture, one over the other.
 fn paint(c: &Core, v: &[Vertex], w: u32, h: u32) -> Pixmap {
     let mut out = vec![[60.0f32, 72.0, 60.0]; (w * h) as usize];
-    let size = atlas::SIZE as f32;
-    let alpha = |u: f32, v: f32| {
+    let size = c.atlas.pixels.w as f32;
+    let look = |u: f32, v: f32| -> [f32; 4] {
         let (x, y) = ((u * size - 0.5).clamp(0.0, size - 1.001), (v * size - 0.5).clamp(0.0, size - 1.001));
-        let (xi, yi) = (x as usize, y as usize);
-        let (fx, fy) = (x.fract(), y.fract());
-        let a = |x: usize, y: usize| c.atlas.alpha[y.min(atlas::SIZE - 1) * atlas::SIZE + x.min(atlas::SIZE - 1)] as f32;
-        (a(xi, yi) * (1.0 - fx) + a(xi + 1, yi) * fx) * (1.0 - fy) + (a(xi, yi + 1) * (1.0 - fx) + a(xi + 1, yi + 1) * fx) * fy
+        let (xi, yi, fx, fy) = (x as usize, y as usize, x.fract(), y.fract());
+        let p = |x: usize, y: usize| c.atlas.pixels.p[y.min(c.atlas.pixels.w - 1) * c.atlas.pixels.w + x.min(c.atlas.pixels.w - 1)];
+        let (a, b, e, f) = (p(xi, yi), p(xi + 1, yi), p(xi, yi + 1), p(xi + 1, yi + 1));
+        [0, 1, 2, 3].map(|i| (a[i] as f32 * (1.0 - fx) + b[i] as f32 * fx) * (1.0 - fy) + (e[i] as f32 * (1.0 - fx) + f[i] as f32 * fx) * fy)
     };
     for t in v.chunks(3) {
         let area = (t[1].x - t[0].x) * (t[2].y - t[0].y) - (t[1].y - t[0].y) * (t[2].x - t[0].x);
@@ -124,10 +164,11 @@ fn paint(c: &Core, v: &[Vertex], w: u32, h: u32) -> Pixmap {
                 }
                 let mix = |f: &dyn Fn(&Vertex) -> f32| k[0] * f(&t[0]) + k[1] * f(&t[1]) + k[2] * f(&t[2]);
                 let part = |shift: u32| mix(&|p| (p.color >> shift & 255) as f32);
-                let a = alpha(mix(&|p| p.u), mix(&|p| p.v)) / 255.0 * part(24) / 255.0;
+                let t4 = look(mix(&|p| p.u), mix(&|p| p.v));
+                let a = t4[3] / 255.0 * part(24) / 255.0;
                 let p = &mut out[(y * w + x) as usize];
                 for (i, shift) in [16, 8, 0].into_iter().enumerate() {
-                    p[i] += (part(shift) - p[i]) * a;
+                    p[i] += (part(shift) * t4[i] / 255.0 - p[i]) * a;
                 }
             }
         }
@@ -137,4 +178,12 @@ fn paint(c: &Core, v: &[Vertex], w: u32, h: u32) -> Pixmap {
         *p = PremultipliedColorU8::from_rgba(o[0] as u8, o[1] as u8, o[2] as u8, 255).unwrap();
     }
     m
+}
+
+fn save(c: &Core, path: &str) {
+    let mut m = Pixmap::new(c.atlas.pixels.w as u32, c.atlas.pixels.w as u32).unwrap();
+    for (o, p) in m.pixels_mut().iter_mut().zip(&c.atlas.pixels.p) {
+        *o = ColorU8::from_rgba(p[0], p[1], p[2], p[3]).premultiply();
+    }
+    m.save_png(path).unwrap();
 }

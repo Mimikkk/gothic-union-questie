@@ -4,16 +4,20 @@ pub mod atlas;
 pub mod draw;
 pub mod game;
 mod page;
+pub mod tex;
 pub mod ui;
 mod views;
 
 use atlas::Atlas;
 use draw::Vertex;
 use game::*;
+use std::collections::HashMap;
 use std::path::PathBuf;
 use ui::*;
 
 pub struct Core {
+    name: String,
+    files: HashMap<String, Vec<u8>>,
     pub atlas: Atlas,
     pub game: Game,
     pub ui: Ui,
@@ -41,11 +45,13 @@ fn scale(height: f32) -> f32 {
 }
 
 impl Core {
-    pub fn new(game: &str, polish: bool, height: f32, file: Option<PathBuf>) -> Core {
-        let atlas = Atlas::new(scale(height));
-        let game = Game::new(web(game, &atlas.icons), file);
+    /// `files`: what `atlas::wanted` asks for, from the volumes of the game.
+    pub fn new(name: &str, polish: bool, height: f32, file: Option<PathBuf>, files: HashMap<String, Vec<u8>>) -> Core {
+        let atlas = Atlas::new(name, scale(height), &files);
+        set_colors(atlas.look.colors);
+        let game = Game::new(web(name, &atlas.icons), file);
         let ui = Ui::new(polish, game.all.view, game.all.spoilers);
-        Core { atlas, game, ui, open: false, out: vec![], input: Input::default(), topics: vec![] }
+        Core { name: name.into(), files, atlas, game, ui, open: false, out: vec![], input: Input::default(), topics: vec![] }
     }
 
     pub fn journal(&mut self, topics: Vec<Topic>) {
@@ -64,7 +70,7 @@ impl Core {
     pub fn frame(&mut self, w: f32, h: f32, dt: f32, tracker: bool, messages: bool) -> &[Vertex] {
         // Another resolution needs letters of another size
         if (scale(h) - self.atlas.scale).abs() > 0.001 {
-            self.atlas = Atlas::new(scale(h));
+            self.atlas = Atlas::new(&self.name, scale(h), &self.files);
         }
         let mut out = std::mem::take(&mut self.out);
         out.clear();

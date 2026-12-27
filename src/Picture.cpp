@@ -13,7 +13,7 @@ static float g_scale = 0;
 
 // The same way as the engine makes its textures: a picture in memory first, then everything at once
 static zCTexture* MakeAtlas(QuestieCore* core) {
-  const int size = (int)questie_atlas_size();
+  const int size = (int)questie_atlas_size(core);
   zCTextureConvert* memory = zrenderer->CreateTextureConvert();
   zCTexture* texture = zrenderer->CreateTexture();
   if (!memory || !texture) return nullptr;

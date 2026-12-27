@@ -5,8 +5,6 @@ use crate::game::*;
 use crate::ui::*;
 use std::collections::{BTreeMap, HashMap};
 
-const THREAD: Color = rgb(0x8d8268);
-const HOLE: Color = rgb(0x1b1813);
 
 impl Ui {
     fn empty(&self, d: &mut Draw, r: Rect) {
@@ -14,7 +12,7 @@ impl Ui {
         let filtered = !self.find.is_empty() || self.off.iter().any(|o| *o);
         let text = if filtered { self.t("Nic nie pasuje do filtrów.", "Nothing fits the filters.") } else { self.t("Dziennik jest jeszcze pusty.", "The journal is still empty.") };
         let w = d.width(Font::Head, text);
-        d.text(r.x + (r.w - w) / 2.0, r.y + r.h / 2.0 + 8.0 * s, Font::Head, SMOKE, text);
+        d.text(r.x + (r.w - w) / 2.0, r.y + r.h / 2.0 + 8.0 * s, Font::Head, pal().weak, text);
     }
 
     // ------------------------------------------------------------------ web
@@ -59,7 +57,6 @@ impl Ui {
     pub fn draw_web(&mut self, d: &mut Draw, g: &Game, list: &[Seen], r: Rect, dt: f32, i: &Input) {
         let s = d.atlas.scale;
         d.clip = r;
-        glow(d, r);
         if list.is_empty() {
             self.empty(d, r);
             return;
@@ -142,7 +139,7 @@ impl Ui {
                 let w = d.width(Font::Head, l) * k;
                 let (lx, ly) = (x - w / 2.0, y - (RADIUS + 24.0) * z - (8.0 + 25.0 * n as f32 * k) * s);
                 taken.push(Rect::new(lx, ly - 19.0 * k * s, w, 25.0 * k * s));
-                d.scaled(lx.round(), ly.round(), Font::Head, k, faded(rgb(0xb9ad8e), 0.8 - 0.3 * near), l);
+                d.scaled(lx.round(), ly.round(), Font::Head, k, faded(pal().weak, 0.95 - 0.3 * near), l);
             }
         }
 
@@ -156,13 +153,13 @@ impl Ui {
             }
             let recent = last.as_ref().is_some_and(|r| r.contains(&a) && r.contains(&b));
             let fade = if bright.is_some() && !recent { 0.42 } else { 0.95 };
-            cord(d, a, b, faded(THREAD, fade), 2.4, !sure, arrow);
+            cord(d, a, b, faded(pal().thread, fade), 2.4, !sure, arrow);
         }
         for &(a, b) in &mine {
-            cord(d, a, b, SLATE, 3.2, false, false);
+            cord(d, a, b, pal().mine, 3.2, false, false);
         }
         for (a, b, sure, arrow) in strong_ones {
-            cord(d, a, b, TALLOW, 3.4, !sure, arrow);
+            cord(d, a, b, pal().text, 3.4, !sure, arrow);
         }
 
         // The one under the mouse is drawn last, with its whole title
@@ -187,18 +184,24 @@ impl Ui {
             let c = color(q.state);
             if self.recent.is_some_and(|f| f.0 == q.id) {
                 let t = (self.time * 0.7).fract();
-                d.centered(x, y, pictures.ring, k * (0.9 + t), faded(EMBER, 1.0 - t));
+                d.centered(x, y, pictures.glow, k * (0.9 + t), faded(pal().active, 1.0 - t));
             }
-            d.centered(x, y, pictures.disc, k, HOLE);
-            let ring = match q.state {
-                _ if on => pictures.thick,
-                State::Unknown => pictures.dashed,
-                _ => pictures.ring,
+            d.centered(x, y, pictures.disc, k, faded(rgb(0x050505), 0.94));
+            if on {
+                d.centered(x, y, pictures.glow, k, faded(pal().active, 0.9));
+            }
+            // Gold for what goes on, iron for the rest: green when done, red when failed, dark when closed
+            let (ring, tint) = match q.state {
+                State::Active => (pictures.gold, 0xffffff),
+                State::Done => (pictures.iron, 0xb4d89c),
+                State::Failed => (pictures.iron, 0xff8468),
+                State::Closed => (pictures.iron, 0x8c8c8c),
+                State::Unknown => (pictures.dashed, pal().weak & 0xffffff),
             };
-            d.centered(x, y, ring, k, faded(if on { TALLOW } else { c }, a));
+            d.centered(x, y, ring, k, faded(rgb(tint), a));
             if let Some(p) = pictures.icons.get(q.quest.icon % pictures.icons.len()) {
                 let strong = matches!(q.state, State::Active | State::Unknown);
-                d.centered(x, y, *p, k, faded(TALLOW, a * if strong { 1.0 } else { 0.55 }));
+                d.centered(x, y, *p, k, faded(pal().text, a * if strong { 1.0 } else { 0.55 }));
             }
             // Thoughts as beads above it
             let n = q.thoughts.len().min(9);
@@ -206,8 +209,8 @@ impl Ui {
                 let w = -std::f32::consts::FRAC_PI_2 + (j as f32 - (n as f32 - 1.0) / 2.0) * 0.38;
                 let (bx, by) = (x + (RADIUS + 12.0) * z * w.cos(), y + (RADIUS + 12.0) * z * w.sin());
                 let newest = t.when.is_some_and(|w| w.number + 1 == next);
-                d.centered(bx, by, pictures.disc, k * 0.24, faded(LEATHER, a));
-                d.centered(bx, by, pictures.disc, k * 0.175, faded(if newest { TALLOW } else { c }, a));
+                d.centered(bx, by, pictures.disc, k * 0.24, faded(NIGHT, a));
+                d.centered(bx, by, pictures.disc, k * 0.175, faded(if newest { pal().text } else { c }, a));
             }
         }
         // Titles never get too small to read. From far away only those are drawn that have room
@@ -233,7 +236,7 @@ impl Ui {
                 taken.push(t);
             }
             let a = if dim(q.id) && !on { 0.6 } else { 1.0 };
-            let c = if on || matches!(q.state, State::Active | State::Failed) { TALLOW } else { SMOKE };
+            let c = if on || matches!(q.state, State::Active | State::Failed) { pal().text } else { pal().weak };
             title(d, x, y, tz, &q.quest.title, faded(c, a), q.state == State::Closed);
         }
         if let Some(q) = under {
@@ -242,26 +245,26 @@ impl Ui {
 
         // Buttons
         let label = self.t("Całość", "Whole");
-        let wide = |d: &Draw, t: &str| d.width(Font::Bold, t) + 24.0 * s;
+        let widths = [label, "–", "+"].map(|t| self.button_width(d, t));
         let y = r.bottom() - 46.0 * s;
         let mut x = r.right() - 14.0 * s;
-        for (text, act) in [(label, Act::Whole), ("–", Act::Zoom(false)), ("+", Act::Zoom(true))] {
-            x -= wide(d, text);
+        for ((text, act), wide) in [(label, Act::Whole), ("–", Act::Zoom(false)), ("+", Act::Zoom(true))].into_iter().zip(widths) {
+            x -= wide;
             self.button(d, x, y, text, false, act, i);
             x -= 6.0 * s;
         }
         let line = if self.linking.is_some() {
-            Some((self.t("Wskaż zadanie, które chcesz połączyć.", "Choose the quest to connect."), EMBER))
+            Some((self.t("Wskaż zadanie, które chcesz połączyć.", "Choose the quest to connect."), pal().active))
         } else if g.peek.is_some() {
-            Some((self.t("Podglądasz inną postać", "Another hero, only to look at"), SLATE))
+            Some((self.t("Podglądasz inną postać", "Another hero, only to look at"), pal().mine))
         } else {
             None
         };
         if let Some((text, c)) = line {
-            let w = d.width(Font::Bold, text) + 28.0 * s;
+            let w = d.width(Font::Text, text) + 28.0 * s;
             let t = Rect::new(r.x + (r.w - w) / 2.0, r.y + 12.0 * s, w, 32.0 * s);
             d.rect(t, c);
-            d.text(t.x + 14.0 * s, t.y + 22.0 * s, Font::Bold, LEATHER, text);
+            d.text(t.x + 14.0 * s, t.y + 22.0 * s, Font::Text, NIGHT, text);
         }
     }
 
@@ -270,7 +273,6 @@ impl Ui {
     pub fn draw_grid(&mut self, d: &mut Draw, g: &Game, list: &[Seen], r: Rect, i: &Input) {
         let s = d.atlas.scale;
         d.clip = r;
-        d.rect(r, PAGE);
         if list.is_empty() {
             self.empty(d, r);
             return;
@@ -299,7 +301,7 @@ impl Ui {
         let (th, gap) = ((32.0 * s).round(), (7.0 * s).round());
         for (place, quests) in &rows {
             let name = if place.is_empty() { self.t("Miejsce nieznane", "Place unknown") } else { place };
-            let names = d.wrap(Font::Bold, side - 26.0 * s, name);
+            let names = d.wrap(Font::Text, side - 26.0 * s, name);
             // Every cell is filled from left to right
             let mut tiles: Vec<(Rect, &Seen, String)> = vec![];
             let mut height = (th + 2.0 * gap).max((21.0 * names.len() as f32 + 18.0) * s).round();
@@ -327,12 +329,12 @@ impl Ui {
                 *v = v.max(at + height - body.h).min(at).max(0.0);
             }
             if y + height > body.y && y < body.bottom() {
-                d.rect(Rect::new(r.x, y + height - 1.0, r.w, 1.0), LINE);
+                d.rect(Rect::new(r.x, y + height - 1.0, r.w, 1.0), pal().line);
                 for c in 0..columns {
-                    d.rect(Rect::new(r.x + side + c as f32 * width, y, 1.0, height), LINE);
+                    d.rect(Rect::new(r.x + side + c as f32 * width, y, 1.0, height), pal().line);
                 }
                 for (k, l) in names.iter().enumerate() {
-                    d.text(r.x + 14.0 * s, y + (28.0 + 21.0 * k as f32) * s, Font::Bold, SMOKE, l);
+                    d.text(r.x + 14.0 * s, y + (28.0 + 21.0 * k as f32) * s, Font::Text, pal().weak, l);
                 }
                 for (t, q, text) in &tiles {
                     self.tile(d, *t, q, text, body, i);
@@ -343,11 +345,10 @@ impl Ui {
         self.scrolled(d, GRID, body, y - top);
 
         d.clip = r;
-        d.rect(Rect::new(r.x, r.y, r.w, head), PAGE);
-        d.rect(Rect::new(r.x, r.y + head - 1.0, r.w, 1.0), METAL);
+        d.rect(Rect::new(r.x, r.y + head - 1.0, r.w, 1.0), pal().metal);
         for c in 1..=columns {
             let text = if width > 130.0 * s { format!("{} {c}", self.t("Rozdział", "Chapter")) } else { c.to_string() };
-            let now = if c == g.chapter() { EMBER } else { TALLOW };
+            let now = if c == g.chapter() { pal().active } else { pal().text };
             d.text(r.x + side + (c - 1) as f32 * width + 12.0 * s, r.y + 30.0 * s, Font::Head, now, &text);
         }
     }
@@ -358,15 +359,15 @@ impl Ui {
         let hover = self.over(t, i) && body.has(i.x, i.y);
         let hidden = q.state == State::Unknown;
         if !hidden {
-            d.rect(t, RAISED);
+            d.rect(t, pal().raised);
         }
-        d.frame(t, 1.0, if on || hover { TALLOW } else { rgb(0x453f33) });
+        d.frame(t, 1.0, if on || hover { pal().text } else { pal().line });
         d.centered(t.x + 16.0 * s, t.y + t.h / 2.0, if hidden { d.atlas.dot_open } else { d.atlas.dot }, 1.0, color(q.state));
-        let c = if on || matches!(q.state, State::Active | State::Failed) { TALLOW } else { SMOKE };
+        let c = if on || matches!(q.state, State::Active | State::Failed) { pal().text } else { pal().weak };
         let x0 = t.x + 29.0 * s;
         let x1 = d.text(x0, t.y + 21.5 * s, Font::Text, c, text);
         if q.state == State::Closed {
-            d.rect(Rect::new(x0, (t.y + 16.0 * s).round(), x1 - x0, 1.0), SMOKE);
+            d.rect(Rect::new(x0, (t.y + 16.0 * s).round(), x1 - x0, 1.0), pal().weak);
         }
         self.hot.push((t.and(body), Act::Quest(q.id)));
     }
@@ -376,7 +377,6 @@ impl Ui {
     pub fn draw_journal(&mut self, d: &mut Draw, g: &Game, list: &[Seen], r: Rect, i: &Input) {
         let s = d.atlas.scale;
         d.clip = r;
-        d.rect(r, PAGE);
         let find = self.find.to_lowercase();
         let fits = |n: &Note| find.is_empty() || n.title.to_lowercase().contains(&find) || n.thoughts.iter().any(|t| t.text.to_lowercase().contains(&find));
         let notes: Vec<(usize, Note)> = g.notes().into_iter().enumerate().filter(|n| fits(&n.1)).collect();
@@ -402,7 +402,7 @@ impl Ui {
                 State::Unknown => self.t("Jeszcze nieznane", "Not known yet"),
                 s => self.state_name(s),
             };
-            d.text(r.x + 20.0 * s, y + 32.0 * s, Font::Head, TALLOW, name);
+            d.text(r.x + 20.0 * s, y + 32.0 * s, Font::Head, pal().text, name);
             y += head;
             for q in part {
                 if follow == Some(q.id) {
@@ -416,7 +416,7 @@ impl Ui {
             }
         }
         if !notes.is_empty() {
-            d.text(r.x + 20.0 * s, y + 32.0 * s, Font::Head, TALLOW, self.t("Notatki", "Notes"));
+            d.text(r.x + 20.0 * s, y + 32.0 * s, Font::Head, pal().text, self.t("Notatki", "Notes"));
             y += head;
             for (n, x) in &notes {
                 self.row(d, Rect::new(r.x, y.round(), r.w, row), r, x.title, x.thoughts.last().map_or("", |t| t.text), x.thoughts.len(), None, Act::Note(*n), i);
@@ -434,11 +434,11 @@ impl Ui {
             return;
         }
         let on = matches!((act, self.chosen), (Act::Quest(a), Chosen::Quest(b)) | (Act::Note(a), Chosen::Note(b)) if a == b);
-        let c = state.map_or(SLATE, color);
+        let c = state.map_or(pal().mine, color);
         if on || self.over(t, i) {
-            d.rect(t, if on { RAISED } else { rgb(0x231f19) });
+            d.light(t, if on { pal().raised } else { pal().hover });
         }
-        d.rect(Rect::new(t.x, t.y, t.w, 1.0), rgb(0x302b22));
+        d.rect(Rect::new(t.x, t.y, t.w, 1.0), pal().line);
         if on {
             d.rect(Rect::new(t.x, t.y, (3.0 * s).round(), t.h), c);
         }
@@ -447,13 +447,13 @@ impl Ui {
         let room = t.w - 110.0 * s;
         let title = d.cut(Font::Text, room, title);
         let strong = on || matches!(state, None | Some(State::Active | State::Failed));
-        d.text(t.x + 44.0 * s, t.y + 23.0 * s, Font::Text, if strong { TALLOW } else { SMOKE }, &title);
+        d.text(t.x + 44.0 * s, t.y + 23.0 * s, Font::Text, if strong { pal().text } else { pal().weak }, &title);
         let last = d.cut(Font::Small, room, &last.replace('\n', " "));
-        d.text(t.x + 44.0 * s, t.y + 42.0 * s, Font::Small, faded(SMOKE, 0.85), &last);
+        d.text(t.x + 44.0 * s, t.y + 42.0 * s, Font::Small, faded(pal().weak, 0.85), &last);
         if n > 0 {
             let n = n.to_string();
             let w = d.width(Font::Text, &n);
-            d.text(t.right() - 24.0 * s - w, t.y + 23.0 * s, Font::Text, SMOKE, &n);
+            d.text(t.right() - 24.0 * s - w, t.y + 23.0 * s, Font::Text, pal().weak, &n);
         }
         self.hot.push((t.and(r), act));
     }
@@ -477,30 +477,13 @@ fn title(d: &mut Draw, x: f32, y: f32, z: f32, text: &str, c: Color, struck: boo
             let (lx, ly) = (x - w / 2.0, y + i as f32 * 21.0 * z);
             if pass == 0 {
                 // A weak title needs its edge as much as a strong one
-                d.scaled(lx, ly, halo, k, faded(LEATHER, (c >> 24) as f32 / 510.0 + 0.5), l);
+                d.scaled(lx, ly, halo, k, faded(NIGHT, (c >> 24) as f32 / 510.0 + 0.5), l);
                 continue;
             }
             d.scaled(lx, ly, font, k, c, l);
             if struck {
                 d.rect(Rect::new(lx, ly - 5.5 * z, w, (1.3 * z).max(1.0)), c);
             }
-        }
-    }
-}
-
-/// Leather with some light in the middle.
-fn glow(d: &mut Draw, r: Rect) {
-    const N: usize = 8;
-    let at = |i: usize, j: usize| {
-        let (x, y) = (i as f32 / N as f32 - 0.45, j as f32 / N as f32 - 0.45);
-        let t = ((x * x + y * y).sqrt() / 0.62).min(1.0);
-        let mix = |a: f32, b: f32, c: f32| if t < 0.55 { a + (b - a) * t / 0.55 } else { b + (c - b) * (t - 0.55) / 0.45 } as u32;
-        rgb(mix(42.0, 26.0, 17.0) << 16 | mix(37.0, 23.0, 15.0) << 8 | mix(28.0, 18.0, 12.0))
-    };
-    let (w, h) = (r.w / N as f32, r.h / N as f32);
-    for j in 0..N {
-        for i in 0..N {
-            d.shade(Rect::new(r.x + i as f32 * w, r.y + j as f32 * h, w, h), [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]);
         }
     }
 }

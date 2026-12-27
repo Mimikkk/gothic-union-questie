@@ -157,7 +157,7 @@ void Test_OnFrame() {
   }
   else if (s.op == "state") Log("TEST open %d, the game stands still %d, drawn %d times", questie_is_open(Core()), ogame->IsOnPause(), g_drawn);
   else if (s.op == "quit") { Log("TEST done"); ExitProcess(0); }
-  else Log("TEST !!! unknown step %s", s.op.c_str());
+  else if (s.op != "click" && s.op != "drag") Log("TEST !!! unknown step %s", s.op.c_str());
 }
 
 } // namespace ENGINE

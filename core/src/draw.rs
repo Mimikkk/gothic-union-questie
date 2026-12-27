@@ -114,19 +114,120 @@ impl Draw<'_> {
         self.picture(Rect::new(x - w / 2.0, y - h / 2.0, w, h), s, c);
     }
 
-    /// Not cut off: whatever lies around the web is drawn afterwards.
+    /// A straight line, cut off at the edges of `clip`.
     pub fn line(&mut self, a: (f32, f32), b: (f32, f32), width: f32, c: Color) {
         let (dx, dy) = (b.0 - a.0, b.1 - a.1);
         let l = (dx * dx + dy * dy).sqrt();
-        let k = self.clip;
-        let outside = a.0.max(b.0) < k.x || a.1.max(b.1) < k.y || a.0.min(b.0) > k.right() || a.1.min(b.1) > k.bottom();
-        if l < 0.01 || outside {
+        if l < 0.01 || c >> 24 == 0 {
             return;
         }
+        // The part of it that lies inside
+        let k = self.clip.inset(width * 0.5);
+        let (mut from, mut to) = (0.0f32, 1.0f32);
+        for (d, low, high) in [(dx, k.x - a.0, k.right() - a.0), (dy, k.y - a.1, k.bottom() - a.1)] {
+            if d.abs() < 1e-4 {
+                if low > 0.0 || high < 0.0 {
+                    return;
+                }
+                continue;
+            }
+            let (p, q) = (low / d, high / d);
+            from = from.max(p.min(q));
+            to = to.min(p.max(q));
+        }
+        if from >= to {
+            return;
+        }
+        let (a, b) = ((a.0 + dx * from, a.1 + dy * from), (a.0 + dx * to, a.1 + dy * to));
         let half = width * 0.5 + 1.0;
         let (nx, ny) = (-dy / l * half, dx / l * half);
         let s = self.atlas.line;
         self.four([(a.0 + nx, a.1 + ny), (b.0 + nx, b.1 + ny), (b.0 - nx, b.1 - ny), (a.0 - nx, a.1 - ny)], [(s.u0, s.v0), (s.u1, s.v0), (s.u1, s.v1), (s.u0, s.v1)], [c; 4]);
+    }
+
+    /// A picture whose corners keep their size: corner in its pixels, and size of one of them on the screen.
+    pub fn slices(&mut self, r: Rect, s: Sprite, corner: f32, scale: f32, tiled: bool, c: Color) {
+        if s.w < 1.0 {
+            return;
+        }
+        let e = (corner * scale).min(r.w / 2.0).min(r.h / 2.0).round();
+        let (mw, mh) = (s.w - 2.0 * corner, s.h - 2.0 * corner);
+        let rows = [(r.y, e, 0.0, corner), (r.y + e, r.h - 2.0 * e, corner, mh), (r.bottom() - e, e, s.h - corner, corner)];
+        let columns = [(r.x, e, 0.0, corner), (r.x + e, r.w - 2.0 * e, corner, mw), (r.right() - e, e, s.w - corner, corner)];
+        for (j, &(y, h, sy, sh)) in rows.iter().enumerate() {
+            for (i, &(x, w, sx, sw)) in columns.iter().enumerate() {
+                if !tiled || (i == 1) == (j == 1) {
+                    self.picture(Rect::new(x, y, w, h), s.part(sx, sy, sw, sh), c);
+                    continue;
+                }
+                // An ornament: again and again, every second time turned, so that no seam is seen
+                let (long, one) = if i == 1 { (w, sw * scale) } else { (h, sh * scale) };
+                let n = (long / one).round().max(1.0);
+                let step = long / n;
+                for k in 0..n as usize {
+                    let mut p = s.part(sx, sy, sw, sh);
+                    let at = k as f32 * step;
+                    if i == 1 {
+                        if k % 2 == 1 {
+                            (p.u0, p.u1) = (p.u1, p.u0);
+                        }
+                        self.picture(Rect::new(x + at, y, step, h), p, c);
+                    } else {
+                        if k % 2 == 1 {
+                            (p.v0, p.v1) = (p.v1, p.v0);
+                        }
+                        self.picture(Rect::new(x, y + at, w, step), p, c);
+                    }
+                }
+            }
+        }
+    }
+
+    /// A line of the game between two parts, from left to right.
+    pub fn across(&mut self, x: f32, y: f32, w: f32, ornament: bool) {
+        let c = rgb(0xffffff);
+        let s = self.atlas.across;
+        if s.w < 1.0 {
+            return self.rect(Rect::new(x, y.round(), w, 1.0), c);
+        }
+        let k = self.atlas.look_scale(s);
+        let (o, h) = (self.atlas.ornament(), s.h * k);
+        if ornament && o > 0.0 {
+            self.picture(Rect::new(x, y - h / 2.0, o * k, h), s.part(0.0, 0.0, o, s.h), c);
+            self.picture(Rect::new(x + o * k, y - h / 2.0, w - o * k, h), s.part(o, 0.0, s.w - o, s.h), c);
+        } else {
+            self.picture(Rect::new(x, y - h / 2.0, w, h), s.part(o, 0.0, s.w - o, s.h), c);
+        }
+    }
+
+    /// The same from top to bottom.
+    pub fn down(&mut self, x: f32, y: f32, h: f32) {
+        let c = rgb(0xffffff);
+        let s = self.atlas.down;
+        if s.w < 1.0 {
+            return self.rect(Rect::new(x.round(), y, 1.0, h), c);
+        }
+        let k = self.atlas.look_scale(s);
+        let w = s.w * k;
+        let n = (h / (s.h * k)).round().max(1.0);
+        for i in 0..n as usize {
+            let mut p = s;
+            if i % 2 == 1 {
+                (p.v0, p.v1) = (p.v1, p.v0);
+            }
+            self.picture(Rect::new(x - w / 2.0, y + i as f32 * h / n, w, h / n), p, c);
+        }
+    }
+
+    /// Light behind something chosen, strongest in the middle.
+    pub fn light(&mut self, r: Rect, c: Color) {
+        let r = r.and(self.clip);
+        if r.h <= 0.0 || r.w <= 0.0 {
+            return;
+        }
+        let (a, m) = (faded(c, 0.0), r.w * 0.4);
+        self.shade(Rect::new(r.x, r.y, m, r.h), [a, c, c, a]);
+        self.shade(Rect::new(r.x + m, r.y, r.w - m, r.h), [c, a, a, c]);
     }
 
     /// Text from a point on its base line. Gives where it ends.

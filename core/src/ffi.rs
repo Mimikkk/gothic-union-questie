@@ -1,5 +1,4 @@
 //! What the plugin calls, see src/Core.h. Texts are in the code page of the game.
-use crate::atlas::SIZE;
 use crate::draw::Vertex;
 use crate::game::*;
 use crate::ui::Key;
@@ -42,13 +41,35 @@ pub struct Status {
     minute: i32,
 }
 
+static FILES: std::sync::Mutex<Vec<(String, Vec<u8>)>> = std::sync::Mutex::new(vec![]);
+
+/// Name of a file that the core wants from the game before `questie_new`, null after the last one.
+#[no_mangle]
+pub extern "C" fn questie_wanted(game: *const c_char, number: u32) -> *const c_char {
+    thread_local!(static NAME: std::cell::RefCell<std::ffi::CString> = Default::default());
+    match crate::atlas::wanted(&text(game)).get(number as usize) {
+        Some(n) => NAME.with(|x| {
+            *x.borrow_mut() = std::ffi::CString::new(*n).unwrap();
+            x.borrow().as_ptr()
+        }),
+        None => std::ptr::null(),
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn questie_file(name: *const c_char, bytes: *const u8, size: u32) {
+    let b = unsafe { std::slice::from_raw_parts(bytes, size as usize) }.to_vec();
+    FILES.lock().unwrap_or_else(|e| e.into_inner()).push((text(name), b));
+}
+
 /// `game`: g1, g2 or archolos, anything else = only the journal. `file` is UTF-8.
 #[no_mangle]
 pub extern "C" fn questie_new(game: *const c_char, polish: i32, height: f32, file: *const c_char) -> *mut Core {
     safe(std::ptr::null_mut(), || {
         std::panic::set_hook(Box::new(|i| *ERROR.lock().unwrap_or_else(|e| e.into_inner()) = i.to_string().lines().collect::<Vec<_>>().join(" ")));
         let path = unsafe { CStr::from_ptr(file) }.to_string_lossy().into_owned();
-        Box::into_raw(Box::new(Core::new(&text(game), polish != 0, height, (!path.is_empty()).then(|| path.into()))))
+        let files = std::mem::take(&mut *FILES.lock().unwrap_or_else(|e| e.into_inner())).into_iter().collect();
+        Box::into_raw(Box::new(Core::new(&text(game), polish != 0, height, (!path.is_empty()).then(|| path.into()), files)))
     })
 }
 
@@ -157,8 +178,8 @@ pub extern "C" fn questie_scale(c: &Core) -> f32 {
 }
 
 #[no_mangle]
-pub extern "C" fn questie_atlas_size() -> u32 {
-    SIZE as u32
+pub extern "C" fn questie_atlas_size(c: &Core) -> u32 {
+    c.atlas.pixels.w as u32
 }
 
 /// Writes the atlas as DXT3, size x size bytes.

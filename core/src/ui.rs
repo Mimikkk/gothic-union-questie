@@ -5,28 +5,35 @@ use crate::draw::*;
 use crate::game::*;
 use std::collections::HashMap;
 
-pub const LEATHER: Color = rgb(0x15130f);
-pub const PAGE: Color = rgb(0x1d1a15);
-pub const RAISED: Color = rgb(0x29251d);
-pub const LINE: Color = rgb(0x3a362d);
-pub const METAL: Color = rgb(0x6d6a61);
-pub const TALLOW: Color = rgb(0xe4d9bf);
-pub const SMOKE: Color = rgb(0xa39a84);
-pub const EMBER: Color = rgb(0xe0a03c);
-pub const MOSS: Color = rgb(0x8fa571);
-pub const RUST: Color = rgb(0xc8644a);
-pub const SLATE: Color = rgb(0x8fb0bd);
-
 pub const STATES: [State; 5] = [State::Active, State::Done, State::Failed, State::Closed, State::Unknown];
 
-pub fn color(s: State) -> Color {
+static COLORS: std::sync::OnceLock<Colors> = std::sync::OnceLock::new();
+
+/// The colors of this game. They stay the same until it ends.
+pub fn pal() -> &'static Colors {
+    COLORS.get().expect("colors")
+}
+
+pub fn set_colors(c: Colors) {
+    let _ = COLORS.set(c);
+}
+
+/// Dark edges and shadows
+pub const NIGHT: Color = rgb(0x0b0907);
+
+/// Color of a state, in the web and on paper.
+pub fn state_color(c: &Colors, s: State) -> Color {
     match s {
-        State::Active => EMBER,
-        State::Done => MOSS,
-        State::Failed => RUST,
-        State::Closed => METAL,
-        State::Unknown => SMOKE,
+        State::Active => c.active,
+        State::Done => c.done,
+        State::Failed => c.failed,
+        State::Closed => c.closed,
+        State::Unknown => c.weak,
     }
+}
+
+pub fn color(s: State) -> Color {
+    state_color(pal(), s)
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -469,15 +476,21 @@ impl Ui {
         self.hot.clear();
         self.areas.clear();
 
-        let edge = (h * 0.03).round();
-        let outer = screen.inset(edge);
-        let b = (3.0 * s).round().max(2.0);
-        let all = outer.inset(b + 1.0);
-        let tabs = Rect::new(all.x, all.y, (200.0 * s).round(), all.h);
-        let page_w = (366.0 * s).round();
-        let head = Rect::new(tabs.right(), all.y, all.w - tabs.w, (56.0 * s).round());
-        let main = Rect::new(tabs.right(), head.bottom(), all.w - tabs.w - page_w, all.h - head.h);
-        let page = Rect::new(main.right(), head.bottom(), page_w, main.h);
+        // The frame of the game, and what is inside of it
+        d.rect(screen, pal().night);
+        let outer = screen.inset((h * 0.018).round());
+        let (corner, scale, tiled) = atlas.framing();
+        let band = (atlas.look.band * atlas.look.scale * s).round();
+        let all = outer.inset(band);
+        d.rect(outer.inset(band * 0.6), if atlas.frame.w < 1.0 { rgb(0x17150f) } else { pal().ground });
+        d.slices(outer, atlas.frame, corner, scale, tiled, rgb(0xffffff));
+
+        let tabs = Rect::new(all.x, all.y, (212.0 * s).round(), all.h);
+        let page_w = (400.0 * s).round();
+        let head = Rect::new(tabs.right(), all.y, all.w - tabs.w, (62.0 * s).round());
+        let gap = (5.0 * s).round();
+        let main = Rect::new(tabs.right() + gap, head.bottom() + gap, all.w - tabs.w - page_w - gap, all.h - head.h - gap);
+        let page = Rect::new(main.right(), head.bottom() + gap, page_w, main.h);
         self.web = main;
 
         let list = self.filtered(g);
@@ -486,20 +499,9 @@ impl Ui {
             1 => self.draw_grid(&mut d, g, &list, main, i),
             _ => self.draw_journal(&mut d, g, &list, main, i),
         }
-        // What lies around the web covers the threads that go too far
         d.clip = screen;
-        let night = rgb(0x070605);
-        d.rect(Rect::new(0.0, 0.0, w, outer.y), night);
-        d.rect(Rect::new(0.0, outer.bottom(), w, h - outer.bottom()), night);
-        d.rect(Rect::new(0.0, outer.y, outer.x, outer.h), night);
-        d.rect(Rect::new(outer.right(), outer.y, w - outer.right(), outer.h), night);
-        // A frame of worn metal
-        d.frame(outer, b, rgb(0x6d6a61));
-        d.rect(Rect::new(outer.x, outer.y, outer.w, 1.0), rgb(0xa39f92));
-        d.rect(Rect::new(outer.x, outer.y, 1.0, outer.h), rgb(0x8d897d));
-        d.rect(Rect::new(outer.x, outer.bottom() - 1.0, outer.w, 1.0), rgb(0x35332d));
-        d.rect(Rect::new(outer.right() - 1.0, outer.y, 1.0, outer.h), rgb(0x35332d));
-        d.frame(outer.inset(b), 1.0, rgb(0));
+        d.down(tabs.right(), all.y, all.h);
+        d.across(tabs.right() + 2.0, head.bottom(), head.w - 4.0, false);
         self.draw_page(&mut d, g, page, i);
         self.draw_tabs(&mut d, g, tabs, i);
         self.draw_head(&mut d, g, head, i);
@@ -514,7 +516,7 @@ impl Ui {
     fn draw_cursor(&self, d: &mut Draw, i: &Input) {
         let s = d.atlas.scale;
         let p = [(0.0, 0.0), (0.0, 21.0), (5.2, 16.2), (14.5, 14.6)].map(|p: (f32, f32)| (i.x + p.0 * s, i.y + p.1 * s));
-        for (w, c) in [(5.0, rgb(0)), (1.8, TALLOW)] {
+        for (w, c) in [(5.0, rgb(0)), (1.8, pal().text)] {
             // Filled by lines from the tip
             for k in 0..=10 {
                 let t = k as f32 / 10.0;
@@ -528,95 +530,121 @@ impl Ui {
         r.has(i.x, i.y) && !self.ask
     }
 
-    /// A button with a border. Gives its right end.
+    /// A button of the game. Gives its right end.
     #[allow(clippy::too_many_arguments)]
     pub fn button(&mut self, d: &mut Draw, x: f32, y: f32, text: &str, on: bool, act: Act, i: &Input) -> f32 {
         let s = d.atlas.scale;
-        let font = if on { Font::Bold } else { Font::Text };
-        let r = Rect::new(x.round(), y.round(), (d.width(Font::Bold, text) + 24.0 * s).round(), (32.0 * s).round());
-        let hover = self.over(r, i);
-        d.rect(r, if on { TALLOW } else { RAISED });
-        d.frame(r, 1.0, if hover { TALLOW } else { METAL });
-        let w = d.width(font, text);
-        d.text(r.x + (r.w - w) / 2.0, r.y + 22.0 * s, font, if on { LEATHER } else { TALLOW }, text);
+        let r = Rect::new(x.round(), y.round(), self.button_width(d, text), (34.0 * s).round());
+        self.plate(d, r, text, on, self.over(r, i));
         self.hot.push((r.and(d.clip), act));
         r.right()
+    }
+
+    pub fn button_width(&self, d: &Draw, text: &str) -> f32 {
+        let s = d.atlas.scale;
+        (d.width(Font::Text, text) + 14.0 * s + 2.0 * self.button_end(d, 34.0 * s).max(8.0 * s)).max(38.0 * s).round()
+    }
+
+    /// Width of the end of a button on the screen.
+    fn button_end(&self, d: &Draw, height: f32) -> f32 {
+        let b = d.atlas.button;
+        if b.w > 0.0 { d.atlas.ends().0 * b.w / 128.0 * height / b.h } else { 0.0 }
+    }
+
+    fn plate(&self, d: &mut Draw, r: Rect, text: &str, on: bool, hover: bool) {
+        let s = d.atlas.scale;
+        let b = d.atlas.button;
+        d.rect(r.inset(2.0 * s), rgb(0x0e0d0c));
+        if b.w > 0.0 {
+            // Only the ends keep their form
+            let (end, _) = d.atlas.ends();
+            let end = end * b.w / 128.0;
+            let e = (end * r.h / b.h).min(r.w / 2.0).round();
+            let c = if on || hover { rgb(0xffffff) } else { rgb(0xb8b4ac) };
+            d.picture(Rect::new(r.x, r.y, e, r.h), b.part(0.0, 0.0, end, b.h), c);
+            d.picture(Rect::new(r.x + e, r.y, r.w - 2.0 * e, r.h), b.part(end, 0.0, b.w - 2.0 * end, b.h), c);
+            d.picture(Rect::new(r.right() - e, r.y, e, r.h), b.part(b.w - end, 0.0, end, b.h), c);
+        } else {
+            d.frame(r, 1.0, pal().metal);
+        }
+        if on {
+            d.light(r.inset(3.0 * s), faded(pal().active, 0.42));
+        }
+        let c = match (on, hover) {
+            (true, _) => rgb(0xffffff),
+            (_, true) => pal().active,
+            _ => pal().text,
+        };
+        let w = d.width(Font::Text, text);
+        d.text(r.x + (r.w - w) / 2.0, r.y + r.h / 2.0 + 6.0 * s, Font::Text, c, text);
     }
 
     fn draw_tabs(&mut self, d: &mut Draw, g: &Game, r: Rect, i: &Input) {
         let s = d.atlas.scale;
         d.clip = r;
-        d.rect(r, PAGE);
-        d.rect(Rect::new(r.right() - 1.0, r.y, 1.0, r.h), METAL);
         self.hot.push((r, Act::Nothing));
-        let left = r.x + 18.0 * s;
-        let mut y = r.y + 44.0 * s;
-        d.text(left, y, Font::Name, TALLOW, "Questie");
-        y += 27.0 * s;
+        let mid = r.x + r.w / 2.0;
+        let center = |d: &mut Draw, y: f32, font: Font, c: Color, text: &str| {
+            let w = d.width(font, text);
+            d.text(mid - w / 2.0, y, font, c, text);
+        };
+        let mut y = r.y + 58.0 * s;
+        center(d, y, Font::Name, pal().text, "Questie");
+        y += 28.0 * s;
         let now = g.now;
-        let mut time = format!("{} {}", self.t("Rozdział", "Chapter"), g.chapter());
+        center(d, y, Font::Small, pal().weak, &format!("{} {}", self.t("Rozdział", "Chapter"), g.chapter()));
         if g.peek.is_none() {
-            time += &format!(", {} {}, {}:{:02}", self.t("dzień", "day"), now.day + 1, now.hour, now.minute);
+            y += 20.0 * s;
+            center(d, y, Font::Small, pal().weak, &format!("{} {}, {}:{:02}", self.t("Dzień", "Day"), now.day + 1, now.hour, now.minute));
         }
-        d.text(left, y, Font::Small, SMOKE, &time);
-        y += 18.0 * s;
+        y += 26.0 * s;
+        let white = rgb(0xffffff);
         let names = [self.t("Sieć", "Web"), self.t("Siatka", "Grid"), self.t("Dziennik", "Journal")];
         for (v, name) in names.iter().enumerate() {
-            let t = Rect::new(r.x, y.round(), r.w - 1.0, (40.0 * s).round());
+            let t = Rect::new(r.x, y.round(), r.w, (46.0 * s).round());
             let on = self.view == v as u8;
-            d.rect(t, if on { RAISED } else { PAGE });
-            d.rect(Rect::new(t.x, t.y, t.w, 1.0), rgb(0));
-            d.rect(Rect::new(t.x, t.y + 1.0, t.w, 1.0), LINE);
-            if on {
-                d.rect(Rect::new(t.x, t.y + 2.0, (3.0 * s).round(), t.h - 2.0), EMBER);
+            let hover = self.over(t, i);
+            if on || hover {
+                d.light(t, if on { faded(pal().active, 0.3) } else { pal().hover });
             }
-            let c = if on || self.over(t, i) { TALLOW } else { SMOKE };
-            d.text(left, t.y + 27.0 * s, Font::Tab, c, name);
-            d.text(t.right() - 26.0 * s, t.y + 26.0 * s, Font::Small, METAL, &(v + 1).to_string());
+            d.across(r.x, t.y, r.w - 2.0, true);
+            center(d, t.y + 30.0 * s, Font::Tab, if on { white } else if hover { pal().text } else { pal().weak }, name);
             self.hot.push((t, Act::View(v as u8)));
             y += t.h;
         }
-        d.rect(Rect::new(r.x, y.round(), r.w - 1.0, 1.0), rgb(0));
-        d.rect(Rect::new(r.x, y.round() + 1.0, r.w - 1.0, 1.0), LINE);
+        d.across(r.x, y.round(), r.w - 2.0, true);
 
-        y += 34.0 * s;
-        d.text(left, y, Font::Small, SMOKE, self.t("Pokazuj", "Show"));
-        y += 8.0 * s;
+        y += 30.0 * s;
         let all = g.quests(self.spoilers);
         for (k, state) in STATES.iter().enumerate() {
             let n = all.iter().filter(|q| q.state == *state).count();
             if n == 0 {
                 continue;
             }
-            let t = Rect::new(r.x, y.round(), r.w - 1.0, (30.0 * s).round());
+            let t = Rect::new(r.x, y.round(), r.w, (31.0 * s).round());
             let on = !self.off[k];
             if self.over(t, i) {
-                d.rect(t, RAISED);
+                d.light(t, pal().hover);
             }
-            let fade = if on { 1.0 } else { 0.35 };
+            let fade = if on { 1.0 } else { 0.4 };
             let dot = if *state == State::Unknown { d.atlas.dot_open } else { d.atlas.dot };
-            d.centered(t.x + 24.0 * s, t.y + t.h / 2.0, dot, 1.0, faded(color(*state), fade));
-            let x0 = t.x + 40.0 * s;
-            let x1 = d.text(x0, t.y + 20.5 * s, Font::Text, faded(TALLOW, fade), self.state_name(*state));
+            d.centered(t.x + 26.0 * s, t.y + t.h / 2.0, dot, 1.0, faded(color(*state), fade));
+            let x0 = t.x + 42.0 * s;
+            let x1 = d.text(x0, t.y + 21.0 * s, Font::Text, faded(pal().text, fade), self.state_name(*state));
             if !on {
-                d.rect(Rect::new(x0, (t.y + 15.5 * s).round(), x1 - x0, 1.0), SMOKE);
+                d.rect(Rect::new(x0, (t.y + 15.5 * s).round(), x1 - x0, 1.0), pal().weak);
             }
             let text = n.to_string();
             let w = d.width(Font::Text, &text);
-            d.text(t.right() - 18.0 * s - w, t.y + 20.5 * s, Font::Text, faded(SMOKE, fade), &text);
+            d.text(t.right() - 20.0 * s - w, t.y + 21.0 * s, Font::Text, faded(pal().weak, fade), &text);
             self.hot.push((t, Act::Filter(k)));
             y += t.h;
         }
-        let help = [
-            self.t("Strzałki: następne", "Arrows: next quest"),
-            self.t("Enter: śledź", "Enter: track"),
-            self.t("Tab: widok", "Tab: view"),
-            self.t("Esc: zamknij", "Esc: close"),
-        ];
-        let mut y = r.bottom() - 16.0 * s - 20.0 * s * (help.len() - 1) as f32;
+        let help = [self.t("Strzałki: następne", "Arrows: next"), self.t("Enter: śledź", "Enter: track"), self.t("Tab: widok", "Tab: view"), self.t("Esc: zamknij", "Esc: close")];
+        let mut y = r.bottom() - 34.0 * s - 21.0 * s * (help.len() - 1) as f32;
         for l in help {
-            d.text(left, y, Font::Small, METAL, l);
-            y += 20.0 * s;
+            center(d, y, Font::Small, faded(pal().weak, 0.75), l);
+            y += 21.0 * s;
         }
     }
 
@@ -633,58 +661,42 @@ impl Ui {
     fn draw_head(&mut self, d: &mut Draw, g: &Game, r: Rect, i: &Input) {
         let s = d.atlas.scale;
         d.clip = Rect::new(r.x, r.y, r.w, r.h * 12.0);
-        d.rect(r, PAGE);
-        d.rect(Rect::new(r.x, r.bottom() - 1.0, r.w, 1.0), METAL);
         self.hot.push((r, Act::Nothing));
-        let y = (r.y + 12.0 * s).round();
-        let h = (32.0 * s).round();
+        let y = (r.y + 14.0 * s).round();
+        let h = (34.0 * s).round();
 
         // Search
-        let f = Rect::new((r.x + 16.0 * s).round(), y, (210.0 * s).round(), h);
-        d.rect(f, LEATHER);
-        d.frame(f, 1.0, if self.searching { EMBER } else { METAL });
-        let base = y + 21.5 * s;
+        let f = Rect::new((r.x + 24.0 * s).round(), y, (216.0 * s).round(), h);
+        d.rect(f, 0xB0_000000);
+        d.frame(f, 1.0, if self.searching { pal().active } else { pal().metal });
+        let base = y + h / 2.0 + 6.0 * s;
         if self.find.is_empty() && !self.searching {
-            d.text(f.x + 10.0 * s, base, Font::Text, METAL, self.t("Szukaj zadania", "Search"));
+            d.text(f.x + 12.0 * s, base, Font::Text, faded(pal().weak, 0.7), self.t("Szukaj", "Search"));
         } else {
             let old = d.clip;
             d.clip = f.inset(4.0 * s);
             let over = (d.width(Font::Text, &self.find) - f.w + 30.0 * s).max(0.0);
-            let end = d.text(f.x + 10.0 * s - over, base, Font::Text, TALLOW, &self.find);
+            let end = d.text(f.x + 12.0 * s - over, base, Font::Text, pal().text, &self.find);
             if self.searching && self.time.fract() < 0.6 {
-                d.rect(Rect::new(end + 1.0, y + 7.0 * s, s.max(1.0), h - 14.0 * s), TALLOW);
+                d.rect(Rect::new(end + 1.0, y + 8.0 * s, s.max(1.0), h - 16.0 * s), pal().text);
             }
             d.clip = old;
         }
         self.hot.push((f, Act::Search));
         let mut x = f.right() + 10.0 * s;
         if !self.find.is_empty() {
-            x = self.button(d, x, y, "×", false, Act::Clear, i) + 10.0 * s;
+            x = self.button(d, x, y, "x", false, Act::Clear, i) + 10.0 * s;
         }
 
         // Spoilers, from the right
         let names = [self.t("Brak", "None"), self.t("Podpowiedzi", "Hints"), self.t("Pełne", "Full")];
-        let widths: Vec<f32> = names.iter().map(|n| (d.width(Font::Bold, n) + 24.0 * s).round()).collect();
-        let mut sx = (r.right() - 16.0 * s - widths.iter().sum::<f32>()).round();
-        let label = self.t("Spoilery", "Spoilers");
+        let widths: Vec<f32> = names.iter().map(|n| self.button_width(d, n)).collect();
+        let mut sx = (r.right() - 26.0 * s - widths.iter().sum::<f32>()).round();
+        let label = self.t("Spoilery:", "Spoilers:");
         let w = d.width(Font::Text, label);
-        d.text(sx - 12.0 * s - w, base, Font::Text, SMOKE, label);
+        d.text(sx - 12.0 * s - w, base, Font::Text, pal().weak, label);
         for (k, n) in names.iter().enumerate() {
-            let t = Rect::new(sx, y, widths[k], h);
-            let on = self.spoilers == k as u8;
-            d.rect(t, if on { TALLOW } else { PAGE });
-            d.frame(t, 1.0, METAL);
-            let font = if on { Font::Bold } else { Font::Text };
-            let hover = self.over(t, i);
-            let c = match (on, hover) {
-                (true, _) => LEATHER,
-                (_, true) => TALLOW,
-                _ => SMOKE,
-            };
-            let nw = d.width(font, n);
-            d.text(t.x + (t.w - nw) / 2.0, base, font, c, n);
-            self.hot.push((t, Act::Spoil(k as u8)));
-            sx += widths[k] - 1.0;
+            sx = self.button(d, sx, y, n, self.spoilers == k as u8, Act::Spoil(k as u8), i);
         }
 
         // Heroes
@@ -698,22 +710,22 @@ impl Ui {
         if !self.heroes {
             return;
         }
-        let w = (names.iter().map(|n| d.width(Font::Bold, n)).fold(0.0, f32::max) + 170.0 * s).round();
-        let row = (32.0 * s).round();
+        let w = (names.iter().map(|n| d.width(Font::Text, n)).fold(0.0, f32::max) + 190.0 * s).round();
+        let row = (34.0 * s).round();
         let list = Rect::new(from, y + h + 4.0 * s, w, row * names.len() as f32 + 2.0);
         self.hot.push((list, Act::Nothing));
-        d.rect(list, RAISED);
-        d.frame(list, 1.0, METAL);
+        d.rect(list, rgb(0x100f0e));
+        d.frame(list, 1.0, pal().metal);
         for (k, n) in names.iter().enumerate() {
             let t = Rect::new(list.x + 1.0, list.y + 1.0 + row * k as f32, w - 2.0, row);
             if self.over(t, i) {
-                d.rect(t, LINE);
+                d.light(t, pal().raised);
             }
-            d.text(t.x + 12.0 * s, t.y + 21.5 * s, if k == current { Font::Bold } else { Font::Text }, TALLOW, n);
+            d.text(t.x + 12.0 * s, t.y + 23.0 * s, Font::Text, if k == current { pal().active } else { pal().text }, n);
             let x = &g.all.heroes[k];
             let note = if k == g.hero { self.t("ta gra", "this game").to_string() } else { format!("{} {}, {} {}", self.t("rozdz.", "ch."), x.chapter.max(1), self.t("dzień", "day"), x.day + 1) };
             let nw = d.width(Font::Small, &note);
-            d.text(t.right() - 12.0 * s - nw, t.y + 21.5 * s, Font::Small, SMOKE, &note);
+            d.text(t.right() - 12.0 * s - nw, t.y + 23.0 * s, Font::Small, pal().weak, &note);
             self.hot.push((t, Act::Hero(k)));
         }
     }
@@ -725,19 +737,21 @@ impl Ui {
         self.hot.clear();
         // The buttons of the question itself react to the mouse
         self.ask = false;
-        let r = Rect::new((all.w / 2.0 - 260.0 * s).round(), (all.h / 2.0 - 100.0 * s).round(), 520.0 * s, 196.0 * s);
-        d.rect(r, RAISED);
-        d.frame(r, 2.0, EMBER);
-        d.text(r.x + 26.0 * s, r.y + 46.0 * s, Font::Title, TALLOW, self.t("Pokazać wszystkie zadania?", "Show all quests?"));
+        let r = Rect::new((all.w / 2.0 - 320.0 * s).round(), (all.h / 2.0 - 140.0 * s).round(), 640.0 * s, 280.0 * s);
+        let (corner, scale, tiled) = d.atlas.framing();
+        d.rect(r.inset(6.0 * s), rgb(0x12110f));
+        d.slices(r, d.atlas.frame, corner, scale * 0.7, tiled, rgb(0xffffff));
+        let (x, w) = (r.x + 62.0 * s, r.w - 124.0 * s);
+        d.text(x, r.y + 78.0 * s, Font::Title, pal().text, self.t("Pokazać wszystkie zadania?", "Show all quests?"));
         let text = self.t(
-            "Zobaczysz nazwy, miejsca i powiązania zadań, których jeszcze nie znasz. Tego nie da się cofnąć w głowie.",
+            "Zobaczysz nazwy, miejsca i powiązania zadań, których jeszcze nie znasz. Tego nie da się odzobaczyć.",
             "You will see names, places and links of quests that you do not know yet. You cannot unsee them.",
         );
-        for (k, l) in d.wrap(Font::Text, r.w - 52.0 * s, text).iter().enumerate() {
-            d.text(r.x + 26.0 * s, r.y + (80.0 + 24.0 * k as f32) * s, Font::Text, TALLOW, l);
+        for (k, l) in d.wrap(Font::Text, w, text).iter().enumerate() {
+            d.text(x, r.y + (114.0 + 25.0 * k as f32) * s, Font::Text, pal().weak, l);
         }
-        let y = r.bottom() - 52.0 * s;
-        let x = self.button(d, r.x + 26.0 * s, y, self.t("Pokaż wszystko", "Show everything"), false, Act::Yes, i);
+        let y = r.bottom() - 88.0 * s;
+        let x = self.button(d, x, y, self.t("Pokaż wszystko", "Show everything"), false, Act::Yes, i);
         self.button(d, x + 12.0 * s, y, self.t("Wolę odkrywać", "Keep it hidden"), true, Act::No, i);
         self.ask = true;
     }
@@ -754,8 +768,8 @@ impl Ui {
             let w = (5.0 * s).round().max(3.0);
             let h = (r.h * r.h / height).max(30.0 * s);
             d.clip = r;
-            d.rect(Rect::new(r.right() - w - 1.0, r.y, w, r.h), faded(LEATHER, 0.8));
-            d.rect(Rect::new(r.right() - w - 1.0, r.y + (r.h - h) * v / most, w, h), METAL);
+            d.rect(Rect::new(r.right() - w - 1.0, r.y, w, r.h), faded(NIGHT, 0.35));
+            d.rect(Rect::new(r.right() - w - 1.0, r.y + (r.h - h) * v / most, w, h), pal().metal);
         }
     }
 
@@ -782,10 +796,10 @@ impl Ui {
         let tracked = g.all.heroes[g.hero].tracked.as_ref().filter(|_| tracker);
         if let Some(t) = tracked.and_then(|title| g.topics.iter().find(|t| t.title == *title)) {
             let (x, mut y) = (24.0 * s, 0.16 * h);
-            text(&mut d, x, y, EMBER, &t.title);
+            text(&mut d, x, y, pal().active, &t.title);
             for l in d.wrap(Font::Text, 320.0 * s, t.entries.last().map_or("", |e| e)).iter().take(5) {
                 y += 22.0 * s;
-                text(&mut d, x, y, TALLOW, l);
+                text(&mut d, x, y, pal().text, l);
             }
         }
         if let Some((q, thought, left)) = &mut self.toast {
@@ -796,12 +810,12 @@ impl Ui {
                 let mut lines = d.wrap(Font::Text, bw - 36.0 * s, thought);
                 lines.truncate(3);
                 let r = Rect::new(((w - bw) / 2.0).round(), (0.05 * h).round(), bw, (38.0 + 22.0 * lines.len() as f32) * s);
-                d.rect(r, faded(RAISED, a * 0.92));
-                d.frame(r, 1.0, faded(EMBER, a));
+                d.rect(r, faded(rgb(0x12110f), a * 0.92));
+                d.frame(r, 1.0, faded(pal().active, a));
                 let title = g.web.quests.get(*q).map_or("", |q| q.title.as_str());
-                d.text(r.x + 18.0 * s, r.y + 24.0 * s, Font::Bold, faded(EMBER, a), title);
+                d.text(r.x + 18.0 * s, r.y + 24.0 * s, Font::Text, faded(pal().active, a), title);
                 for (k, l) in lines.iter().enumerate() {
-                    d.text(r.x + 18.0 * s, r.y + (46.0 + 22.0 * k as f32) * s, Font::Text, faded(TALLOW, a), l);
+                    d.text(r.x + 18.0 * s, r.y + (46.0 + 22.0 * k as f32) * s, Font::Text, faded(pal().text, a), l);
                 }
             }
             if *left <= 0.0 {

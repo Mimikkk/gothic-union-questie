@@ -25,7 +25,10 @@ extern "C" {
   void questie_spoilers(QuestieCore*, int level);
   const QuestieVertex* questie_frame(QuestieCore*, float w, float h, float seconds, int tracker, int messages, unsigned* count);
   float questie_scale(const QuestieCore*);
-  unsigned questie_atlas_size();
+  unsigned questie_atlas_size(const QuestieCore*);
+  // names of the files that the core wants from the game, before questie_new
+  const char* questie_wanted(const char* game, unsigned number);
+  void questie_file(const char* name, const unsigned char* bytes, unsigned size);
   void questie_atlas(const QuestieCore*, unsigned char* to);
   // a mistake in the core does not end the game: its text, once
   unsigned questie_error(char* to, unsigned room);

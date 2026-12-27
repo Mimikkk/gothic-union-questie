@@ -13,6 +13,7 @@
 #include <cstdio>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #define ZQ_VERSION "0.1.0"
 
@@ -128,6 +129,31 @@ static void ReadTexts() {
   Log("language %s (%d to %d), %u titles", g_polish ? "Polish" : "English", polish, other, (unsigned)g_codes.size());
 }
 
+// Textures and fonts of the game, from its volumes or folders, whatever it uses itself
+static void GiveFiles(const char* game) {
+  std::string missing;
+  for (unsigned i = 0; const char* name = questie_wanted(game, i); i++) {
+    bool found = false;
+    // fonts lie next to the textures
+    for (const char* dir : { "/_WORK/DATA/TEXTURES/_COMPILED/", "/_WORK/DATA/TEXTURES/FONTS/", "/_WORK/DATA/TEXTURES/FONTS/NOMIP/" }) {
+      std::string path = std::string(dir) + name;
+      // the engine wants backslashes
+      for (char& c : path) if (c == '/') c = 92;
+      zFILE* f = zfactory->CreateZFile(zSTRING(path.c_str()));
+      if (!f) continue;
+      if (f->Exists() && f->Open(false) == 0) {
+        std::vector<unsigned char> bytes((size_t)(std::max)(0L, f->Size()));
+        if (!bytes.empty() && f->Read(bytes.data(), (long)bytes.size()) == (long)bytes.size()) { questie_file(name, bytes.data(), (unsigned)bytes.size()); found = true; }
+        f->Close();
+      }
+      delete f;
+      if (found) break;
+    }
+    if (!found) missing += std::string(" ") + name;
+  }
+  if (!missing.empty()) Log("!!! not found:%s", missing.c_str());
+}
+
 static QuestieCore* g_core = nullptr;
 
 QuestieCore* Core() {
@@ -141,6 +167,7 @@ QuestieCore* Core() {
   char file[MAX_PATH * 3] = {};
   MultiByteToWideChar(CP_ACP, 0, (SystemDir() + "Questie\\heroes.json").c_str(), -1, wide, MAX_PATH);
   WideCharToMultiByte(CP_UTF8, 0, wide, -1, file, sizeof(file), nullptr, nullptr);
+  GiveFiles(game);
   g_core = questie_new(game, g_polish, (float)zrenderer->vid_ydim, file);
   QueryPerformanceCounter(&b);
   QueryPerformanceFrequency(&f);
@@ -266,6 +293,8 @@ void ShowQuestie() {
   if (g_paused) ogame->Pause(FALSE);
 #endif
   if (ogame) { g_bars = ogame->GetShowPlayerStatus(); ogame->SetShowPlayerStatus(FALSE); }
+  // the word "pause" would look out behind the window
+  if (g_paused && ogame->pause_screen) screen->RemoveItem(ogame->pause_screen);
   if (!g_mouseX) { g_mouseX = zrenderer->vid_xdim * 0.5f; g_mouseY = zrenderer->vid_ydim * 0.5f; }
   questie_mouse(g_core, g_mouseX, g_mouseY, 0, 0);
   questie_show(g_core);
@@ -304,10 +333,12 @@ void __fastcall ShowJournal_h(void* self, void* edx) {
 // ================================================================ heroes and saves
 // The game copies everything in the folder "current" into the slot
 static std::string HeroFile() {
-  if (!ogame || !ogame->savegameManager) return "";
+  if (!ogame || !ogame->savegameManager || !zoptions) return "";
   // -1 = current
-  const std::string dir = Text(ogame->savegameManager->GetSlotDirName(-1));
-  return dir.empty() ? "" : dir + "\\QUESTIE.SAV";
+  const std::string slot = Text(ogame->savegameManager->GetSlotDirName(-1)), saves = Text(zoptions->GetDirString(DIR_SAVEGAMES));
+  if (slot.empty() || saves.empty()) return "";
+  // the folder of the saves begins with a backslash and means the one of the game
+  return SystemDir() + "../" + saves + "/" + slot + "/QUESTIE.SAV";
 }
 
 void __fastcall WriteSavegame_h(oCGame*, void*, int, int);
