@@ -1,0 +1,435 @@
+<title>Questie</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze+Gotisch:wght@400;500;600&family=Grenze:ital,wght@0,400;0,500;0,600;1,400&display=swap">
+<style>
+/* Layout: the journal of the game as a frame of worn metal. Tabs on the left, the web of thoughts in the middle, a page on the right, the time of the game below */
+:root {
+  --leather: #15130f;
+  --page: #1d1a15;
+  --raised: #29251d;
+  --metal: #6d6a61;
+  --tallow: #e4d9bf;
+  --smoke: #a39a84;
+  --ember: #e0a03c;
+  --moss: #8fa571;
+  --rust: #c8644a;
+  --slate: #8fb0bd;
+  --display: "Grenze Gotisch", "Palatino Linotype", Georgia, serif;
+  --text: "Grenze", "Palatino Linotype", Georgia, serif;
+  color-scheme: dark;
+}
+html, body { height: 100%; }
+body { background: var(--leather); color: var(--tallow); font: 400 17px/1.4 var(--text); padding-block: 12px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); box-sizing: border-box; }
+*, *::before, *::after { box-sizing: border-box; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; text-align: left; }
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 2px; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; }
+.frame { height: 100%; min-height: 620px; display: grid; grid-template: "tabs head head" auto "tabs main page" minmax(0, 1fr) "time time time" auto / 176px minmax(0, 1fr) 330px; background: var(--page); border: 3px solid var(--metal); outline: 1px solid #000; box-shadow: inset 0 0 0 2px #000, inset 0 0 90px rgba(0, 0, 0, .65); }
+
+/* tabs, as in the journal of the game */
+.tabs { grid-area: tabs; border-right: 1px solid var(--metal); display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
+.name { font: 600 38px/1 var(--display); padding: 16px 16px 14px; }
+.tab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 9px 16px; border-top: 1px solid #000; box-shadow: inset 0 1px 0 #3a362d; font-size: 18px; color: var(--smoke); }
+.tab:hover { color: var(--tallow); }
+.tab[aria-pressed="true"] { background: var(--raised); color: var(--tallow); font-weight: 600; }
+.tab kbd { font: 400 14px var(--text); color: var(--smoke); }
+.group { padding: 18px 16px 6px; color: var(--smoke); font-size: 15px; }
+.state { display: flex; align-items: center; gap: 9px; width: 100%; padding: 4px 16px; font-size: 16px; }
+.state[aria-pressed="false"] { opacity: .42; text-decoration: line-through; }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: var(--c); flex: none; }
+.dot.open { background: none; border: 2px dashed var(--c); }
+.state b { margin-left: auto; font-weight: 400; color: var(--smoke); font-variant-numeric: tabular-nums; }
+
+.head { grid-area: head; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; padding: 10px 16px; border-bottom: 1px solid var(--metal); }
+.head input[type="search"] { background: var(--leather); border: 1px solid var(--metal); padding: 5px 10px; width: 190px; max-width: 100%; }
+.head input::placeholder { color: var(--smoke); }
+.seg { display: flex; border: 1px solid var(--metal); }
+.seg button { padding: 5px 12px; color: var(--smoke); }
+.seg button + button { border-left: 1px solid var(--metal); }
+.seg button[aria-pressed="true"] { background: var(--tallow); color: var(--leather); font-weight: 600; }
+.label { color: var(--smoke); }
+.push { margin-left: auto; }
+.act { border: 1px solid var(--metal); padding: 5px 12px; background: var(--raised); }
+.act:hover { border-color: var(--tallow); }
+
+.main { grid-area: main; position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.view { position: absolute; inset: 0; overflow: auto; }
+#web { overflow: hidden; background: radial-gradient(ellipse at 45% 45%, #2a251c 0, #1a1712 55%, #110f0c 100%); touch-action: none; cursor: grab; }
+#web.drag { cursor: grabbing; }
+#web.link { cursor: crosshair; }
+#web svg { width: 100%; height: 100%; display: block; user-select: none; }
+.zoom { position: absolute; right: 12px; bottom: 12px; display: flex; gap: 6px; }
+.zoom button { background: var(--raised); border: 1px solid var(--metal); min-width: 36px; height: 34px; padding: 0 10px; text-align: center; }
+.hud { position: absolute; left: 14px; top: 12px; max-width: min(320px, calc(100% - 28px)); pointer-events: none; text-shadow: 0 1px 3px #000, 0 0 10px #000; }
+.hud b { color: var(--ember); font-weight: 600; }
+.toast { position: absolute; left: 50%; top: 14px; transform: translateX(-50%); width: min(400px, calc(100% - 28px)); background: var(--raised); border: 1px solid var(--ember); padding: 9px 14px; z-index: 3; box-shadow: 0 6px 24px #000; }
+.toast small { display: block; font-size: 15px; color: var(--ember); }
+
+.q { cursor: pointer; }
+.q .ring { fill: #1b1813; stroke: var(--c); stroke-width: 3; }
+.q.hidden .ring { stroke-dasharray: 5 6; }
+.q .icon { fill: none; stroke: var(--tallow); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.q.done .icon, .q.fail .icon, .q.shut .icon { opacity: .5; }
+.q text { fill: var(--tallow); font: 500 21px var(--text); text-anchor: middle; paint-order: stroke; stroke: #15130f; stroke-width: 6px; stroke-linejoin: round; }
+.q.done text, .q.shut text { fill: var(--smoke); }
+.q.shut text { text-decoration: line-through; }
+.q.hidden text { fill: var(--smoke); font-style: italic; }
+.q .mark { font: 600 30px var(--display); fill: var(--smoke); stroke: none; }
+.q .bead { fill: var(--c); stroke: #15130f; stroke-width: 2; }
+.q .bead.fresh { fill: var(--ember); }
+.q:hover .ring, .q.on .ring { stroke: var(--tallow); stroke-width: 5; }
+.q.dim { opacity: .46; }
+.t.dim { opacity: .3; }
+.t { fill: none; stroke: #8d8268; stroke-width: 2.4; }
+.t.guess { stroke-dasharray: 9 8; }
+.t.not { stroke: var(--rust); stroke-width: 2; }
+.t.mine { stroke: var(--slate); stroke-width: 3; }
+.t.on { stroke: var(--tallow); stroke-width: 3.6; }
+.t.not.on { stroke: var(--rust); }
+.pulse { fill: none; stroke: var(--ember); stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: pulse 1.6s ease-out 3; opacity: 0; }
+@keyframes pulse { from { transform: scale(.8); opacity: 1 } to { transform: scale(2); opacity: 0 } }
+@media (prefers-reduced-motion: reduce) { .pulse { animation: none; opacity: .7 } }
+
+/* the page on the right */
+.page { grid-area: page; border-left: 1px solid var(--metal); overflow-y: auto; padding: 18px 18px 24px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.page h2 { font: 500 31px/1.05 var(--display); text-wrap: balance; }
+.where { color: var(--smoke); }
+.pill { display: inline-flex; align-items: center; gap: 7px; color: var(--c); font-weight: 600; }
+.thoughts { list-style: none; display: flex; flex-direction: column; gap: 10px; border-left: 2px solid var(--metal); margin-left: 5px; }
+.thoughts li { position: relative; padding-left: 17px; }
+.thoughts li::before { content: ""; position: absolute; left: -7px; top: 7px; width: 11px; height: 11px; border-radius: 50%; background: var(--c, var(--smoke)); }
+.page h3 { font: 600 17px var(--text); color: var(--smoke); margin-bottom: 5px; }
+.ties { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+.ties button { text-decoration: underline; text-decoration-color: var(--metal); text-underline-offset: 3px; }
+.ties button:hover { text-decoration-color: var(--tallow); }
+.warn { border: 1px solid var(--rust); padding: 9px 12px; }
+.warn b { color: var(--rust); }
+.row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* chapters and places */
+#grid table { border-collapse: collapse; min-width: 720px; width: 100%; }
+#grid th { font: 500 23px var(--display); padding: 10px 12px; border-bottom: 1px solid var(--metal); text-align: left; background: var(--page); position: sticky; top: 0; z-index: 1; }
+#grid tbody th { position: static; font: 600 17px var(--text); width: 130px; vertical-align: top; color: var(--smoke); border-bottom-color: #3a362d; padding-top: 14px; }
+#grid td { vertical-align: top; padding: 8px; border-bottom: 1px solid #3a362d; border-left: 1px solid #3a362d; }
+.tiles { display: flex; flex-wrap: wrap; gap: 7px; }
+.tile { display: flex; align-items: center; gap: 8px; background: var(--raised); border: 1px solid #453f33; padding: 6px 10px; }
+.tile:hover, .tile.on { border-color: var(--tallow); }
+.tile.shut, .tile.done { color: var(--smoke); }
+.tile.shut { text-decoration: line-through; }
+.tile.hidden { background: none; border-style: dashed; color: var(--smoke); font-style: italic; }
+.tile sup { color: var(--ember); line-height: 0; }
+
+/* the journal of the game */
+#log { padding: 6px 0 20px; }
+.section h3 { font: 500 25px var(--display); padding: 16px 20px 6px; }
+.entry { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 2px 11px; align-items: baseline; width: 100%; padding: 8px 20px; border-top: 1px solid #302b22; }
+.entry:hover, .entry.on { background: var(--raised); }
+.entry .last { grid-column: 2; color: var(--smoke); }
+.entry .n { color: var(--smoke); font-variant-numeric: tabular-nums; }
+.none { padding: 6px 20px; color: var(--smoke); }
+
+.time { grid-area: time; border-top: 1px solid var(--metal); padding: 10px 16px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.time input { flex: 1 1 220px; accent-color: var(--ember); min-width: 0; }
+.go { background: var(--ember); color: #1a1409; font-weight: 600; padding: 6px 16px; }
+.go:hover { background: #efb556; }
+.go:disabled { background: var(--raised); color: var(--smoke); cursor: default; }
+
+@media (max-width: 980px) {
+  html, body { height: auto; }
+  .frame { height: auto; grid-template: "tabs" auto "head" auto "main" min(66vh, 520px) "page" auto "time" auto / minmax(0, 1fr); }
+  .tabs { border-right: 0; border-bottom: 1px solid var(--metal); flex-flow: row wrap; }
+  .name { width: 100%; padding-bottom: 8px; }
+  .tab { flex: 1; justify-content: center; }
+  .tab kbd, .group { display: none; }
+  .state { width: auto; padding: 8px 10px 8px 16px; }
+  .state b { margin-left: 0; }
+  .page { border-left: 0; border-top: 1px solid var(--metal); }
+  .push { margin-left: 0; }
+  .time { position: sticky; bottom: 0; background: var(--page); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
+}
+</style>
+
+<div class="frame">
+  <nav class="tabs" aria-label="Widoki">
+    <h1 class="name">Questie</h1>
+    <button class="tab" data-view="web">Sieć <kbd>1</kbd></button>
+    <button class="tab" data-view="grid">Siatka <kbd>2</kbd></button>
+    <button class="tab" data-view="log">Dziennik <kbd>3</kbd></button>
+    <div class="group">Pokazuj</div>
+    <div id="states" style="display:contents"></div>
+  </nav>
+
+  <header class="head">
+    <input type="search" id="search" placeholder="Szukaj zadania" aria-label="Szukaj zadania">
+    <button class="act" id="recap">Na czym skończyłem?</button>
+    <span class="label push" id="spoil-label">Spoilery</span>
+    <div class="seg" role="group" aria-labelledby="spoil-label" id="spoil">
+      <button data-s="0">Brak</button><button data-s="1">Podpowiedzi</button><button data-s="2">Pełne</button>
+    </div>
+  </header>
+
+  <main class="main">
+    <section class="view" id="web" aria-label="Sieć myśli">
+      <svg id="svg" role="img" aria-label="Sieć zadań połączonych nićmi"><g id="threads"></g><g id="nodes"></g></svg>
+      <div class="hud" id="hud"></div>
+      <div class="zoom"><button id="zin" aria-label="Przybliż">+</button><button id="zout" aria-label="Oddal">−</button><button id="zall">Całość</button></div>
+    </section>
+    <section class="view" id="grid" aria-label="Siatka rozdziałów i miejsc" hidden></section>
+    <section class="view" id="log" aria-label="Dziennik" hidden></section>
+    <button class="toast" id="toast" hidden></button>
+  </main>
+
+  <aside class="page" id="page" aria-live="polite"></aside>
+
+  <footer class="time">
+    <button class="go" id="next">Graj dalej</button>
+    <input type="range" id="step" min="1" aria-label="Postęp przykładowej gry">
+    <span class="label" id="when"></span>
+  </footer>
+</div>
+
+<script>
+// Quests of Gothic II. Titles are those of the journal, the thoughts are written for this mock-up
+const I = {
+  eye: 'M2 12c5-7 15-7 20 0-5 7-15 7-20 0zM12 9a3 3 0 100 6 3 3 0 000-6', gate: 'M4 21V10a8 8 0 0116 0v11M9 21V6.5M15 21V6.5M4 14h16', shirt: 'M8 3l-6 4 2 4 3-1v11h10V10l3 1 2-4-6-4a4 4 0 01-8 0z',
+  turnip: 'M12 8c6 0 8 4 6 8-2 3-5 3-6 6-1-3-4-3-6-6-2-4 0-8 6-8zM12 8V3M12 7c-1-3-4-4-6-3M12 7c1-3 4-4 6-3', pot: 'M4 10h16l-2 10H6zM2 10h20M9 6c0-2 2-1 2-3M14 6c0-2 2-1 2-3', pan: 'M9 9a6 6 0 100 12A6 6 0 009 9zM13 11l8-8',
+  hammer: 'M10 9L3 19l3 2 7-10M8 6l5-4 8 7-4 4z', flame: 'M12 2c1 5 6 6 6 12a6 6 0 01-12 0c0-3 2-4 2-7 2 1 3 3 3 4 1-2 2-5 1-9z', bow: 'M6 2c10 3 14 10 16 16M6 2l16 16M3 21l12-12M3 21v-5M3 21h5', sword: 'M20 3L9 14M20 3l-1 5-9 9M7 12l6 6M9 15l-6 6',
+  coin: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v10M9 9.5h6M9 14.5h6', mask: 'M3 6c6 2 12 2 18 0 0 8-3 13-9 15C6 19 3 14 3 6zM7 11h3M14 11h3M9 16h6', crate: 'M3 7h18v14H3zM3 7l4-4h10l4 4M3 14h18M12 7v14', ring: 'M12 9a6.500 6.500 0 100 13 6.500 6.500 0 000-13zM9 9L7 5l3-3h4l3 3-2 4',
+  key: 'M7 9a4 4 0 100 8 4 4 0 000-8zM11 13h11v4M18 13v3', cup: 'M6 3h12c0 7-2 10-6 10S6 10 6 3zM12 13v6M8 21h8', sextant: 'M12 3L4 20M12 3l8 17M6 16c4 4 8 4 12 0M12 3v13', helm: 'M4 20V11a8 8 0 0116 0v9l-5-2v-6H9v6zM12 3v9', herb: 'M12 22V8M12 14c-6 0-8-3-8-7 5 0 8 2 8 7zM12 11c5 0 7-3 7-7-5 0-7 3-7 7z',
+  book: 'M12 6C9 3 5 3 2 4v15c3-1 7-1 10 2 3-3 7-3 10-2V4c-3-1-7-1-10 2zM12 6v15', letter: 'M3 5h18v14H3zM3 5l9 8 9-8', pick: 'M4 8c5-6 13-6 17 1M12 5L5 21', chain: 'M8 4a4 4 0 100 8 4 4 0 000-8zM16 12a4 4 0 100 8 4 4 0 000-8zM10 10l4 4', claw: 'M5 3c0 7 1 12 4 18M12 3c0 7 0 12 1 18M19 3c0 7-1 12-3 18', hood: 'M12 2C6 5 4 11 4 21h16c0-10-2-16-8-19zM8 20c0-6 1-9 4-10 3 1 4 4 4 10', dragon: 'M2 8c5-1 8 1 10 5 2-4 5-6 10-5-1 3-3 4-5 4 0 4-2 8-5 9-3-1-5-5-5-9-2 0-4-1-5-4z'
+};
+const F = 'Farma Lobarta', K = 'Khorinis', P = 'Port i podziemia', M = 'Koszary', O = 'Farma Onara', Z = 'Klasztor', D = 'Górnicza Dolina', S = 'Szlaki';
+// id: title, place, chapter, x, y, icon, who gives it, how it begins, how it ends
+const Q = {
+  oko: ['Oko Innosa', S, 1, 1080, 110, 'eye', 'Xardas', 'Rozmowa z Xardasem na początku gry.', 'Oko trzeba zdobyć, a w trzecim rozdziale naprawić.'],
+  droga: ['Jak się dostać do miasta Khorinis', F, 1, 425, 560, 'gate', 'Maleth', 'Porozmawiaj z Malethem przy drodze.', 'Wystarczy strój farmera, przepustka, zioła dla Constantina albo złoto.'],
+  stroj: ['Ubiór roboczy Lobarta', F, 1, 215, 480, 'shirt', 'Lobart', 'Zapytaj Lobarta o ubranie.', 'Każda pomoc na farmie obniża cenę.'],
+  rzepa: ['Zebrać rzepę z pola', F, 1, 95, 610, 'turnip', 'Lobart', 'Zapytaj Lobarta o pracę.', 'Złoto albo tańszy strój.'],
+  hilda: ['Zanieść rzepy Hildzie', F, 1, 150, 770, 'pot', 'Lobart', 'Najpierw zbierz rzepę.', 'Hilda da coś do jedzenia.'],
+  patelnia: ['Patelnia dla Hildy', F, 1, 330, 830, 'pan', 'Hilda', 'Najpierw zanieś jej rzepy.', 'Przepada, jeśli wydasz jej złoto na coś innego.'],
+  cech: ['Czeladnik z Khorinis', K, 1, 690, 470, 'hammer', 'Mistrzowie rzemiosła', 'Porozmawiaj z Haradem, Bosperem albo Constantinem.', 'Wybierasz jednego mistrza. Daje obywatelstwo.'],
+  blog: ['Błogosławieństwo bogów', K, 1, 610, 330, 'flame', 'Thorben', 'Poproś Thorbena o poparcie.', 'Vatras i Daron. Po nim Thorben cię poprze.'],
+  futra: ['Futra dla Bospera', K, 1, 830, 360, 'bow', 'Bosper', 'Zapytaj Bospera o pracę.', 'Sześć wilczych skór i jego poparcie.'],
+  orc: ['Wielkie wyzwanie', K, 1, 560, 640, 'sword', 'Harad', 'Zapytaj Harada, czy cię przyjmie.', 'Broń zabitego orka i jego poparcie.'],
+  gritta: ['Matteo i Gritta', K, 1, 725, 640, 'coin', 'Matteo', 'Zapytaj Mattea o pomoc.', 'Odzyskaj 100 sztuk złota albo zapłać z własnych.'],
+  gorne: ['Dostać się do górnego miasta', K, 1, 895, 520, 'gate', 'Strażnicy bramy', 'Podejdź do bramy górnego miasta.', 'Wpuszczą obywatela albo członka gildii.'],
+  nagur: ['Fałszywy posłaniec', P, 1, 545, 810, 'mask', 'Nagur', 'Zagadaj do Nagura w porcie.', 'Możesz go wydać Lordowi Andre.'],
+  balt: ['Dostawa Baltrama', P, 1, 425, 950, 'crate', 'Baltram', 'Zatrudnij się u Baltrama jako posłaniec.', 'Paczka trafi do Baltrama albo do Nagura.'],
+  pierscien: ['Pierścień Constantina', P, 1, 740, 870, 'ring', 'Cassia', 'Znajdź kryjówkę pod miastem.', 'Dowód, że nadajesz się do gildii.'],
+  gildia: ['Gildia złodziei', P, 1, 915, 780, 'key', 'Cassia', 'Przynieś pierścień Constantina.', 'Nauka kradzieży i dwa dalsze zlecenia.'],
+  puchary: ['Krwawe puchary', P, 1, 1085, 890, 'cup', 'Cassia', 'Dołącz do gildii złodziei.', 'Sześć pucharów z domów górnego miasta.'],
+  sekstans: ['Sekstans', P, 1, 1070, 710, 'sextant', 'Ramirez', 'Dołącz do gildii złodziei.', 'Ramirez dobrze płaci.'],
+  straz: ['Członek straży miejskiej', M, 1, 1120, 510, 'helm', 'Lord Andre', 'Zapytaj Lorda Andre w koszarach.', 'Zamyka drogę do najemników i klasztoru.'],
+  ziele: ['Paczuszka pełna ziela', M, 1, 1290, 620, 'herb', 'Lord Andre', 'Wstąp do straży.', 'Prowadzi do dalszego śledztwa.'],
+  afera: ['Afera z zielem', M, 1, 1450, 710, 'chain', 'Lord Andre', 'Oddaj znalezioną paczkę.', 'Handluje Borka spod Czerwonej Latarni.'],
+  polna: ['Problemy na farmie Lobarta', M, 1, 1350, 480, 'claw', 'Lord Andre', 'Wykonaj pierwszy rozkaz.', 'Polne bestie na polu Lobarta.'],
+  najem: ['Jeden z najemników', O, 1, 370, 220, 'sword', 'Lee', 'Porozmawiaj z Lee na farmie Onara.', 'Zamyka drogę do straży i klasztoru.'],
+  szac: ['Szacunek', O, 1, 190, 300, 'coin', 'Torlof', 'Zapytaj Torlofa o próbę.', 'Większość najemników musi być za tobą.'],
+  czynsz: ['Zebrać czynsz', O, 1, 215, 110, 'letter', 'Torlof', 'Wybierz próbę u Torlofa.', 'Sekob musi zapłacić Onarowi.'],
+  klaszt: ['Jak się dostać do klasztoru', Z, 1, 600, 140, 'book', 'Pedro', 'Zagadaj do nowicjusza przy bramie.', 'Owca i tysiąc sztuk złota.'],
+  sluzba: ['Służba społeczności', Z, 1, 775, 90, 'pot', 'Parlan', 'Wstąp do klasztoru.', 'Zamyka drogę do straży i najemników.'],
+  ogien: ['Próba Ognia', Z, 1, 910, 215, 'flame', 'Pyrokar', 'Znajdź zapis o próbie w bibliotece.', 'Trzy próby i szata Maga Ognia.'],
+  dowody: ['Dowody', K, 1, 1130, 300, 'letter', 'Lord Hagen', 'Dostań się do Lorda Hagena.', 'List od Garonda z Górniczej Doliny.'],
+  kopacze: ['Kopacze i ruda', D, 2, 1400, 260, 'pick', 'Garond', 'Dotrzyj do zamku w Dolinie.', 'Trzy grupy kopaczy. Garond wyda list.'],
+  gorn: ['Uratować Gorna', D, 2, 1560, 390, 'chain', 'Milten', 'Porozmawiaj z Miltenem w zamku.', 'Okup w wysokości tysiąca sztuk złota.'],
+  zebacze: ['Polowanie na zębacze', D, 2, 1590, 170, 'claw', 'Fajeth', 'Znajdź obóz Fajetha.', 'Bez tego Fajeth nie powie, ile ma rudy.'],
+  posz: ['Poszukiwacze', S, 3, 1290, 100, 'hood', 'Pyrokar', 'Wróć z listem w trzecim rozdziale.', 'Kto ich wysłał i jak się bronić.'],
+  smoki: ['Polowanie na smoki', S, 3, 1470, 60, 'dragon', 'Pyrokar', 'Napraw Oko Innosa.', 'Cztery smoki w Górniczej Dolinie.']
+};
+// from, to, kind (0 = one leads to the other, 1 = they exclude each other), is it certain
+const T = [['stroj', 'droga', 0, 1], ['rzepa', 'hilda', 0, 1], ['hilda', 'patelnia', 0, 1], ['rzepa', 'stroj', 0, 1], ['droga', 'cech', 0, 0], ['blog', 'cech', 0, 1], ['futra', 'cech', 0, 1], ['orc', 'cech', 0, 1], ['gritta', 'cech', 0, 1], ['cech', 'gorne', 0, 1], ['nagur', 'balt', 0, 1], ['nagur', 'gildia', 0, 0], ['pierscien', 'gildia', 0, 1], ['gildia', 'puchary', 0, 1], ['gildia', 'sekstans', 0, 1], ['gorne', 'dowody', 0, 1], ['straz', 'gorne', 0, 0], ['straz', 'ziele', 0, 1], ['ziele', 'afera', 0, 1], ['ziele', 'polna', 0, 1], ['czynsz', 'najem', 0, 1], ['szac', 'najem', 0, 1], ['klaszt', 'sluzba', 0, 1], ['sluzba', 'ogien', 0, 0], ['ogien', 'oko', 0, 1], ['dowody', 'oko', 0, 1], ['dowody', 'kopacze', 0, 1], ['kopacze', 'gorn', 0, 0], ['zebacze', 'kopacze', 0, 1], ['oko', 'posz', 0, 0], ['posz', 'smoki', 0, 0], ['straz', 'najem', 1, 1], ['straz', 'sluzba', 1, 1], ['najem', 'sluzba', 1, 1]];
+// a game as somebody could play it: quest, thought, what it does to the quest
+const G = [
+  ['oko', 'Xardas mówi o armii Zła. Pomoże mi tylko Oko Innosa, a ono jest u paladynów w Khorinis.'],
+  ['droga', 'Straż nie wpuszcza włóczęgów. Muszę wyglądać na kogoś stąd.'],
+  ['stroj', 'Lobart sprzeda mi strój farmera. Za darmo nic nie da.'],
+  ['rzepa', 'Praca w polu za tańszy strój. Uciekłem z Kolonii, żeby zbierać rzepę.'],
+  ['rzepa', 'Całe pole czyste.', 'done'],
+  ['hilda', 'Rzepa ma trafić do Hildy, do domu.'],
+  ['hilda', 'Hilda wzięła rzepy i dała mi zjeść.', 'done'],
+  ['patelnia', 'Hilda dała mi złoto na patelnię.'],
+  ['stroj', 'Mam strój. Drapie.', 'done'],
+  ['droga', 'Przeszedłem przez bramę. Nikt nawet nie spojrzał.', 'done'],
+  ['gorne', 'Do górnego miasta wchodzą tylko obywatele. A tam siedzi Lord Hagen.'],
+  ['cech', 'Czeladnik jest obywatelem. Potrzebuję poparcia mistrzów.'],
+  ['orc', 'Harad chce broni orka. Ork pewnie też jej chce.'],
+  ['blog', 'Thorben poprze mnie, gdy pobłogosławią mnie Adanos i Innos.'],
+  ['gritta', 'Gritta wisi Matteowi sto sztuk złota.'],
+  ['blog', 'Vatras dał mi błogosławieństwo Adanosa. Został jeszcze Innos.'],
+  ['patelnia', 'Złoto Hildy poszło na piwo. Patelni nie będzie.', 'fail'],
+  ['nagur', 'Nagur z portu chce, żebym udawał posłańca Baltrama. Pół na pół.'],
+  ['balt', 'Baltram uwierzył. Mam odebrać paczkę od Akila.'],
+  ['najem', 'W karczmie mówią, że Onar płaci najemnikom. Dowodzi nimi Lee.'],
+  ['straz', 'Lord Andre przyjmie mnie do straży. Wtedy do Hagena wejdę bez czeladnika.'],
+  ['straz', 'Noszę zbroję straży. Lee już ze mną nie pogada.', 'done'],
+  ['gorne', 'Strażnicy przy bramie górnego miasta tylko skinęli głową.', 'done'],
+  ['ziele', 'W porcie zginęła paczka ziela. Andre chce ją mieć przede wszystkimi.'],
+  ['dowody', 'Hagen słyszał o smokach i nie wierzy. Mam przynieść dowód z Górniczej Doliny.'],
+  ['ziele', 'Paczka była w magazynie. Andre jest zadowolony.', 'done'],
+  ['afera', 'Ktoś w mieście sprzedaje to ziele. Mam go znaleźć.'],
+  ['nagur', 'Oddałem paczkę Baltramowi. Nagur już mnie nie lubi.', 'done'],
+  ['balt', 'Baltram zapłacił i nie zadawał pytań.', 'done'],
+  ['kopacze', 'Garond napisze list, gdy sprawdzę, co z trzema grupami kopaczy.'],
+  ['gorn', 'Gorn siedzi w lochu Garonda. Milten chce go wykupić.'],
+  ['zebacze', 'Fajeth nie odda ludzi, dopóki zębacze krążą wokół obozu.'],
+  ['zebacze', 'Stado wybite. Fajeth ma dwie skrzynie rudy.', 'done']
+];
+const NAMES = { active: 'W toku', done: 'Ukończone', fail: 'Nieudane', shut: 'Zamknięte', hidden: 'Nieznane' };
+const COLOR = { active: 'var(--ember)', done: 'var(--moss)', fail: 'var(--rust)', shut: 'var(--metal)', hidden: 'var(--smoke)' };
+const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
+const st = { step: 21, spoil: 0, view: 'web', sel: 'straz', track: 'gorne', off: new Set(), find: '', shown: new Set(), mine: [], link: null, recap: false, fresh: null };
+let W = {};
+
+// what is known after so many thoughts
+function world() {
+  const w = {};
+  for (const id in Q) w[id] = { id, s: null, th: [] };
+  G.slice(0, st.step).forEach(([id, text, end], i) => { w[id].th.push({ text, i }); w[id].s = end || (w[id].s && w[id].s != 'active' ? w[id].s : 'active'); });
+  for (const [a, b, no] of T) if (no) for (const [x, y] of [[a, b], [b, a]]) if (w[x].s == 'done') shut(w, y);
+  for (const id in w) {
+    const q = w[id];
+    q.known = q.th.length > 0;
+    if (!q.known && !q.s) q.s = 'hidden';
+    const near = T.some(([a, b, no]) => !no && ((a == id && w[b].th.length) || (b == id && w[a].th.length)));
+    q.open = q.known || st.spoil == 2 || st.shown.has(id);
+    q.seen = q.open || (st.spoil == 1 && near && Q[id][2] <= chapter() + 1);
+  }
+  return w;
+}
+// whoever belongs to one side cannot go on with the other
+function shut(w, id) {
+  const go = [id];
+  while (go.length) { const x = go.pop(); if (w[x].s == 'shut' || w[x].s == 'done' || w[x].s == 'fail') continue; w[x].s = 'shut'; for (const [a, b, no] of T) { if (no) continue; if (a == x && Q[b][1] == Q[x][1]) go.push(b); if (b == x && Q[a][1] == Q[x][1]) go.push(a); } }
+}
+const chapter = () => Math.max(...G.slice(0, st.step).map(g => Q[g[0]][2]));
+const visible = id => { const q = W[id]; return q.seen && !st.off.has(q.s) && (!st.find || (q.open && Q[id][0].toLowerCase().includes(st.find))); };
+const title = id => W[id].open ? Q[id][0] : '???';
+const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ties = id => T.filter(t => t[0] == id || t[1] == id).map(t => ({ other: t[0] == id ? t[1] : t[0], out: t[0] == id, no: t[2], sure: t[3] })).filter(t => W[t.other].seen);
+
+function wrap(text) {
+  const lines = ['']; for (const w of text.split(' ')) { if ((lines.at(-1) + ' ' + w).length > 19 && lines.at(-1)) lines.push(w); else lines[lines.length - 1] += (lines.at(-1) ? ' ' : '') + w; } return lines;
+}
+function drawWeb() {
+  const near = new Set([st.sel]); if (st.sel) ties(st.sel).forEach(t => near.add(t.other)); st.mine.forEach(([a, b]) => { if (a == st.sel) near.add(b); if (b == st.sel) near.add(a); });
+  const recent = st.recap ? new Set(G.slice(Math.max(0, st.step - 5), st.step).map(g => g[0])) : null;
+  const focus = recent || (st.sel && W[st.sel] && visible(st.sel) ? near : null);
+  let h = '';
+  const cord = (a, b, cls, dim) => {
+    const [x1, y1] = [Q[a][3], Q[a][4]], [x2, y2] = [Q[b][3], Q[b][4]], l = Math.hypot(x2 - x1, y2 - y1), mx = (x1 + x2) / 2 + (y2 - y1) * .07, my = (y1 + y2) / 2 + l * .09;
+    h += `<path class="t ${cls}${dim ? ' dim' : ''}" d="M${x1} ${y1}Q${mx} ${my} ${x2} ${y2}"/>`;
+    if (cls.includes('not')) { const cx = (x1 + 2 * mx + x2) / 4, cy = (y1 + 2 * my + y2) / 4; h += `<path class="t not${dim ? ' dim' : ''}" d="M${cx - 8} ${cy - 8}l16 16M${cx + 8} ${cy - 8}l-16 16"/>`; }
+  };
+  for (const [a, b, no, sure] of T) if (visible(a) && visible(b)) { const on = !recent && (a == st.sel || b == st.sel); cord(a, b, (no ? 'not ' : '') + (sure ? '' : 'guess ') + (on ? 'on' : ''), focus && !(recent ? recent.has(a) && recent.has(b) : on)); }
+  for (const [a, b] of st.mine) if (visible(a) && visible(b)) cord(a, b, 'mine', false);
+  $('threads').innerHTML = h; h = '';
+  for (const id in Q) if (visible(id)) {
+    const q = W[id], [name, , , x, y, icon] = Q[id], r = 34, lines = wrap(title(id));
+    h += `<g class="q ${q.s}${id == st.sel && !recent ? ' on' : ''}${focus && !focus.has(id) ? ' dim' : ''}" data-id="${id}" style="--c:${COLOR[q.s]}" transform="translate(${x} ${y})" tabindex="0" role="button" aria-label="${esc(title(id))}, ${NAMES[q.s]}">`;
+    if (st.fresh == id) h += `<circle class="pulse" r="${r}"/>`;
+    h += `<circle class="ring" r="${r}"/>` + (q.open ? `<path class="icon" d="${I[icon]}" transform="translate(-19 -19) scale(1.58)"/>` : '<text class="mark" y="10">?</text>');
+    q.th.forEach((t, i) => { const a = -Math.PI / 2 + (i - (q.th.length - 1) / 2) * .5; h += `<circle class="bead${t.i == st.step - 1 ? ' fresh' : ''}" r="7" cx="${(r + 13) * Math.cos(a)}" cy="${(r + 13) * Math.sin(a)}"><title>${esc(t.text)}</title></circle>`; });
+    lines.forEach((l, i) => h += `<text y="${r + 26 + i * 22}">${esc(l)}</text>`);
+    h += '</g>';
+  }
+  $('nodes').innerHTML = h;
+  const t = st.track && W[st.track];
+  $('hud').innerHTML = st.link ? '<b>Wskaż zadanie, które chcesz połączyć.</b>' : t && t.known ? `<b>${esc(Q[st.track][0])}</b><br>${esc(t.th.at(-1).text)}` : '';
+  $('web').classList.toggle('link', !!st.link);
+}
+function drawGrid() {
+  const top = st.spoil == 2 ? 3 : Math.min(3, chapter() + (st.spoil == 1 ? 1 : 0)), ch = Array.from({ length: top }, (_, i) => i + 1);
+  const rows = [F, K, P, M, O, Z, S, D].filter(p => Object.keys(Q).some(id => Q[id][1] == p && visible(id)));
+  $('grid').innerHTML = rows.length ? `<table><thead><tr><th></th>${ch.map(c => `<th>Rozdział ${c}</th>`).join('')}</tr></thead><tbody>${rows.map(p => `<tr><th scope="row">${p}</th>${ch.map(c => `<td><div class="tiles">${Object.keys(Q).filter(id => Q[id][1] == p && Q[id][2] == c && visible(id)).map(id => `<button class="tile ${W[id].s}${id == st.sel ? ' on' : ''}" data-id="${id}"><span class="dot${W[id].s == 'hidden' ? ' open' : ''}" style="--c:${COLOR[W[id].s]}"></span><span>${esc(title(id))}</span>${st.fresh == id ? '<sup>nowe</sup>' : ''}</button>`).join('')}</div></td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="none">Nic nie pasuje do filtrów.</p>';
+}
+function drawLog() {
+  const part = (name, s) => { const l = Object.keys(Q).filter(id => W[id].s == s && visible(id)).sort((a, b) => (W[b].th.at(-1)?.i ?? -1) - (W[a].th.at(-1)?.i ?? -1)); return l.length ? `<div class="section"><h3>${name}</h3>${l.map(id => `<button class="entry${id == st.sel ? ' on' : ''}" data-id="${id}"><span class="dot${s == 'hidden' ? ' open' : ''}" style="--c:${COLOR[s]}"></span><span>${esc(title(id))}</span><span class="n">${W[id].th.length || ''}</span><span class="last">${esc(W[id].th.at(-1)?.text || (W[id].open ? Q[id][7] : Q[id][1]))}</span></button>`).join('')}</div>` : ''; };
+  $('log').innerHTML = part('Aktualne misje', 'active') + part('Ukończone misje', 'done') + part('Nieudane misje', 'fail') + part('Zamknięte przez wybór', 'shut') + part('Jeszcze nieznane', 'hidden') || '<p class="none">Nic nie pasuje do filtrów.</p>';
+}
+function drawPage() {
+  const p = $('page');
+  if (st.recap) {
+    const last = G.slice(Math.max(0, st.step - 5), st.step), open = Object.keys(Q).filter(id => W[id].s == 'active');
+    p.innerHTML = `<h2>Na czym skończyłem?</h2><ul class="thoughts">${last.map(g => `<li style="--c:${COLOR[W[g[0]].s]}">${esc(g[1])}</li>`).join('')}</ul><div><h3>Nadal w toku</h3><ul class="ties">${open.map(id => `<li><button data-id="${id}">${esc(Q[id][0])}</button></li>`).join('')}</ul></div><div class="row"><button class="act" id="close">Wróć do sieci</button></div>`;
+    $('close').onclick = () => { st.recap = false; draw(); }; return;
+  }
+  const id = st.sel; if (!id || !W[id].seen) { p.innerHTML = '<h2>Wybierz zadanie</h2><p class="where">Kliknij kółko w sieci. Małe kulki nad nim to twoje myśli, czyli wpisy z dziennika.</p>'; return; }
+  const q = W[id], [name, place, ch, , , , who, how, end] = Q[id], full = st.spoil == 2 || st.shown.has(id);
+  let h = `<h2>${esc(title(id))}</h2><p><span class="pill" style="--c:${COLOR[q.s]}"><span class="dot${q.s == 'hidden' ? ' open' : ''}"></span>${NAMES[q.s]}</span><br><span class="where">${place}, rozdział ${ch}${q.open ? '. ' + (q.known || full ? 'Zleca ' + who : '') : ''}</span></p>`;
+  if (q.th.length) h += `<ul class="thoughts" style="--c:${COLOR[q.s]}">${q.th.map(t => `<li>${esc(t.text)}</li>`).join('')}</ul>`;
+  else if (!q.open) h += '<p>Jest tu coś, o czym jeszcze nie wiesz.</p>';
+  if (q.s != 'done' && q.s != 'shut' && q.open) {
+    const no = T.filter(t => t[2] && (t[0] == id || t[1] == id)).map(t => t[0] == id ? t[1] : t[0]).filter(o => W[o].s != 'shut');
+    if (no.length) { const w2 = Object.fromEntries(Object.entries(W).map(([k, v]) => [k, { ...v }])); no.forEach(o => shut(w2, o)); const lost = Object.keys(Q).filter(o => w2[o].s == 'shut' && W[o].s != 'shut'), kn = lost.filter(o => W[o].known), un = lost.length - kn.length;
+      h += `<div class="warn"><b>Ten wybór zamknie inne drogi.</b><br>${full ? lost.map(o => esc(Q[o][0])).join(', ') : (kn.length ? 'Przepadnie: ' + kn.map(o => esc(Q[o][0])).join(', ') + (un ? '' : '.') : '') + (un ? (kn.length ? ' oraz coś, czego jeszcze nie znasz.' : ' Przepadnie coś, czego jeszcze nie znasz.') : '')}</div>`; }
+  }
+  if (full) h += `<div><h3>Jak zacząć</h3><p>${esc(how)}</p></div><div><h3>Co z tego wynika</h3><p>${esc(end)}</p></div>`;
+  const l = ties(id), li = (x, t) => `<li>${t} <button data-id="${x}">${esc(title(x))}</button></li>`;
+  const mine = st.mine.filter(m => m.includes(id)).map(m => m[0] == id ? m[1] : m[0]);
+  if (l.length || mine.length) h += `<div><h3>Nici</h3><ul class="ties">${l.map(t => li(t.other, (t.no ? 'wyklucza' : t.out ? 'prowadzi do' : 'wynika z') + (t.sure ? '' : ' (przypuszczenie)'))).join('')}${mine.map(x => li(x, 'twoja nić do')).join('')}</ul></div>`;
+  h += '<div class="row">' + (q.known && q.s == 'active' ? `<button class="act" id="track">${st.track == id ? 'Przestań śledzić' : 'Śledź na ekranie'}</button>` : '') + (!full && (q.s != 'done') ? '<button class="act" id="reveal">Odsłoń tylko to zadanie</button>' : '') + (q.open ? `<button class="act" id="link">${st.link ? 'Anuluj łączenie' : 'Dodaj własną nić'}</button>` : '') + (st.view != 'web' ? '<button class="act" id="toweb">Pokaż w sieci</button>' : '') + '</div>';
+  p.innerHTML = h;
+  const on = (i, f) => { if ($(i)) $(i).onclick = f; };
+  on('track', () => { st.track = st.track == id ? null : id; draw(); });
+  on('reveal', () => { st.shown.add(id); draw(); });
+  on('link', () => { st.link = st.link ? null : id; if (st.link) st.view = 'web'; draw(); });
+  on('toweb', () => { st.view = 'web'; draw(); center(id); });
+}
+function draw() {
+  W = world();
+  const n = {}; for (const id in Q) if (W[id].seen) n[W[id].s] = (n[W[id].s] || 0) + 1;
+  $('states').innerHTML = Object.keys(NAMES).filter(s => n[s]).map(s => `<button class="state" data-state="${s}" aria-pressed="${!st.off.has(s)}"><span class="dot${s == 'hidden' ? ' open' : ''}" style="--c:${COLOR[s]}"></span>${NAMES[s]}<b>${n[s]}</b></button>`).join('');
+  document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.view == st.view));
+  document.querySelectorAll('#spoil button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s == st.spoil));
+  for (const v of ['web', 'grid', 'log']) $(v).hidden = v != st.view;
+  drawWeb(); drawGrid(); drawLog(); drawPage();
+  $('step').max = G.length; $('step').value = st.step; $('next').disabled = st.step >= G.length;
+  $('when').textContent = `Rozdział ${chapter()}, wpis ${st.step} z ${G.length}`;
+}
+
+// ---- moving around in the web
+let cam = { x: 0, y: 0, w: 1700, h: 1000 };
+function look() { const b = $('web').getBoundingClientRect(); if (!b.width) return; cam.h = cam.w * b.height / b.width; $('svg').setAttribute('viewBox', `${cam.x} ${cam.y} ${cam.w} ${cam.h}`); }
+function fit() {
+  const b = $('web').getBoundingClientRect(), l = Object.keys(Q).filter(visible); if (!b.width || !l.length) return;
+  const xs = l.map(i => Q[i][3]), ys = l.map(i => Q[i][4]), x0 = Math.min(...xs) - 110, x1 = Math.max(...xs) + 110, y0 = Math.min(...ys) - 150, y1 = Math.max(...ys) + 125;
+  cam.w = Math.max(x1 - x0, (y1 - y0) * b.width / b.height); cam.h = cam.w * b.height / b.width; cam.x = (x0 + x1 - cam.w) / 2; cam.y = (y0 + y1 - cam.h) / 2; look();
+}
+function center(id) { cam.x = Q[id][3] - cam.w / 2; cam.y = Q[id][4] - cam.h / 2; look(); }
+function zoom(k, px = .5, py = .5) { const w = Math.min(2600, Math.max(420, cam.w * k)), h = w * cam.h / cam.w; cam.x += (cam.w - w) * px; cam.y += (cam.h - h) * py; cam.w = w; look(); }
+const web = $('web'); let hold = null;
+web.addEventListener('wheel', e => { e.preventDefault(); const b = web.getBoundingClientRect(); zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); }, { passive: false });
+web.addEventListener('pointerdown', e => { if (e.target.closest('.zoom')) return; hold = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, id: e.target.closest('.q')?.dataset.id, far: false }; });
+addEventListener('pointermove', e => { if (!hold) return; const b = web.getBoundingClientRect(), dx = e.clientX - hold.x, dy = e.clientY - hold.y; if (Math.hypot(dx, dy) > 5) { hold.far = true; web.classList.add('drag'); } if (hold.far) { cam.x = hold.cx - dx * cam.w / b.width; cam.y = hold.cy - dy * cam.w / b.width; look(); } });
+addEventListener('pointerup', () => { if (hold && !hold.far) pick(hold.id); hold = null; web.classList.remove('drag'); });
+function pick(id) {
+  if (st.link && id && id != st.link) { const has = st.mine.findIndex(m => m.includes(id) && m.includes(st.link)); if (has >= 0) st.mine.splice(has, 1); else st.mine.push([st.link, id]); st.sel = st.link; st.link = null; }
+  else if (id || !st.link) { st.sel = id || null; st.recap = false; }
+  draw();
+}
+
+function go(n, tell) {
+  st.step = Math.min(G.length, Math.max(1, n)); st.recap = false; st.link = null;
+  const g = G[st.step - 1]; st.fresh = tell ? g[0] : null; if (tell) st.sel = g[0]; else if (st.sel && !G.slice(0, st.step).some(x => x[0] == st.sel) && !st.spoil) st.sel = null;
+  const before = Object.keys(Q).filter(i => W[i]?.seen).length; draw(); if (Object.keys(Q).filter(i => W[i].seen).length != before) fit();
+  const t = $('toast'); clearTimeout(go.t); t.hidden = !tell;
+  if (tell) { t.innerHTML = `<small>Nowy wpis w dzienniku</small>${esc(g[1])}`; go.t = setTimeout(() => t.hidden = true, 5000); }
+}
+$('next').onclick = () => go(st.step + 1, true);
+$('step').oninput = e => go(+e.target.value, false);
+$('toast').onclick = () => { st.view = 'web'; $('toast').hidden = true; draw(); center(st.sel); };
+$('recap').onclick = () => { st.recap = !st.recap; st.view = 'web'; draw(); fit(); };
+$('search').oninput = e => { st.find = e.target.value.trim().toLowerCase(); draw(); fit(); };
+$('zin').onclick = () => zoom(1 / 1.25); $('zout').onclick = () => zoom(1.25); $('zall').onclick = fit;
+$('spoil').onclick = e => { const b = e.target.closest('button'); if (b) { st.spoil = +b.dataset.s; draw(); fit(); } };
+document.querySelector('.tabs').onclick = e => { const v = e.target.closest('.tab'), s = e.target.closest('.state'); if (v) { st.view = v.dataset.view; draw(); fit(); } if (s) { const k = s.dataset.state; st.off.has(k) ? st.off.delete(k) : st.off.add(k); draw(); } };
+for (const v of ['grid', 'log', 'page']) $(v).addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { st.recap = false; st.sel = b.dataset.id; draw(); if (v == 'page' && st.view == 'web') center(st.sel); } });
+addEventListener('keydown', e => {
+  if (e.target.matches('input') || e.ctrlKey || e.metaKey || e.altKey) return;
+  const v = { 1: 'web', 2: 'grid', 3: 'log' }[e.key], q = e.target.closest?.('.q');
+  if (v) { st.view = v; draw(); fit(); } else if (e.key.toLowerCase() == 's') { st.spoil = (st.spoil + 1) % 3; draw(); fit(); } else if (e.key.toLowerCase() == 'n' && st.step < G.length) go(st.step + 1, true); else if (e.key == 'Escape') { st.link = null; st.recap = false; draw(); } else if (q && (e.key == 'Enter' || e.key == ' ')) { e.preventDefault(); pick(q.dataset.id); }
+});
+addEventListener('resize', fit);
+draw(); fit();
+</script>

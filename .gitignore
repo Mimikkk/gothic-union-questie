@@ -1,0 +1,5 @@
+build/
+build-g1/
+*.log
+.vs/
+results/
