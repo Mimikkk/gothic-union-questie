@@ -3,4 +3,5 @@ build-g1/
 *.log
 .vs/
 results/
-__pycache__/
+reports/
+target/

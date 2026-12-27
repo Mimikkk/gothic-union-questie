@@ -1,0 +1,15 @@
+# beginning of a waypoint = place, chapter in which the place opens
+OCC_ = Stary Obóz, zamek, 1
+OCR_ = Stary Obóz, 1
+OC = Stary Obóz, 1
+NC_KDW = Nowy Obóz, Magowie Wody, 1
+NC_ = Nowy Obóz, 1
+PSI_ = Obóz na bagnie, 1
+OM_ = Stara Kopalnia, 1
+FMC_ = Opuszczona Kopalnia, 1
+TPL_ = Świątynia Śniącego, 5
+DT_ = Wieża Xardasa, 1
+CASTLE_ = Górska forteca, 1
+WP_INTRO = Miejsce wymiany, 1
+OW_ = Kolonia, 1
+@Nieznajomy = Kolonia, 1

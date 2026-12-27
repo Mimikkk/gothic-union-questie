@@ -29,7 +29,7 @@ Counted in the scripts on this PC. Other mods are read in the same way, without 
 | Note | A topic in the section *notes*, for example a list of teachers. It is in the journal, not in the web |
 | Thought | One entry of a topic. The text is that of the game |
 | Thread | A link between two quests: *leads to*, *excludes*, or one that the player has made |
-| Certain, likely | How a thread was found, see 5.3 |
+| Opens, needed, helps, together | What a thread means, see 5.3 |
 
 ### State of a quest
 
@@ -53,7 +53,7 @@ It stops the game, as the journal does. The same key, `Esc` and the right mouse 
 
 - Each quest is a circle of the same size. No difference between main and side quests.
 - Color and shape of the ring show the state. Small beads above it are its thoughts, the newest one is bright.
-- Threads: solid = certain, dashed = likely, red with a cross = excludes, blue = made by the player.
+- Threads: solid = opens or needed, dashed = helps or together, red with a cross = excludes (the factions of 5.5), blue = made by the player.
 - Failed and closed quests stay visible.
 - Dragging moves the web, the wheel zooms at the cursor, *Whole* fits everything that is visible.
 - Selecting a quest dims all others except those that a thread leads to.
@@ -84,7 +84,7 @@ A quest that excludes others says so before it is done.
 | None | Names of the known quests that would close, and "something you do not know yet" |
 | Full | All names |
 
-A warning from a *likely* thread begins with "Probably".
+Only *opens* and *needed* give a warning. *Helps* and *together* never do.
 
 ### 3.7 While playing
 
@@ -170,15 +170,24 @@ Helper functions are found by what they call, not by a list of names, so that ot
 
 ### 5.3 Threads
 
-| Kind | Found by | |
-|---|---|---|
-| Leads to | A dialog of quest B needs a dialog of quest A (`Npc_KnowsInfo`), or a variable that only quest A sets | certain |
-| Leads to | The variable is set by two quests | likely |
-| Excludes | The end of A sets a value (guild, choice) that the conditions of B rule out | certain, if all ways to B are closed |
+Each quest is left out once: the reader works out again what can happen (5.5), and what is missing then hangs on that quest.
 
-Variables that say something about the player in general do not make a *leads to* thread. A first test linked 30 quests to "one of the mercenaries" because they all ask for the guild.
+| Kind | When A cannot begin |
+|---|---|
+| A opens B | B cannot begin |
+| A is needed for B | B can begin, but not end well |
+| A helps with B | B misses at least one thought |
+| Together | A and B begin in one conversation, need each other, or are written down in the same place |
 
-A file `System\Questie\<name>.txt` can add, correct and remove threads, places and chapters. One for each of the three games comes with the plugin. Gothic I needs it most: the test found only 12 threads there, against 138 in Gothic II and 70 in Archolos.
+Only the nearest one counts: when A opens C and C opens B, there is no thread from A to B.
+
+| | A opens B | Needed | Helps | Together | Quests with a thread |
+|---|---|---|---|---|---|
+| Archolos | 122 | 29 | 115 | 20 | 170 of 198 |
+| Gothic II | 33 | 6 | 32 | 36 | 107 of 198 |
+| Gothic I | 6 | 7 | 5 | 6 | 22 of 46 |
+
+A file `System\Questie\<name>.txt` can add, correct and remove threads, places and chapters. One for each of the three games comes with the plugin.
 
 ### 5.4 Position in the web
 
@@ -186,38 +195,45 @@ Calculated once from **all** quests, whatever the spoiler level: groups by place
 
 ### 5.5 What can begin
 
-The plugin works out the conditions of the dialogs by itself. It never calls the scripts for that, because a condition may change something.
+The plugin works out the conditions by itself. It never calls the scripts for that, because a condition may change something.
 
-A value can be a number, one of several numbers, or anything. The guild and the chapter are given, `Npc_KnowsInfo` and the variables come from what can have happened before, everything else is "anything". This is repeated until no new dialog becomes possible.
+A value can be a number, one of several numbers, or anything. The guild and the chapter are given, everything else comes from what can have happened before. This is repeated until nothing new becomes possible:
+
+- A dialog needs its condition, and its person in the world.
+- Inside a function only the ways count that its `if`s allow.
+- An item can be used when a script has made it, or when it lies in the world. The map files say what lies there and which functions the triggers start.
+- Commands of the console do not count.
+
+It is used twice:
 
 - **With the values of the running game:** what can begin now (*ready*), and what can still happen for each faction.
-- **With an empty game:** chapter and factions of each quest.
+- **With an empty game:** chapter, factions and threads of each quest.
 
-A prototype did this for all dialogs of Gothic II in less than half a second for all factions and chapters:
-
-| Gothic II | Quests that can be begun | Only there |
+| Quests that can be begun | | Only there |
 |---|---|---|
-| Militia, paladins | 177 | 5 |
-| Mercenaries, dragon hunters | 175 | 3 |
-| Monastery | 189 | 17 |
+| Archolos: militia | 185 | 13 |
+| Archolos: Araxos | 185 | 13 |
+| Gothic II: militia, paladins | 172 | 7 |
+| Gothic II: mercenaries, dragon hunters | 170 | 5 |
+| Gothic II: monastery | 185 | 19 |
+| Gothic I: Old Camp, New Camp | 44 | 0 |
+| Gothic I: Brotherhood | 46 | 2 |
 
-The names of those 25 quests are right. Not good yet:
+No quest is left that nobody can begin. In Gothic I nearly everything begins before the choice of a camp.
 
-- **Chapters come out too early** for quests in worlds that open later (Jharkendar, the Valley of Mines, Irdorath). The world of the person has to count as well.
-- **Gothic I** has only 2 quests that the prototype gives to one side. 10 of its 46 are created outside of dialogs.
-- **Archolos** decides less with the guild: 2 and 2. The names of the topics speak for about 10 and 9. Step 1 has to show which is right.
+`tools/reader` (Rust) does all this from the files of the game: `cargo run --release -- report g2`. One pass takes about 0.2 s for Gothic II and 2 to 8 s for Archolos. The plugin runs it in the background, and keeps what never changes in the file of 6.2.
+
+Not exact: quests that begin with an item come out too early when the item lies in a place that opens later. The table of places corrects those by title. In Archolos the number in the name of the topic counts as well.
 
 ### 5.6 Places
 
-A person belongs to the place where the daily routine puts them for most hours, otherwise to where they are put into the world. The names of waypoints begin with the place (`NW_CITY_HABOUR_`, `PARTM5_CITYHALL_`, `SLUMS_`). A table for each game turns them into names for people.
+A person belongs to the place where the daily routine puts them for most hours. Somebody who waits outside of the map gets the first later routine that is on it. The names of waypoints begin with the place (`NW_CITY_HABOUR_`, `PARTM5_CITYHALL_`, `SLUMS_`). `data/places-*.txt` turns them into names for people. The districts of Archolos have the names that the game itself uses in its books and for its city guides.
 
 | | Quests with a place |
 |---|---|
-| Archolos | 163 of 198 |
-| Gothic II | 184 of 198 |
-| Gothic I | 36 of 46 |
-
-The rest begins with a book, an item or an event. Those get a place by hand or stay "somewhere".
+| Archolos | 186 of 198 |
+| Gothic II | 198 of 198, 8 of them by hand |
+| Gothic I | 46 of 46, 1 by hand |
 
 ## 6. Files
 
@@ -272,7 +288,7 @@ Without the file nothing breaks: it is a new hero, and two heroes can be joined 
 
 1. Every topic of the journal of the game is in Questie with the same status and the same entries. Compared by a test in all three games, with an early and a late save.
 2. In the levels *None* and *Hints* no title, of an unknown quest that the player has not asked for can be found in any view, message or search. Tested by comparing everything that is drawn with what the player knows.
-3. 50 threads of each game (in Gothic I all) are checked by hand. Of the *certain* ones at least 95 % are right. Otherwise they are called *likely*.
+3. 50 threads of each game (in Gothic I all) are checked by hand. At least 95 % of *opens* and *needed* are right.
 4. No two circles or titles overlap in the web with all quests.
 5. A save made with the plugin is the same as one made without it.
 6. 30 loads and level changes with the window open and closed, without a crash.
