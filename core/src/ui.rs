@@ -150,6 +150,7 @@ pub struct Ui {
     /// Opening shows the quest of the last message for some seconds
     pub recent: Option<(usize, f32)>,
     pub close: bool,
+    pub written: Option<std::rc::Rc<std::cell::RefCell<Vec<String>>>>,
 }
 
 impl Ui {
@@ -182,6 +183,7 @@ impl Ui {
             announced: vec![],
             recent: None,
             close: false,
+            written: None,
         }
     }
 
@@ -506,7 +508,8 @@ impl Ui {
         self.input(i, g);
         let s = atlas.scale;
         let screen = Rect::new(0.0, 0.0, w, h);
-        let mut d = Draw { atlas, out, clip: screen };
+        let written = std::mem::take(&mut self.written);
+        let mut d = Draw { atlas, out, clip: screen, written: written.as_deref() };
         self.hot.clear();
         self.areas.clear();
 
@@ -814,7 +817,8 @@ impl Ui {
     pub fn overlay(&mut self, g: &Game, atlas: &Atlas, w: f32, h: f32, dt: f32, tracker: bool, messages: bool, out: Vec<Vertex>) -> Vec<Vertex> {
         self.time += dt;
         let s = atlas.scale;
-        let mut d = Draw { atlas, out, clip: Rect::new(0.0, 0.0, w, h) };
+        let written = std::mem::take(&mut self.written);
+        let mut d = Draw { atlas, out, clip: Rect::new(0.0, 0.0, w, h), written: written.as_deref() };
         if let Some(r) = &mut self.recent {
             r.1 -= dt;
             if r.1 <= 0.0 {

@@ -1,5 +1,6 @@
 // Tests inside the real game, switched on by the environment variable ZQUESTIE_TEST: the path of a file with one step in each line.
 //   load <slot> | save <slot> | wait <frames> | open | press <key code> | mouse <x> <y> (parts of the screen) | click <x> <y> | drag <x> <y>
+//   key <scan code> | move <x> <y> | button <1 or 0> | wheel <n>: the real ones, through Windows
 //   type <text> | fill <lines> <file> | shot <name> | time | spoil <level> | topic <title>;<entry> | journal | quit
 #include <Windows.h>
 #include <Union/Hook.h>
@@ -57,6 +58,9 @@ static void Move(const std::string& s) {
   g_mouseY = y * zrenderer->vid_ydim;
 }
 
+// a key that is held down for some pictures
+static INPUT g_up{};
+
 void Test_OnFrame() {
   static int wait = 200;
   static int part = 0;
@@ -81,7 +85,10 @@ void Test_OnFrame() {
     HWND w = FindWindowA("DDWndClass", nullptr);
     if (w && IsIconic(w)) { ShowWindow(w, SW_RESTORE); SetForegroundWindow(w); wait = 200; }
   }
-  if (wait > 0) { wait--; return; }
+  if (wait > 0) {
+    if (--wait == 4 && g_up.ki.wScan) { g_up.ki.dwFlags |= KEYEVENTF_KEYUP; SendInput(1, &g_up, sizeof(g_up)); g_up = {}; }
+    return;
+  }
   const Step s = steps[g_at];
   wait = 5;
   // a click takes some pictures: move, press, let go
@@ -162,6 +169,32 @@ void Test_OnFrame() {
     Log("TEST journal filled");
     wait = 60;
   }
+  // with the real keyboard and mouse, through Windows: the window of the game needs the focus
+  else if (s.op == "key") {
+    const int scan = (int)strtol(s.rest.c_str(), nullptr, 0);
+    INPUT i{};
+    i.type = INPUT_KEYBOARD;
+    i.ki.wScan = (WORD)(scan & 0x7F);
+    i.ki.dwFlags = KEYEVENTF_SCANCODE | (scan & 0x80 ? KEYEVENTF_EXTENDEDKEY : 0);
+    SendInput(1, &i, sizeof(i));
+    g_up = i;
+    wait = 8;
+  }
+  else if (s.op == "move" || s.op == "button" || s.op == "wheel") {
+    g_testing = false;
+    INPUT i{};
+    i.type = INPUT_MOUSE;
+    int x = 0, y = 0;
+    sscanf(s.rest.c_str(), "%d %d", &x, &y);
+    i.mi.dx = x;
+    i.mi.dy = y;
+    i.mi.dwFlags = s.op == "move" ? MOUSEEVENTF_MOVE : s.op == "wheel" ? MOUSEEVENTF_WHEEL : x ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
+    if (s.op == "wheel") { i.mi.dx = 0; i.mi.mouseData = (DWORD)(x * WHEEL_DELTA); }
+    if (s.op == "button") i.mi.dx = 0;
+    SendInput(1, &i, sizeof(i));
+    wait = 8;
+  }
+  else if (s.op == "where") Log("TEST mouse at %.0f %.0f, open %d", g_mouseX, g_mouseY, questie_is_open(Core()));
   else if (s.op == "state") Log("TEST open %d, the game stands still %d, drawn %d times", questie_is_open(Core()), ogame->IsOnPause(), g_drawn);
   else if (s.op == "quit") { Log("TEST done"); ExitProcess(0); }
   else if (s.op != "click" && s.op != "drag") Log("TEST !!! unknown step %s", s.op.c_str());

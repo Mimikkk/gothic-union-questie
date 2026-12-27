@@ -70,6 +70,8 @@ pub struct Draw<'a> {
     pub atlas: &'a Atlas,
     pub out: Vec<Vertex>,
     pub clip: Rect,
+    /// Everything that was written, for tests
+    pub written: Option<&'a std::cell::RefCell<Vec<String>>>,
 }
 
 impl Draw<'_> {
@@ -237,6 +239,9 @@ impl Draw<'_> {
     }
 
     pub fn scaled(&mut self, mut x: f32, y: f32, font: Font, k: f32, c: Color, text: &str) -> f32 {
+        if let Some(w) = self.written {
+            w.borrow_mut().push(text.into());
+        }
         for ch in text.chars() {
             let g = *self.atlas.glyph(font, ch);
             if g.sprite.w > 0.0 {

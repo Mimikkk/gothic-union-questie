@@ -230,6 +230,7 @@ static void TellJournal(bool always) {
 float g_mouseX = 0, g_mouseY = 0;
 bool g_testButton = false, g_testing = false;
 static bool g_paused = false;
+static unsigned long long g_openedAt = 0;
 // the bars of life and mana lie over everything
 static int g_bars = 1;
 
@@ -270,8 +271,11 @@ void Press(int key) {
   }
   if (key >= MOUSE_DX) return;
   if (typing) { Type(key); return; }
-  // The key that opens it closes it as well
-  if ((g_key && key == g_key) || zinput->IsBinded(GAME_SCREEN_LOG, (unsigned short)key)) { questie_key(g_core, QK_CLOSE); return; }
+  // The key that opens it closes it as well, but not with the same press
+  if ((g_key && key == g_key) || zinput->IsBinded(GAME_SCREEN_LOG, (unsigned short)key)) {
+    if (GetTickCount64() - g_openedAt > 250) questie_key(g_core, QK_CLOSE);
+    return;
+  }
   if (key == KEY_ADD || key == KEY_EQUALS) questie_key(g_core, QK_IN);
   if (key == KEY_SUBTRACT || key == KEY_MINUS) questie_key(g_core, QK_OUT);
   if (key >= KEY_1 && key <= KEY_3) questie_key(g_core, QK_VIEW + key - KEY_1);
@@ -301,6 +305,7 @@ void ShowQuestie() {
   if (!g_mouseX) { g_mouseX = zrenderer->vid_xdim * 0.5f; g_mouseY = zrenderer->vid_ydim * 0.5f; }
   questie_mouse(g_core, g_mouseX, g_mouseY, 0, 0);
   TellReady(g_core);
+  g_openedAt = GetTickCount64();
   questie_show(g_core);
 }
 
@@ -318,7 +323,7 @@ static void MoveMouse() {
     float x = 0, y = 0, z = 0;
     zinput->GetMousePos(x, y, z);
     // the same way for the hand in every resolution
-    const float k = g_mouseSpeed * zrenderer->vid_ydim / 1000.0f;
+    const float k = g_mouseSpeed * 1.7f * zrenderer->vid_ydim / 1080.0f;
     g_mouseX = std::clamp(g_mouseX + x * k, 0.0f, (float)zrenderer->vid_xdim - 1);
     g_mouseY = std::clamp(g_mouseY + y * k, 0.0f, (float)zrenderer->vid_ydim - 1);
   }
