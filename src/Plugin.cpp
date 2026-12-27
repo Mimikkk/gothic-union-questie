@@ -117,9 +117,9 @@ static void ReadTexts() {
     const char* name = s->name.ToChar();
     const char* title = s->stringdata[0].ToChar();
     if (!name || !title || !*title || s->ele != 1) continue;
-    // In Gothic I the constants are called CH1_..., CH2_...
+    // In Gothic I the constants are called CH1_..., CH2_... or anything else
     const bool topic = !_strnicmp(name, "TOPIC_", 6);
-    if (topic || (At(1, 0) && !_strnicmp(name, "CH", 2))) {
+    if (topic || (At(1, 0) && !strchr(name, 0x2E) && !strchr(name, 0xFF))) {
       std::string code = topic ? name + 6 : name;
       for (char& c : code) c = (char)toupper((unsigned char)c);
       g_codes.emplace(title, code);

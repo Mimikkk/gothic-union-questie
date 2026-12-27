@@ -97,12 +97,12 @@ bool SavePicture(const char* path) {
   HWND window = nullptr;
   EnumWindows([](HWND w, LPARAM to) -> BOOL {
     DWORD process = 0;
-    RECT r{};
     GetWindowThreadProcessId(w, &process);
+    if (process != GetCurrentProcessId() || !IsWindowVisible(w)) return TRUE;
+    RECT r{};
     GetClientRect(w, &r);
-    if (process != GetCurrentProcessId() || !IsWindowVisible(w) || r.right < 640) return TRUE;
-    *(HWND*)to = w;
-    return FALSE;
+    if (r.right >= 640 && !*(HWND*)to) *(HWND*)to = w;
+    return TRUE;
   }, (LPARAM)&window);
   RECT r{};
   if (!window || !GetClientRect(window, &r)) { Log("!!! no window"); return false; }

@@ -74,6 +74,13 @@ void Test_OnFrame() {
     if (--measured == 0) Log("TEST drawing: %.3f ms on average, %.3f ms at most", sum / 200, most);
     return;
   }
+  static bool shown = false;
+  if (!shown) {
+    shown = true;
+    // a window that did not get the focus at the start is minimized
+    HWND w = FindWindowA("DDWndClass", nullptr);
+    if (w && IsIconic(w)) { ShowWindow(w, SW_RESTORE); SetForegroundWindow(w); wait = 200; }
+  }
   if (wait > 0) { wait--; return; }
   const Step s = steps[g_at];
   wait = 5;

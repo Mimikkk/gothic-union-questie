@@ -1,0 +1,15 @@
+CH1_JOINOC|active|Diego mówi, że do Starego Obozu przyjmuje się tylko tych, za którymi ktoś stoi.
+CH1_JOINOC|active|Thorus jest szefem straży. Bez niego nikt nie wejdzie do zamku.
+CH1_JOINNC|active|W Nowym Obozie nie pytają o przeszłość. Pytają, co umiesz.
+CH1_JOINPSI|active|Bractwo z bagien szuka nowych. Śniący śni za wszystkich.
+Nauczyciele w Starym Obozie|note|Diego nauczy mnie zręczności i siły.
+CH1_BRINGLIST|active|Mam przynieść Diegowi listę od Iana ze Starej Kopalni.
+CH1_LOSTNEK|active|Strażnik Nek zniknął. Fletcher ma jego dzielnicę i wcale się z tego nie cieszy.
+CH1_SNAFSRECIPE|active|Snaf potrzebuje grzybów i chrząszczy do ragoût.
+CH1_SNAFSRECIPE|done|Snaf gotuje. Smakuje lepiej, niż wygląda.
+CH1_FISKNEWDEALER|active|Mordrag okradał Fiska, ale kupował jego towar. Fisk chce nowego pasera.
+CH1_MORDRAGKO|active|Thorus chce, żeby Mordrag zniknął z obozu.
+CH1_MORDRAGKO|done|Mordrag odszedł. Thorus skinął głową, a to u niego dużo.
+CH1_GHORIMSRELIEF|active|Ghorim zasypia na stojąco. Ktoś musi go zmienić przy ziołach.
+CH1_DELIVERWEED|active|Mam zebrać plony bagiennego ziela dla Baal Oruna.
+CH1_DAMLURKER|fail|Topielec spod tamy zjadł mój miecz.
