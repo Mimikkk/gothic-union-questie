@@ -5,6 +5,7 @@
 //!     cargo run --release -- var km Q205_         values that are never reached
 //!     cargo run --release -- off km FUNCTION      where a function is cut off
 mod dat;
+mod export;
 mod fast;
 mod model;
 mod places;
@@ -140,5 +141,8 @@ fn whole(g: &str, m: &Model, game: &Game) {
     let touched: Set<usize> = f.links.keys().flat_map(|&(a, b)| [a, b]).collect();
     println!("links {kinds:?}, quests with one: {} of {}", touched.len(), m.quests.len());
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
-    report::write(&root, g, m, game, &f, &places::starts(m));
+    let starts = places::starts(m);
+    let placed = report::placed(&root, g, m, &f, &starts);
+    report::write(&root, g, m, game, &f, &starts, &placed);
+    export::write(&root, g, m, game, &f, &starts, &placed);
 }

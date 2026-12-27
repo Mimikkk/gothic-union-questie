@@ -1,0 +1,38 @@
+INNOSEYE|active|Xardas mówi o armii Zła. Pomoże mi tylko Oko Innosa, a ono jest u paladynów w Khorinis.
+CITY|active|Straż nie wpuszcza włóczęgów. Muszę wyglądać na kogoś stąd.
+KLEIDUNG|active|Lobart sprzeda mi strój farmera. Za darmo nic nie da.
+RUEBEN|active|Praca w polu za tańszy strój. Uciekłem z Kolonii, żeby zbierać rzepę.
+RUEBEN|done|Całe pole czyste.
+RUEBENBRINGEN|active|Rzepa ma trafić do Hildy, do domu.
+RUEBENBRINGEN|done|Hilda wzięła rzepy i dała mi zjeść.
+HILDA|active|Hilda dała mi złoto na patelnię.
+KLEIDUNG|done|Mam strój. Drapie.
+CITY|done|Przeszedłem przez bramę. Nikt nawet nie spojrzał.
+OV|active|Do górnego miasta wchodzą tylko obywatele. A tam siedzi Lord Hagen.
+LEHRLING|active|Czeladnik jest obywatelem. Potrzebuję poparcia mistrzów.
+HARADORK|active|Harad chce broni orka. Ork pewnie też jej chce.
+THORBEN|active|Thorben poprze mnie, gdy pobłogosławią mnie Adanos i Innos.
+MATTEO|active|Gritta wisi Matteowi sto sztuk złota.
+THORBEN|active|Vatras dał mi błogosławieństwo Adanosa. Został jeszcze Innos.
+HILDA|fail|Złoto Hildy poszło na piwo. Patelni nie będzie.
+NAGUR|active|Nagur z portu chce, żebym udawał posłańca Baltrama. Pół na pół.
+BALTRAM|active|Baltram uwierzył. Mam odebrać paczkę od Akila.
+BECOMESLD|active|W karczmie mówią, że Onar płaci najemnikom. Dowodzi nimi Lee.
+BECOMEMIL|active|Lord Andre przyjmie mnie do straży. Wtedy do Hagena wejdę bez czeladnika.
+BECOMEMIL|done|Noszę zbroję straży. Lee już ze mną nie pogada.
+OV|done|Strażnicy przy bramie górnego miasta tylko skinęli głową.
+WAREHOUSE|active|W porcie zginęła paczka ziela. Andre chce ją mieć przede wszystkimi.
+MISOLDWORLD|active|Hagen słyszał o smokach i nie wierzy. Mam przynieść dowód z Górniczej Doliny.
+WAREHOUSE|done|Paczka była w magazynie. Andre jest zadowolony.
+REDLIGHT|active|Ktoś w mieście sprzedaje to ziele. Mam go znaleźć.
+NAGUR|done|Oddałem paczkę Baltramowi. Nagur już mnie nie lubi.
+BALTRAM|done|Baltram zapłacił i nie zadawał pytań.
+Nauczyciele w Khorinis|note|Harad uczy kowalstwa, jeśli przyjmie mnie na czeladnika.
+SCOUTMINE|active|Garond napisze list, gdy sprawdzę, co z trzema grupami kopaczy.
+Nauczyciele w Khorinis|note|Bosper wie wszystko o łukach i skórach.
+RESCUEGORN|active|Gorn siedzi w lochu Garonda. Milten chce go wykupić.
+FAJETHKILLSNAPPER|active|Fajeth nie odda ludzi, dopóki zębacze krążą wokół obozu.
+FAJETHKILLSNAPPER|done|Stado wybite. Fajeth ma dwie skrzynie rudy.
+SCOUTMINE|active|Marcos ukrył cztery skrzynie w jaskini i pilnuje ich sam.
+SCOUTMINE|active|Silvestro nie żyje. Ktoś zabrał rudę i schował ją przed pełzaczami.
+RESCUEGORN|done|Garond wypuścił Gorna za tysiąc sztuk złota. Milten zapłacił, ja tylko niosłem sakiewkę.

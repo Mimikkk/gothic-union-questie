@@ -26,26 +26,36 @@ fn table(path: &Path) -> Vec<Place> {
     all
 }
 
-const UNKNOWN: &str = "~ Miejsce nieznane";
+pub const UNKNOWN: &str = "~ Miejsce nieznane";
 
-pub fn write(root: &Path, g: &str, m: &Model, game: &Game, facts: &Facts, starts: &[Option<Start>]) {
-    let (file, spoil) = match g {
-        "km" => ("archolos", "-SPOILERY"),
-        g => (g, ""),
-    };
-    let places = table(&root.join(format!("data/places-{file}.txt")));
-    let mut groups: BTreeMap<&str, Vec<(i32, usize)>> = BTreeMap::new();
-    let mut chapters: BTreeMap<i32, usize> = BTreeMap::new();
-    for (i, q) in m.quests.iter().enumerate() {
+pub struct Placed {
+    pub name: String,
+    pub chapter: i32,
+}
+
+/// Name of the place and the chapter of each quest.
+pub fn placed(root: &Path, g: &str, m: &Model, facts: &Facts, starts: &[Option<Start>]) -> Vec<Placed> {
+    let places = table(&root.join(format!("data/places-{}.txt", if g == "km" { "archolos" } else { g })));
+    let one = |(i, q): (usize, &Quest)| {
         let fixed = places.iter().find(|p| p.prefix.strip_prefix('@') == Some(&q.title));
         let place = fixed.or_else(|| starts[i].as_ref().and_then(|s| places.iter().find(|p| s.waypoint.to_uppercase().starts_with(&p.prefix))));
-        let mut c = facts.first[i].iter().flatten().min().copied().unwrap_or(1).max(place.map_or(1, |p| p.chapter));
+        let mut chapter = facts.first[i].iter().flatten().min().copied().unwrap_or(1).max(place.map_or(1, |p| p.chapter));
         if g == "km" {
             // The first digit in the name of the topic is the chapter
-            c = c.max(q.code.chars().find_map(|x| x.to_digit(10)).unwrap_or(1) as i32);
+            chapter = chapter.max(q.code.chars().find_map(|x| x.to_digit(10)).unwrap_or(1) as i32);
         }
-        *chapters.entry(c).or_default() += 1;
-        groups.entry(place.map_or(UNKNOWN, |p| &p.name)).or_default().push((c, i));
+        Placed { name: place.map_or(UNKNOWN.into(), |p| p.name.clone()), chapter }
+    };
+    m.quests.iter().enumerate().map(one).collect()
+}
+
+pub fn write(root: &Path, g: &str, m: &Model, game: &Game, facts: &Facts, starts: &[Option<Start>], places: &[Placed]) {
+    let file = if g == "km" { "archolos-SPOILERY" } else { g };
+    let mut groups: BTreeMap<&str, Vec<(i32, usize)>> = BTreeMap::new();
+    let mut chapters: BTreeMap<i32, usize> = BTreeMap::new();
+    for (i, p) in places.iter().enumerate() {
+        *chapters.entry(p.chapter).or_default() += 1;
+        groups.entry(&p.name).or_default().push((p.chapter, i));
     }
 
     let mut lines: Vec<Vec<String>> = vec![vec![]; m.quests.len()];
@@ -82,6 +92,6 @@ pub fn write(root: &Path, g: &str, m: &Model, game: &Game, facts: &Facts, starts
     }
     let dir = root.join("reports");
     std::fs::create_dir_all(&dir).unwrap();
-    std::fs::write(dir.join(format!("{file}{spoil}.txt")), out).unwrap();
+    std::fs::write(dir.join(format!("{file}.txt")), out).unwrap();
     println!("without a place: {} of {}, places {}, chapters {chapters:?}", groups.get(UNKNOWN).map_or(0, |x| x.len()), m.quests.len(), groups.len());
 }

@@ -1,0 +1,159 @@
+//! What the plugin calls, see src/Core.h. Texts are in the code page of the game.
+use crate::atlas::SIZE;
+use crate::draw::Vertex;
+use crate::game::*;
+use crate::ui::Key;
+use crate::Core;
+use std::ffi::{c_char, CStr};
+use std::panic::{catch_unwind, AssertUnwindSafe};
+
+/// A mistake in here must not end the game.
+fn safe<T>(missing: T, f: impl FnOnce() -> T) -> T {
+    catch_unwind(AssertUnwindSafe(f)).unwrap_or(missing)
+}
+
+/// Code page 1250: letters of Central Europe. The scripts of the western games only use the letters that both pages have in common.
+fn text(p: *const c_char) -> String {
+    const HIGH: &str = "€?‚?„…†‡?‰Š‹ŚŤŽŹ?‘’“”•–—?™š›śťžź\u{a0}ˇ˘Ł¤Ą¦§¨©Ş«¬\u{ad}®Ż°±˛ł´µ¶·¸ąş»Ľ˝ľżŔÁÂĂÄĹĆÇČÉĘËĚÍÎĎĐŃŇÓÔŐÖ×ŘŮÚŰÜÝŢßŕáâăäĺćçčéęëěíîďđńňóôőö÷řůúűüýţ˙";
+    if p.is_null() {
+        return String::new();
+    }
+    let bytes = unsafe { CStr::from_ptr(p) }.to_bytes();
+    bytes.iter().map(|&b| if b < 128 { b as char } else { HIGH.chars().nth(b as usize - 128).unwrap_or('?') }).collect()
+}
+
+#[repr(C)]
+pub struct Status {
+    guild: i32,
+    chapter: i32,
+    day: i32,
+    hour: i32,
+    minute: i32,
+}
+
+/// `game`: g1, g2 or archolos, anything else = only the journal. `file` is UTF-8.
+#[no_mangle]
+pub extern "C" fn questie_new(game: *const c_char, polish: i32, height: f32, file: *const c_char) -> *mut Core {
+    safe(std::ptr::null_mut(), || {
+        let path = unsafe { CStr::from_ptr(file) }.to_string_lossy().into_owned();
+        Box::into_raw(Box::new(Core::new(&text(game), polish != 0, height, (!path.is_empty()).then(|| path.into()))))
+    })
+}
+
+#[no_mangle]
+pub extern "C" fn questie_status(c: &mut Core, s: &Status) {
+    c.game.now = Now { guild: s.guild, chapter: s.chapter, day: s.day, hour: s.hour, minute: s.minute };
+}
+
+/// The journal is told as a whole: topic, its entries, the next topic, and at the end `questie_journal` or `questie_load`.
+#[no_mangle]
+pub extern "C" fn questie_topic(c: &mut Core, title: *const c_char, code: *const c_char, note: i32, status: i32) {
+    safe((), || c.topics.push(Topic { title: text(title), code: text(code), note: note != 0, status, entries: vec![] }));
+}
+
+#[no_mangle]
+pub extern "C" fn questie_entry(c: &mut Core, entry: *const c_char) {
+    safe((), || {
+        if let Some(t) = c.topics.last_mut() {
+            t.entries.push(text(entry));
+        }
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn questie_journal(c: &mut Core) {
+    safe((), || {
+        let t = std::mem::take(&mut c.topics);
+        c.journal(t);
+    });
+}
+
+/// A save was loaded. `hero` is the number that lies next to it, 0 = none.
+#[no_mangle]
+pub extern "C" fn questie_load(c: &mut Core, hero: u32) {
+    safe((), || {
+        let t = std::mem::take(&mut c.topics);
+        c.game.load_hero(hero, &t);
+        c.ui.reset();
+    });
+}
+
+#[no_mangle]
+pub extern "C" fn questie_new_game(c: &mut Core) {
+    safe((), || {
+        c.topics.clear();
+        c.game.new_hero();
+        c.game.journal(vec![]);
+        c.ui.reset();
+    });
+}
+
+/// The game has saved. Gives the number of the hero.
+#[no_mangle]
+pub extern "C" fn questie_save(c: &mut Core) -> u32 {
+    safe(0, || c.game.save())
+}
+
+#[no_mangle]
+pub extern "C" fn questie_show(c: &mut Core) {
+    safe((), || c.show());
+}
+
+#[no_mangle]
+pub extern "C" fn questie_is_open(c: &Core) -> i32 {
+    c.open as i32
+}
+
+#[no_mangle]
+pub extern "C" fn questie_mouse(c: &mut Core, x: f32, y: f32, down: i32, wheel: f32) {
+    let i = c.input();
+    (i.x, i.y, i.down) = (x, y, down != 0);
+    i.wheel += wheel;
+}
+
+/// 0 close, 1 tab, 2 enter, 3 up, 4 down, 5 left, 6 right, 7 back, 8 in, 9 out, 10 to 12 the views
+#[no_mangle]
+pub extern "C" fn questie_key(c: &mut Core, key: i32) {
+    const KEYS: [Key; 13] = [Key::Close, Key::Tab, Key::Enter, Key::Up, Key::Down, Key::Left, Key::Right, Key::Back, Key::In, Key::Out, Key::View(0), Key::View(1), Key::View(2)];
+    if let Some(k) = KEYS.get(key as usize) {
+        c.input().keys.push(*k);
+    }
+}
+
+#[no_mangle]
+pub extern "C" fn questie_char(c: &mut Core, letter: u32) {
+    if let Some(l) = char::from_u32(letter) {
+        c.input().text.push(l);
+    }
+}
+
+/// Triangles for one picture. They stay valid until the next call.
+#[no_mangle]
+pub extern "C" fn questie_frame(c: &mut Core, w: f32, h: f32, dt: f32, tracker: i32, messages: i32, count: &mut u32) -> *const Vertex {
+    *count = 0;
+    safe(std::ptr::null(), || {
+        let v = c.frame(w, h, dt, tracker != 0, messages != 0);
+        *count = v.len() as u32;
+        v.as_ptr()
+    })
+}
+
+/// Scale of the atlas: when it changes the texture has to be made again.
+#[no_mangle]
+pub extern "C" fn questie_scale(c: &Core) -> f32 {
+    c.atlas.scale
+}
+
+#[no_mangle]
+pub extern "C" fn questie_atlas_size() -> u32 {
+    SIZE as u32
+}
+
+/// Writes the atlas as DXT5, size x size bytes.
+#[no_mangle]
+pub extern "C" fn questie_atlas(c: &Core, to: *mut u8) {
+    safe((), || {
+        let a = c.atlas.dxt5();
+        unsafe { std::ptr::copy_nonoverlapping(a.as_ptr(), to, a.len()) };
+    });
+}

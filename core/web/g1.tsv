@@ -1,0 +1,72 @@
+# Made by tools/reader. G sides | Q code, title, place, chapter, sides, person, picture, x, y | T from, to, kind
+G	Stary Obóz=1+2+3+4	Nowy Obóz=6+7+8	Bractwo=12+13
+Q	CH2_BOOK	Almanach	Obóz na bagnie	1	7	Cor Kalom	book	-373	219
+Q	BALOROS_WAFFE	Broń Baloro	Opuszczona Kopalnia	1	7	Baloro	sword	-1294	637
+Q	CH1_SHRIKESHUT	Chata Krzykacza	Nowy Obóz	1	7	Krzykacz	coin	766	-522
+Q	CH3_ORCGRAVEYARD	Cmentarzysko orków	Obóz na bagnie	3	7	Cor Angar	hood	38	236
+Q	CH1_GOTOPSI	Co się dzieje na bagnach	Stary Obóz, zamek	1	7	Kruk	letter	-483	549
+Q	CH1_KRAUTBOTE	Dostawa ziela dla Gomeza	Obóz na bagnie	1	4	Cor Kalom	herb	-792	-164
+Q	CH4_ENTERTEMPLE	Droga do świątyni Śniącego	Wieża Xardasa	4	7	Xardas	hood	784	550
+Q	CH1_DEALERJOB	Handlarz zielem	Nowy Obóz	1	7	Baal Kagan	herb	564	-329
+Q	CH2_FOCUS	Kamień ogniskujący dla Guru	Obóz na bagnie	1	7	Lester	ring	-165	223
+Q	CH3_STONEHENGE	Kamień pod kręgiem	Stary Obóz, zamek	1	7	Milten	ring	-494	756
+Q	CH3_FORTRESS	Kamień z górskiej fortecy	Obóz na bagnie	1	7	Lester	ring	-694	38
+Q	CH3_TROLLCANYON	Kamień z kanionu trolli	Miejsce wymiany	3	7	Diego	claw	-162	-699
+Q	CH3_MONASTERYRUIN	Kamień ze starego klasztoru	Nowy Obóz	1	7	Gorn	book	561	-521
+Q	CH3_FINDHERBS	Lecznicze zioła dla Y'Beriona	Obóz na bagnie	1	7	Cor Angar	herb	43	-172
+Q	CH5_URIZIEL	Magiczny miecz URIZIEL	Wieża Xardasa	1	7	Xardas	herb	993	756
+Q	THERIDDLE_LOG	Nieznajomy	Kolonia	1	7		key	-1307	253
+Q	CH1_CARRYWATER	Nosiwoda w służbie Lewusa	Nowy Obóz	1	7	Lewus	key	463	-696
+Q	CH1_RECRUITDUSTY	Nowi wyznawcy dla Bractwa	Obóz na bagnie	1	7	Baal Tondral	sword	-471	32
+Q	CH1_FISKNEWDEALER	Nowy paser dla Fiska	Stary Obóz	1	7	Fisk	hood	346	760
+Q	CH3_ESCAPEPLANNC	Plan ucieczki Nowego Obozu	Obóz na bagnie	1	7	Cor Angar	helm	143	33
+Q	CH4_FIREMAGES	Pomoc Magów Ognia	Nowy Obóz, Magowie Wody	1	7	Saturas	flame	711	233
+Q	CH4_ULUMULU	Poszukiwania ULU-MULU	Górska forteca	4	7	Ur-Shak	coin	1181	218
+Q	CH3_BRINGFOCI	Poszukiwania kamieni ogniskujących	Nowy Obóz, Magowie Wody	1	7	Saturas	ring	518	34
+Q	CH1_SPREADJOINTS	Pozyskiwanie klientów	Nowy Obóz	1	7	Baal Kagan	coin	655	-714
+Q	CH6_SLEEPER	Przebudzenie Śniącego	Świątynia Śniącego	5	7	Xardas	hood	1290	-628
+Q	CH1_SNAFSRECIPE	Przepis Snafa	Stary Obóz	1	7	Snaf	herb	142	573
+Q	CH1_JOINNC	Przyjęcie do Nowego Obozu	Obóz na bagnie	1	7	Cor Kalom	helm	-167	-170
+Q	CH1_JOINOC	Przyjęcie do Starego Obozu	Obóz na bagnie	1	7	Cor Kalom	helm	-70	27
+Q	CH1_JOINPSI	Przyjęcie do obozu Bractwa	Obóz na bagnie	1	7	Cor Kalom	helm	-272	24
+Q	CH1_KALOMSRECIPE	Receptura Bractwa	Stary Obóz	1	7	Dexter	herb	133	768
+Q	CH2_SNIPESDEAL	Skrzynia Aarona	Stara Kopalnia	1	7	Snipes	crate	-1098	-687
+Q	CH4_4FRIENDS	Spotkanie	Miejsce wymiany	4	7	Diego	sword	25	-708
+Q	CH2_STORAGESHED	Szopa Ulberta	Stara Kopalnia	1	7	Ulbert	key	-1295	-706
+Q	CH1_BRINGLIST	Test zaufania	Miejsce wymiany	1	7	Diego	hood	41	-523
+Q	CH1_DAMLURKER	Topielec pod tamą	Nowy Obóz	1	7	Homer	coin	980	-506
+Q	CH2_MCEGGS	Wydzielina pełzaczy	Obóz na bagnie	1	7	Cor Kalom	herb	-573	211
+Q	CH4_BANNEDFROMOC	Wygnanie ze Starego Obozu	Stary Obóz	4	7	Fletcher	helm	352	554
+Q	CH4_FINDORCSHAMAN	Wypędzony szaman orków	Wieża Xardasa	1	7	Xardas	hood	986	564
+Q	CH1_DRUGMONOPOL	Wytwórnia ziela	Obóz na bagnie	1	4	Cor Kalom	herb	-798	207
+Q	CH4_FINDXARDAS	Xardas Nekromanta	Nowy Obóz, Magowie Wody	4	7	Saturas	hood	717	40
+Q	CH1_MORDRAGKO	Zadanie od Thorusa	Stary Obóz, zamek	1	7	Thorus	book	-696	574
+Q	CH1_LOSTNEK	Zaginiony Strażnik	Stary Obóz	1	7	Fletcher	eye	-71	558
+Q	CH1_GHORIMSRELIEF	Zastępstwo dla Ghorima	Obóz na bagnie	1	7	Ghorim	key	-386	-162
+Q	CH1_HORATIOSTEACHINGS	Zbieracz Horacy	Nowy Obóz	1	7	Horacy	gate	874	-696
+Q	CH1_DELIVERWEED	Zbiory bagiennego ziela	Obóz na bagnie	1	7	Baal Orun	herb	-589	-157
+Q	CH4_MCPLATEARMOR	Zbroja z pancerzy pełzaczy	Nowy Obóz	4	7	Wilk	claw	774	-305
+T	4	35	3
+T	6	20	3
+T	6	37	1
+T	13	19	0
+T	14	6	1
+T	17	28	2
+T	19	22	0
+T	20	36	3
+T	21	6	0
+T	21	37	1
+T	21	45	0
+T	22	19	1
+T	26	27	3
+T	26	28	3
+T	27	28	3
+T	27	41	1
+T	33	4	2
+T	33	26	2
+T	33	27	1
+T	37	21	0
+T	37	39	2
+T	40	26	2
+T	42	44	0
+T	44	42	1

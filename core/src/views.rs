@@ -1,0 +1,518 @@
+//! The three views: web, grid and journal.
+use crate::atlas::*;
+use crate::draw::*;
+use crate::game::*;
+use crate::ui::*;
+use std::collections::{BTreeMap, HashMap};
+
+const THREAD: Color = rgb(0x8d8268);
+const HOLE: Color = rgb(0x1b1813);
+
+impl Ui {
+    fn empty(&self, d: &mut Draw, r: Rect) {
+        let s = d.atlas.scale;
+        let filtered = !self.find.is_empty() || self.off.iter().any(|o| *o);
+        let text = if filtered { self.t("Nic nie pasuje do filtrów.", "Nothing fits the filters.") } else { self.t("Dziennik jest jeszcze pusty.", "The journal is still empty.") };
+        let w = d.width(Font::Head, text);
+        d.text(r.x + (r.w - w) / 2.0, r.y + r.h / 2.0 + 8.0 * s, Font::Head, SMOKE, text);
+    }
+
+    // ------------------------------------------------------------------ web
+
+    /// Moves the look towards its goal and gives where everything has to be drawn.
+    fn move_look(&mut self, g: &Game, list: &[Seen], r: Rect, s: f32, dt: f32) -> Look {
+        let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
+        for q in list {
+            (x0, y0) = (x0.min(q.quest.x), y0.min(q.quest.y));
+            (x1, y1) = (x1.max(q.quest.x), y1.max(q.quest.y));
+        }
+        // The names need the same room on the screen at every zoom
+        let z = ((r.w - 170.0 * s) / (x1 - x0).max(1.0)).min((r.h - 170.0 * s) / (y1 - y0).max(1.0)).min(1.05 * s);
+        let whole = Look { x: (x0 + x1) / 2.0, y: (y0 + y1) / 2.0 - 22.0 * s / z, z };
+        if let Some(q) = self.center.take() {
+            let at = &g.web.quests[q];
+            let z = self.goal.or(self.look).map_or(0.8 * s, |l| l.z.max(0.62 * s));
+            let to = Look { x: at.x, y: at.y + 20.0, z };
+            self.look.get_or_insert(to);
+            self.goal = Some(to);
+        }
+        let mut look = *self.look.get_or_insert(whole);
+        if let Some(to) = self.goal {
+            let k = 1.0 - (-dt * 14.0).exp();
+            // Zoom and place together, so that the point under the mouse stays where it is
+            let z = look.z * (to.z / look.z).powf(k);
+            let (a, b) = (1.0 / look.z, 1.0 / to.z);
+            let part = if (a - b).abs() > 1e-5 { (a - 1.0 / z) / (a - b) } else { k };
+            look = Look { x: look.x + (to.x - look.x) * part, y: look.y + (to.y - look.y) * part, z };
+            if (to.z / look.z - 1.0).abs() < 0.002 && ((to.x - look.x).abs() + (to.y - look.y).abs()) * look.z < 0.5 {
+                look = to;
+                self.goal = None;
+            }
+        }
+        // The web never gets lost
+        look.x = look.x.clamp(x0, x1);
+        look.y = look.y.clamp(y0, y1);
+        self.look = Some(look);
+        look
+    }
+
+    pub fn draw_web(&mut self, d: &mut Draw, g: &Game, list: &[Seen], r: Rect, dt: f32, i: &Input) {
+        let s = d.atlas.scale;
+        d.clip = r;
+        glow(d, r);
+        if list.is_empty() {
+            self.empty(d, r);
+            return;
+        }
+        let look = self.move_look(g, list, r, s, dt);
+        let (mx, my, z) = (r.x + r.w / 2.0, r.y + r.h / 2.0, look.z);
+        let at = |x: f32, y: f32| (mx + (x - look.x) * z, my + (y - look.y) * z);
+        let class = class(z, s);
+        let k = z / (ZOOMS[class] * s);
+        let atlas = d.atlas;
+        let pictures = &atlas.zoom[class];
+
+        let here: Vec<bool> = {
+            let mut h = vec![false; g.web.quests.len()];
+            list.iter().for_each(|q| h[q.id] = true);
+            h
+        };
+        let mine: Vec<(usize, usize)> = {
+            let id = |t: &str| list.iter().find(|q| q.quest.title == t).map(|q| q.id);
+            g.me().threads.iter().filter_map(|t| Some((id(&t.0)?, id(&t.1)?))).collect()
+        };
+        let chosen = match self.chosen {
+            Chosen::Quest(q) if here[q] && !self.recap => Some(q),
+            _ => None,
+        };
+        // What stays bright
+        let last: Option<Vec<usize>> = self.recap.then(|| latest(list).iter().map(|t| t.0).collect());
+        let bright: Option<Vec<usize>> = match chosen {
+            Some(c) => {
+                let all = g.web.threads.iter().map(|t| (t.0, t.1)).chain(mine.iter().copied());
+                let near = all.filter_map(|(a, b)| if a == c { Some(b) } else { (b == c).then_some(a) });
+                Some(near.chain([c]).collect())
+            }
+            None => last.clone(),
+        };
+        let dim = |q: usize| bright.as_ref().is_some_and(|b| !b.contains(&q));
+
+        let cord = |d: &mut Draw, a: usize, b: usize, c: Color, width: f32, dashed: bool, arrow: bool| {
+            let (p, q) = (&g.web.quests[a], &g.web.quests[b]);
+            let l = ((q.x - p.x).powi(2) + (q.y - p.y).powi(2)).sqrt();
+            // Threads hang a little
+            let m = ((p.x + q.x) / 2.0 + (q.y - p.y) * 0.07, (p.y + q.y) / 2.0 + l * 0.09);
+            let point = |t: f32| {
+                let (u, v, w) = ((1.0 - t) * (1.0 - t), 2.0 * t * (1.0 - t), t * t);
+                at(u * p.x + v * m.0 + w * q.x, u * p.y + v * m.1 + w * q.y)
+            };
+            let thick = (width * z).max(1.1);
+            let n = if dashed { (l / 17.0).clamp(5.0, 61.0) as usize | 1 } else { (l * z / 26.0).clamp(6.0, 26.0) as usize };
+            let mut from = point(0.0);
+            for i in 1..=n {
+                let to = point(i as f32 / n as f32);
+                if !dashed || i % 2 == 1 {
+                    d.line(from, to, thick, c);
+                }
+                from = to;
+            }
+            if arrow && z > 0.35 * s {
+                let (a, b) = (point(0.54), point(0.5));
+                let l = ((a.0 - b.0).powi(2) + (a.1 - b.1).powi(2)).sqrt().max(0.01);
+                let (dx, dy) = ((a.0 - b.0) / l * 10.0 * z, (a.1 - b.1) / l * 10.0 * z);
+                for side in [-0.75, 0.75] {
+                    d.line(a, (a.0 - dx + dy * side, a.1 - dy - dx * side), thick, c);
+                }
+            }
+        };
+        // The name of each place above its quests, like on a map. A place without a known quest is not named
+        let mut taken: Vec<Rect> = vec![];
+        let mut places: BTreeMap<&str, (f32, f32, f32)> = BTreeMap::new();
+        for q in list.iter().filter(|q| !q.quest.place.is_empty()) {
+            let p = places.entry(&q.quest.place).or_insert((f32::MAX, f32::MIN, f32::MAX));
+            *p = (p.0.min(q.quest.x), p.1.max(q.quest.x), p.2.min(q.quest.y));
+        }
+        let near = ((z / s - 0.45) / 0.3).clamp(0.0, 1.0);
+        for (name, (x0, x1, top)) in places {
+            let (x, y) = at((x0 + x1) / 2.0, top);
+            let k = (z / s * 1.7).clamp(0.72, 1.0);
+            let room = ((x1 - x0 + 330.0) * z).max(150.0 * s);
+            let lines = d.wrap(Font::Head, room / k, name);
+            for (n, l) in lines.iter().rev().enumerate() {
+                let w = d.width(Font::Head, l) * k;
+                let (lx, ly) = (x - w / 2.0, y - (RADIUS + 24.0) * z - (8.0 + 25.0 * n as f32 * k) * s);
+                taken.push(Rect::new(lx, ly - 19.0 * k * s, w, 25.0 * k * s));
+                d.scaled(lx.round(), ly.round(), Font::Head, k, faded(rgb(0xb9ad8e), 0.8 - 0.3 * near), l);
+            }
+        }
+
+        let mut strong_ones = vec![];
+        for &(a, b, link) in g.web.threads.iter().filter(|t| here[t.0] && here[t.1]) {
+            let sure = matches!(link, Link::Opens | Link::Finishes);
+            let arrow = link == Link::Opens;
+            if chosen.is_some_and(|c| c == a || c == b) {
+                strong_ones.push((a, b, sure, arrow));
+                continue;
+            }
+            let recent = last.as_ref().is_some_and(|r| r.contains(&a) && r.contains(&b));
+            let fade = if bright.is_some() && !recent { 0.42 } else { 0.95 };
+            cord(d, a, b, faded(THREAD, fade), 2.4, !sure, arrow);
+        }
+        for &(a, b) in &mine {
+            cord(d, a, b, SLATE, 3.2, false, false);
+        }
+        for (a, b, sure, arrow) in strong_ones {
+            cord(d, a, b, TALLOW, 3.4, !sure, arrow);
+        }
+
+        // The one under the mouse is drawn last, with its whole title
+        let size = RADIUS * z * 1.12;
+        let free = r.has(i.x, i.y) && !self.ask;
+        let under = list.iter().filter(|_| free).find(|q| {
+            let (x, y) = at(q.quest.x, q.quest.y);
+            (i.x - x).powi(2) + (i.y - y).powi(2) < size.max(9.0 * s).powi(2)
+        });
+        let next = g.me().next;
+        let last_ones = list.iter().filter(|q| Some(q.id) == chosen || Some(q.id) == under.map(|u| u.id));
+        let normal = list.iter().filter(|q| Some(q.id) != chosen && Some(q.id) != under.map(|u| u.id));
+        for q in normal.chain(last_ones) {
+            let (x, y) = at(q.quest.x, q.quest.y);
+            let reach = 130.0 * z.max(0.6 * s);
+            if x < r.x - reach || x > r.right() + reach || y < r.y - reach || y > r.bottom() + reach {
+                continue;
+            }
+            let hover = under.is_some_and(|u| u.id == q.id);
+            let on = hover || chosen == Some(q.id);
+            let a = if dim(q.id) && !hover { 0.6 } else { 1.0 };
+            let c = color(q.state);
+            if self.recent.is_some_and(|f| f.0 == q.id) {
+                let t = (self.time * 0.7).fract();
+                d.centered(x, y, pictures.ring, k * (0.9 + t), faded(EMBER, 1.0 - t));
+            }
+            d.centered(x, y, pictures.disc, k, HOLE);
+            let ring = match q.state {
+                _ if on => pictures.thick,
+                State::Unknown => pictures.dashed,
+                _ => pictures.ring,
+            };
+            d.centered(x, y, ring, k, faded(if on { TALLOW } else { c }, a));
+            if let Some(p) = pictures.icons.get(q.quest.icon % pictures.icons.len()) {
+                let strong = matches!(q.state, State::Active | State::Unknown);
+                d.centered(x, y, *p, k, faded(TALLOW, a * if strong { 1.0 } else { 0.55 }));
+            }
+            // Thoughts as beads above it
+            let n = q.thoughts.len().min(9);
+            for (j, t) in q.thoughts[q.thoughts.len() - n..].iter().enumerate() {
+                let w = -std::f32::consts::FRAC_PI_2 + (j as f32 - (n as f32 - 1.0) / 2.0) * 0.38;
+                let (bx, by) = (x + (RADIUS + 12.0) * z * w.cos(), y + (RADIUS + 12.0) * z * w.sin());
+                let newest = t.when.is_some_and(|w| w.number + 1 == next);
+                d.centered(bx, by, pictures.disc, k * 0.24, faded(LEATHER, a));
+                d.centered(bx, by, pictures.disc, k * 0.175, faded(if newest { TALLOW } else { c }, a));
+            }
+        }
+        // Titles never get too small to read. From far away only those are drawn that have room
+        let tz = z.max(0.68 * s);
+        let crowded = z < tz;
+        taken.extend(list.iter().filter(|_| crowded).map(|q| at(q.quest.x, q.quest.y)).map(|(x, y)| around(x, y, RADIUS * z)));
+        let mut order: Vec<&Seen> = list.iter().collect();
+        order.sort_by_key(|q| (Some(q.id) != under.map(|u| u.id), Some(q.id) != chosen, dim(q.id), q.state));
+        for q in order {
+            let (x, y) = at(q.quest.x, q.quest.y);
+            if x < r.x - 100.0 * s || x > r.right() + 100.0 * s || y < r.y - 90.0 * s || y > r.bottom() {
+                continue;
+            }
+            let on = chosen == Some(q.id) || under.is_some_and(|u| u.id == q.id);
+            let y = y + RADIUS * z + 22.0 * tz;
+            if crowded {
+                let t = title_size(d, tz, &q.quest.title);
+                let t = Rect::new(x - t.0 / 2.0 - 3.0 * s, y - 15.0 * tz, t.0 + 6.0 * s, t.1);
+                let hits = taken.iter().any(|o| { let o = o.and(t); o.w > 0.0 && o.h > 0.0 });
+                if hits && !on {
+                    continue;
+                }
+                taken.push(t);
+            }
+            let a = if dim(q.id) && !on { 0.6 } else { 1.0 };
+            let c = if on || matches!(q.state, State::Active | State::Failed) { TALLOW } else { SMOKE };
+            title(d, x, y, tz, &q.quest.title, faded(c, a), q.state == State::Closed);
+        }
+        if let Some(q) = under {
+            self.hot.push((Rect::new(i.x - 4.0, i.y - 4.0, 8.0, 8.0), Act::Quest(q.id)));
+        }
+
+        // Buttons
+        let label = self.t("Całość", "Whole");
+        let wide = |d: &Draw, t: &str| d.width(Font::Bold, t) + 24.0 * s;
+        let y = r.bottom() - 46.0 * s;
+        let mut x = r.right() - 14.0 * s;
+        for (text, act) in [(label, Act::Whole), ("–", Act::Zoom(false)), ("+", Act::Zoom(true))] {
+            x -= wide(d, text);
+            self.button(d, x, y, text, false, act, i);
+            x -= 6.0 * s;
+        }
+        let line = if self.linking.is_some() {
+            Some((self.t("Wskaż zadanie, które chcesz połączyć.", "Choose the quest to connect."), EMBER))
+        } else if g.peek.is_some() {
+            Some((self.t("Podglądasz inną postać", "Another hero, only to look at"), SLATE))
+        } else {
+            None
+        };
+        if let Some((text, c)) = line {
+            let w = d.width(Font::Bold, text) + 28.0 * s;
+            let t = Rect::new(r.x + (r.w - w) / 2.0, r.y + 12.0 * s, w, 32.0 * s);
+            d.rect(t, c);
+            d.text(t.x + 14.0 * s, t.y + 22.0 * s, Font::Bold, LEATHER, text);
+        }
+    }
+
+    // ------------------------------------------------------------------ grid
+
+    pub fn draw_grid(&mut self, d: &mut Draw, g: &Game, list: &[Seen], r: Rect, i: &Input) {
+        let s = d.atlas.scale;
+        d.clip = r;
+        d.rect(r, PAGE);
+        if list.is_empty() {
+            self.empty(d, r);
+            return;
+        }
+        let last = list.iter().map(|q| q.quest.chapter).max().unwrap_or(1).max(1);
+        // Without spoilers nothing says that there are more chapters
+        let columns = if self.spoilers == 2 { last } else { last.min(g.chapter()) };
+        let side = (168.0 * s).round();
+        let width = ((r.w - side - 8.0 * s) / columns as f32).floor();
+        let chapter = |q: &Quest| q.chapter.clamp(1, columns);
+        // Early places first
+        let mut rows: BTreeMap<&str, Vec<&Seen>> = BTreeMap::new();
+        for q in list {
+            rows.entry(&q.quest.place).or_default().push(q);
+        }
+        let early = |q: &[&Seen]| q.iter().map(|q| q.quest.x + 4000.0 * chapter(q.quest) as f32).sum::<f32>() / q.len() as f32;
+        let mut rows: Vec<(&str, Vec<&Seen>)> = rows.into_iter().collect();
+        rows.sort_by(|a, b| a.0.is_empty().cmp(&b.0.is_empty()).then(early(&a.1).total_cmp(&early(&b.1))));
+
+        let head = (44.0 * s).round();
+        let body = Rect::new(r.x, r.y + head, r.w, r.h - head);
+        d.clip = body;
+        let follow = self.center.take();
+        let top = body.y - self.scroll.get(&GRID).copied().unwrap_or(0.0).round();
+        let mut y = top;
+        let (th, gap) = ((32.0 * s).round(), (7.0 * s).round());
+        for (place, quests) in &rows {
+            let name = if place.is_empty() { self.t("Miejsce nieznane", "Place unknown") } else { place };
+            let names = d.wrap(Font::Bold, side - 26.0 * s, name);
+            // Every cell is filled from left to right
+            let mut tiles: Vec<(Rect, &Seen, String)> = vec![];
+            let mut height = (th + 2.0 * gap).max((21.0 * names.len() as f32 + 18.0) * s).round();
+            for c in 1..=columns {
+                let x0 = r.x + side + (c - 1) as f32 * width + gap + 1.0;
+                let room = width - 2.0 * gap;
+                let (mut x, mut ty) = (x0, y + gap);
+                let mut cell: Vec<&&Seen> = quests.iter().filter(|q| chapter(q.quest) == c).collect();
+                cell.sort_by_key(|q| (q.state, q.id));
+                for q in cell {
+                    let text = d.cut(Font::Text, room - 40.0 * s, &q.quest.title);
+                    let w = (d.width(Font::Text, &text) + 40.0 * s).round();
+                    if x > x0 && x + w > x0 + room {
+                        x = x0;
+                        ty += th + gap;
+                    }
+                    tiles.push((Rect::new(x, ty, w, th), q, text));
+                    x += w + gap;
+                    height = height.max(ty + th + gap - y);
+                }
+            }
+            if quests.iter().any(|q| Some(q.id) == follow) {
+                let at = y - top;
+                let v = self.scroll.entry(GRID).or_insert(0.0);
+                *v = v.max(at + height - body.h).min(at).max(0.0);
+            }
+            if y + height > body.y && y < body.bottom() {
+                d.rect(Rect::new(r.x, y + height - 1.0, r.w, 1.0), LINE);
+                for c in 0..columns {
+                    d.rect(Rect::new(r.x + side + c as f32 * width, y, 1.0, height), LINE);
+                }
+                for (k, l) in names.iter().enumerate() {
+                    d.text(r.x + 14.0 * s, y + (28.0 + 21.0 * k as f32) * s, Font::Bold, SMOKE, l);
+                }
+                for (t, q, text) in &tiles {
+                    self.tile(d, *t, q, text, body, i);
+                }
+            }
+            y += height;
+        }
+        self.scrolled(d, GRID, body, y - top);
+
+        d.clip = r;
+        d.rect(Rect::new(r.x, r.y, r.w, head), PAGE);
+        d.rect(Rect::new(r.x, r.y + head - 1.0, r.w, 1.0), METAL);
+        for c in 1..=columns {
+            let text = if width > 130.0 * s { format!("{} {c}", self.t("Rozdział", "Chapter")) } else { c.to_string() };
+            let now = if c == g.chapter() { EMBER } else { TALLOW };
+            d.text(r.x + side + (c - 1) as f32 * width + 12.0 * s, r.y + 30.0 * s, Font::Head, now, &text);
+        }
+    }
+
+    fn tile(&mut self, d: &mut Draw, t: Rect, q: &Seen, text: &str, body: Rect, i: &Input) {
+        let s = d.atlas.scale;
+        let on = self.chosen == Chosen::Quest(q.id);
+        let hover = self.over(t, i) && body.has(i.x, i.y);
+        let hidden = q.state == State::Unknown;
+        if !hidden {
+            d.rect(t, RAISED);
+        }
+        d.frame(t, 1.0, if on || hover { TALLOW } else { rgb(0x453f33) });
+        d.centered(t.x + 16.0 * s, t.y + t.h / 2.0, if hidden { d.atlas.dot_open } else { d.atlas.dot }, 1.0, color(q.state));
+        let c = if on || matches!(q.state, State::Active | State::Failed) { TALLOW } else { SMOKE };
+        let x0 = t.x + 29.0 * s;
+        let x1 = d.text(x0, t.y + 21.5 * s, Font::Text, c, text);
+        if q.state == State::Closed {
+            d.rect(Rect::new(x0, (t.y + 16.0 * s).round(), x1 - x0, 1.0), SMOKE);
+        }
+        self.hot.push((t.and(body), Act::Quest(q.id)));
+    }
+
+    // ------------------------------------------------------------------ journal
+
+    pub fn draw_journal(&mut self, d: &mut Draw, g: &Game, list: &[Seen], r: Rect, i: &Input) {
+        let s = d.atlas.scale;
+        d.clip = r;
+        d.rect(r, PAGE);
+        let find = self.find.to_lowercase();
+        let fits = |n: &Note| find.is_empty() || n.title.to_lowercase().contains(&find) || n.thoughts.iter().any(|t| t.text.to_lowercase().contains(&find));
+        let notes: Vec<(usize, Note)> = g.notes().into_iter().enumerate().filter(|n| fits(&n.1)).collect();
+        if list.is_empty() && notes.is_empty() {
+            self.empty(d, r);
+            return;
+        }
+        // The one that was chosen with the keys stays in sight
+        let follow = self.center.take();
+        let top = r.y - self.scroll.get(&JOURNAL).copied().unwrap_or(0.0).round();
+        let mut y = top + 6.0 * s;
+        let row = (52.0 * s).round();
+        let head = 44.0 * s;
+        let order = ordered(list);
+        let by: HashMap<usize, &Seen> = list.iter().map(|q| (q.id, q)).collect();
+        for state in STATES {
+            let part: Vec<&Seen> = order.iter().map(|q| by[q]).filter(|q| q.state == state).collect();
+            if part.is_empty() {
+                continue;
+            }
+            let name = match state {
+                State::Active => self.t("Aktualne zadania", "Current quests"),
+                State::Unknown => self.t("Jeszcze nieznane", "Not known yet"),
+                s => self.state_name(s),
+            };
+            d.text(r.x + 20.0 * s, y + 32.0 * s, Font::Head, TALLOW, name);
+            y += head;
+            for q in part {
+                if follow == Some(q.id) {
+                    let at = y - top;
+                    let v = self.scroll.entry(JOURNAL).or_insert(0.0);
+                    *v = v.max(at + row - r.h).min(at - head).max(0.0);
+                }
+                let last = q.thoughts.last().map_or(q.quest.place.as_str(), |t| t.text);
+                self.row(d, Rect::new(r.x, y.round(), r.w, row), r, &q.quest.title, last, q.thoughts.len(), Some(state), Act::Quest(q.id), i);
+                y += row;
+            }
+        }
+        if !notes.is_empty() {
+            d.text(r.x + 20.0 * s, y + 32.0 * s, Font::Head, TALLOW, self.t("Notatki", "Notes"));
+            y += head;
+            for (n, x) in &notes {
+                self.row(d, Rect::new(r.x, y.round(), r.w, row), r, x.title, x.thoughts.last().map_or("", |t| t.text), x.thoughts.len(), None, Act::Note(*n), i);
+                y += row;
+            }
+        }
+        self.scrolled(d, JOURNAL, r, y - top + 16.0 * s);
+    }
+
+    /// One line of the journal. Without a state it is a note.
+    #[allow(clippy::too_many_arguments)]
+    fn row(&mut self, d: &mut Draw, t: Rect, r: Rect, title: &str, last: &str, n: usize, state: Option<State>, act: Act, i: &Input) {
+        let s = d.atlas.scale;
+        if t.bottom() < r.y || t.y > r.bottom() {
+            return;
+        }
+        let on = matches!((act, self.chosen), (Act::Quest(a), Chosen::Quest(b)) | (Act::Note(a), Chosen::Note(b)) if a == b);
+        let c = state.map_or(SLATE, color);
+        if on || self.over(t, i) {
+            d.rect(t, if on { RAISED } else { rgb(0x231f19) });
+        }
+        d.rect(Rect::new(t.x, t.y, t.w, 1.0), rgb(0x302b22));
+        if on {
+            d.rect(Rect::new(t.x, t.y, (3.0 * s).round(), t.h), c);
+        }
+        let dot = if state == Some(State::Unknown) { d.atlas.dot_open } else { d.atlas.dot };
+        d.centered(t.x + 26.0 * s, t.y + 18.0 * s, dot, 1.0, c);
+        let room = t.w - 110.0 * s;
+        let title = d.cut(Font::Text, room, title);
+        let strong = on || matches!(state, None | Some(State::Active | State::Failed));
+        d.text(t.x + 44.0 * s, t.y + 23.0 * s, Font::Text, if strong { TALLOW } else { SMOKE }, &title);
+        let last = d.cut(Font::Small, room, &last.replace('\n', " "));
+        d.text(t.x + 44.0 * s, t.y + 42.0 * s, Font::Small, faded(SMOKE, 0.85), &last);
+        if n > 0 {
+            let n = n.to_string();
+            let w = d.width(Font::Text, &n);
+            d.text(t.right() - 24.0 * s - w, t.y + 23.0 * s, Font::Text, SMOKE, &n);
+        }
+        self.hot.push((t.and(r), act));
+    }
+}
+
+/// The pictures that are large enough for a zoom.
+fn class(z: f32, s: f32) -> usize {
+    ZOOMS.iter().position(|k| k * s >= z * 0.97).unwrap_or(ZOOMS.len() - 1)
+}
+
+/// Title of a quest in the web: up to three lines with a dark edge.
+fn title(d: &mut Draw, x: f32, y: f32, z: f32, text: &str, c: Color, struck: bool) {
+    let s = d.atlas.scale;
+    let class = class(z, s);
+    let k = z / (ZOOMS[class] * s);
+    let (font, halo) = (Font::Web(class as u8), Font::Halo(class as u8));
+    let lines = d.wrap(Font::Web(2), 178.0 * s, text);
+    for pass in 0..2 {
+        for (i, l) in lines.iter().take(3).enumerate() {
+            let w = d.width(font, l) * k;
+            let (lx, ly) = (x - w / 2.0, y + i as f32 * 21.0 * z);
+            if pass == 0 {
+                // A weak title needs its edge as much as a strong one
+                d.scaled(lx, ly, halo, k, faded(LEATHER, (c >> 24) as f32 / 510.0 + 0.5), l);
+                continue;
+            }
+            d.scaled(lx, ly, font, k, c, l);
+            if struck {
+                d.rect(Rect::new(lx, ly - 5.5 * z, w, (1.3 * z).max(1.0)), c);
+            }
+        }
+    }
+}
+
+/// Leather with some light in the middle.
+fn glow(d: &mut Draw, r: Rect) {
+    const N: usize = 8;
+    let at = |i: usize, j: usize| {
+        let (x, y) = (i as f32 / N as f32 - 0.45, j as f32 / N as f32 - 0.45);
+        let t = ((x * x + y * y).sqrt() / 0.62).min(1.0);
+        let mix = |a: f32, b: f32, c: f32| if t < 0.55 { a + (b - a) * t / 0.55 } else { b + (c - b) * (t - 0.55) / 0.45 } as u32;
+        rgb(mix(42.0, 26.0, 17.0) << 16 | mix(37.0, 23.0, 15.0) << 8 | mix(28.0, 18.0, 12.0))
+    };
+    let (w, h) = (r.w / N as f32, r.h / N as f32);
+    for j in 0..N {
+        for i in 0..N {
+            d.shade(Rect::new(r.x + i as f32 * w, r.y + j as f32 * h, w, h), [at(i, j), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)]);
+        }
+    }
+}
+
+fn around(x: f32, y: f32, r: f32) -> Rect {
+    Rect::new(x - r, y - r, 2.0 * r, 2.0 * r)
+}
+
+/// Width and height of a title at a zoom.
+fn title_size(d: &Draw, z: f32, text: &str) -> (f32, f32) {
+    let s = d.atlas.scale;
+    let lines = d.wrap(Font::Web(2), 178.0 * s, text);
+    let w = lines.iter().map(|l| d.width(Font::Web(2), l)).fold(0.0, f32::max);
+    (w * z / s, 21.0 * z * lines.len().min(3) as f32)
+}
