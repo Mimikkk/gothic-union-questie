@@ -86,7 +86,8 @@ impl Draw<'_> {
     }
 
     fn four(&mut self, p: [(f32, f32); 4], t: [(f32, f32); 4], c: [Color; 4]) {
-        for i in [0, 1, 2, 0, 2, 3] {
+        // This direction is the front for GD3D11. The others are told to draw both sides
+        for i in [0, 2, 1, 0, 3, 2] {
             // Pixels of Direct3D 7 have their middle at whole numbers
             self.out.push(Vertex { x: p[i].0 - 0.5, y: p[i].1 - 0.5, z: 0.0, rhw: 1.0, color: c[i], specular: NO_FOG, u: t[i].0, v: t[i].1 });
         }

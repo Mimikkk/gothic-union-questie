@@ -515,7 +515,7 @@ fn title(d: &mut Draw, x: f32, y: f32, z: f32, text: &str, c: Color, struck: boo
     let (font, halo) = (Font::Web(class as u8), Font::Halo(class as u8));
     let lines = d.wrap(Font::Web(2), 178.0 * s, text);
     for pass in 0..2 {
-        for (i, l) in lines.iter().take(3).enumerate() {
+        for (i, l) in lines.iter().take(5).enumerate() {
             let w = d.width(font, l) * k;
             let (lx, ly) = (x - w / 2.0, y + i as f32 * 21.0 * z);
             if pass == 0 {
@@ -540,7 +540,7 @@ fn title_size(d: &Draw, z: f32, text: &str) -> (f32, f32) {
     let s = d.atlas.scale;
     let lines = d.wrap(Font::Web(2), 178.0 * s, text);
     let w = lines.iter().map(|l| d.width(Font::Web(2), l)).fold(0.0, f32::max);
-    (w * z / s, 21.0 * z * lines.len().min(3) as f32)
+    (w * z / s, 21.0 * z * lines.len().min(5) as f32)
 }
 
 impl Ui {
