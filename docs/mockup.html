@@ -81,6 +81,21 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; }
 .q:hover .ring, .q.on .ring { stroke: var(--tallow); stroke-width: 5; }
 .q.dim { opacity: .46; }
 .t.dim { opacity: .3; }
+.spot { cursor: pointer; }
+.spot rect { fill: #1b1813; stroke: var(--slate); stroke-width: 2.6; stroke-dasharray: 3 5; }
+.spot:hover rect, .spot.on rect { stroke: var(--tallow); stroke-dasharray: none; }
+.spot .num { font: 600 32px var(--display); fill: var(--slate); text-anchor: middle; }
+.spot .cap { font: italic 400 19px var(--text); fill: var(--slate); text-anchor: middle; paint-order: stroke; stroke: #15130f; stroke-width: 6px; }
+.spot.dim { opacity: .5; }
+.counts { position: absolute; left: 14px; bottom: 12px; padding: 9px 13px; background: rgba(29, 26, 21, .93); border: 1px solid var(--metal); font-size: 16px; }
+.counts table { border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.counts caption { text-align: left; font-weight: 600; padding-bottom: 3px; }
+.counts td { padding: 0 16px 0 0; } .counts td + td { padding: 0; text-align: right; min-width: 26px; }
+.counts .own { color: var(--ember); } .counts .off { color: var(--smoke); text-decoration: line-through; }
+.hint { border-top: 1px solid var(--metal); padding-top: 10px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.now { display: block; font-weight: 400; color: var(--slate); }
+.head select { background: var(--leather); border: 1px solid var(--metal); padding: 6px 8px; font: inherit; color: inherit; max-width: 100%; }
+.peek { background: var(--slate); color: var(--leather); position: absolute; right: 12px; top: 12px; padding: 5px 12px; font-weight: 600; z-index: 2; }
 .t { fill: none; stroke: #8d8268; stroke-width: 2.4; }
 .t.guess { stroke-dasharray: 9 8; }
 .t.not { stroke: var(--rust); stroke-width: 2; }
@@ -146,6 +161,7 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; }
   .state b { margin-left: 0; }
   .page { border-left: 0; border-top: 1px solid var(--metal); }
   .push { margin-left: 0; }
+  .counts { font-size: 14px; padding: 6px 9px; }
   .time { position: sticky; bottom: 0; background: var(--page); padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 }
 </style>
@@ -162,6 +178,7 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; }
 
   <header class="head">
     <input type="search" id="search" placeholder="Szukaj zadania" aria-label="Szukaj zadania">
+    <select id="hero" aria-label="Postać"><option value="0">Strażnik miejski</option><option value="1">Najemnik</option></select>
     <button class="act" id="recap">Na czym skończyłem?</button>
     <span class="label push" id="spoil-label">Spoilery</span>
     <div class="seg" role="group" aria-labelledby="spoil-label" id="spoil">
@@ -171,13 +188,15 @@ h1, h2, h3, p, ul { margin: 0; padding: 0; }
 
   <main class="main">
     <section class="view" id="web" aria-label="Sieć myśli">
-      <svg id="svg" role="img" aria-label="Sieć zadań połączonych nićmi"><g id="threads"></g><g id="nodes"></g></svg>
+      <svg id="svg" role="img" aria-label="Sieć zadań połączonych nićmi"><g id="threads"></g><g id="spots"></g><g id="nodes"></g></svg>
       <div class="hud" id="hud"></div>
+      <div class="counts" id="counts" hidden></div>
       <div class="zoom"><button id="zin" aria-label="Przybliż">+</button><button id="zout" aria-label="Oddal">−</button><button id="zall">Całość</button></div>
     </section>
     <section class="view" id="grid" aria-label="Siatka rozdziałów i miejsc" hidden></section>
     <section class="view" id="log" aria-label="Dziennik" hidden></section>
     <button class="toast" id="toast" hidden></button>
+    <div class="peek" id="peek" hidden>Podglądasz inną postać</div>
   </main>
 
   <aside class="page" id="page" aria-live="polite"></aside>
@@ -240,7 +259,7 @@ const Q = {
 // from, to, kind (0 = one leads to the other, 1 = they exclude each other), is it certain
 const T = [['stroj', 'droga', 0, 1], ['rzepa', 'hilda', 0, 1], ['hilda', 'patelnia', 0, 1], ['rzepa', 'stroj', 0, 1], ['droga', 'cech', 0, 0], ['blog', 'cech', 0, 1], ['futra', 'cech', 0, 1], ['orc', 'cech', 0, 1], ['gritta', 'cech', 0, 1], ['cech', 'gorne', 0, 1], ['nagur', 'balt', 0, 1], ['nagur', 'gildia', 0, 0], ['pierscien', 'gildia', 0, 1], ['gildia', 'puchary', 0, 1], ['gildia', 'sekstans', 0, 1], ['gorne', 'dowody', 0, 1], ['straz', 'gorne', 0, 0], ['straz', 'ziele', 0, 1], ['ziele', 'afera', 0, 1], ['ziele', 'polna', 0, 1], ['czynsz', 'najem', 0, 1], ['szac', 'najem', 0, 1], ['klaszt', 'sluzba', 0, 1], ['sluzba', 'ogien', 0, 0], ['ogien', 'oko', 0, 1], ['dowody', 'oko', 0, 1], ['dowody', 'kopacze', 0, 1], ['kopacze', 'gorn', 0, 0], ['zebacze', 'kopacze', 0, 1], ['oko', 'posz', 0, 0], ['posz', 'smoki', 0, 0], ['straz', 'najem', 1, 1], ['straz', 'sluzba', 1, 1], ['najem', 'sluzba', 1, 1]];
 // a game as somebody could play it: quest, thought, what it does to the quest
-const G = [
+const G0 = [
   ['oko', 'Xardas mówi o armii Zła. Pomoże mi tylko Oko Innosa, a ono jest u paladynów w Khorinis.'],
   ['droga', 'Straż nie wpuszcza włóczęgów. Muszę wyglądać na kogoś stąd.'],
   ['stroj', 'Lobart sprzeda mi strój farmera. Za darmo nic nie da.'],
@@ -275,10 +294,31 @@ const G = [
   ['zebacze', 'Fajeth nie odda ludzi, dopóki zębacze krążą wokół obozu.'],
   ['zebacze', 'Stado wybite. Fajeth ma dwie skrzynie rudy.', 'done']
 ];
+// a second hero, who went to the mercenaries
+const G1 = [
+  ['oko', 'Znowu Xardas, znowu koniec świata. Oko Innosa mają paladyni.'],
+  ['droga', 'Za tę bramę zapłacę złotem. Szkoda czasu na rzepę.'],
+  ['droga', 'Sto sztuk złota i straż patrzy w drugą stronę.', 'done'],
+  ['gorne', 'Do górnego miasta mnie nie wpuszczą. Na razie.'],
+  ['najem', 'Lee mnie pamięta. Przyjmie mnie, jeśli chłopaki się zgodzą.'],
+  ['szac', 'Większość najemników musi być za mną.'],
+  ['czynsz', 'Torlof chce próby. Sekob zalega z czynszem.'],
+  ['czynsz', 'Sekob zapłacił, gdy przestał się śmiać.', 'done'],
+  ['szac', 'Cord i Jarvis są po mojej stronie.'],
+  ['pierscien', 'Pod miastem jest gildia złodziei. Cassia chce pierścienia Constantina.'],
+  ['szac', 'Starczy głosów.', 'done'],
+  ['najem', 'Noszę zbroję najemnika. W mieście już nie są tak mili.', 'done'],
+  ['gildia', 'Pierścień oddany. Należę do gildii.'],
+  ['pierscien', 'Constantin niczego nie zauważył.', 'done']
+];
+const GAMES = [G0, G1]; let G = G0;
+const need = { hilda: 'rzepa', patelnia: 'hilda', gildia: 'pierscien', puchary: 'gildia', sekstans: 'gildia', ziele: 'straz', afera: 'ziele', polna: 'ziele', sluzba: 'klaszt', ogien: 'sluzba', dowody: 'gorne', kopacze: 'dowody', gorn: 'kopacze', zebacze: 'kopacze', posz: 'kopacze', smoki: 'posz', balt: 'nagur' };
+const FACTION = { ziele: 0, afera: 0, polna: 0, straz: 0, najem: 1, szac: 1, czynsz: 1, klaszt: 2, sluzba: 2, ogien: 2 }, FN = ['Straż', 'Najemnicy', 'Klasztor'];
+const SPOT = { [F]: [290, 655], [K]: [985, 400], [P]: [640, 975], [M]: [1235, 395], [O]: [330, 55], [Z]: [735, 235], [S]: [1190, 195], [D]: [1450, 385] };
 const NAMES = { active: 'W toku', done: 'Ukończone', fail: 'Nieudane', shut: 'Zamknięte', hidden: 'Nieznane' };
 const COLOR = { active: 'var(--ember)', done: 'var(--moss)', fail: 'var(--rust)', shut: 'var(--metal)', hidden: 'var(--smoke)' };
 const $ = id => document.getElementById(id), NS = 'http://www.w3.org/2000/svg';
-const st = { step: 21, spoil: 0, view: 'web', sel: 'straz', track: 'gorne', off: new Set(), find: '', shown: new Set(), mine: [], link: null, recap: false, fresh: null };
+const st = { step: 21, spoil: 0, view: 'web', sel: 'straz', track: 'gorne', off: new Set(), find: '', shown: new Set(), mine: [], link: null, recap: false, fresh: null, spot: null, told: {}, hero: 0, steps: [21, 13], tracks: ['gorne', 'gildia'] };
 let W = {};
 
 // what is known after so many thoughts
@@ -291,9 +331,10 @@ function world() {
     const q = w[id];
     q.known = q.th.length > 0;
     if (!q.known && !q.s) q.s = 'hidden';
-    const near = T.some(([a, b, no]) => !no && ((a == id && w[b].th.length) || (b == id && w[a].th.length)));
     q.open = q.known || st.spoil == 2 || st.shown.has(id);
-    q.seen = q.open || (st.spoil == 1 && near && Q[id][2] <= chapter() + 1);
+    q.seen = q.open;
+    // it can begin at this moment: the condition of its dialog is true
+    q.ready = !q.known && q.s == 'hidden' && Q[id][2] <= chapter() && (!need[id] || (w[need[id]].th.length && (need[id] != 'straz' || w.straz.s == 'done')));
   }
   return w;
 }
@@ -308,13 +349,24 @@ const title = id => W[id].open ? Q[id][0] : '???';
 const esc = t => t.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ties = id => T.filter(t => t[0] == id || t[1] == id).map(t => ({ other: t[0] == id ? t[1] : t[0], out: t[0] == id, no: t[2], sure: t[3] })).filter(t => W[t.other].seen);
 
+const spots = () => { const m = {}; if (st.spoil == 1) for (const id in Q) if (W[id].ready && !W[id].open) (m[Q[id][1]] ??= []).push(id); return m; };
+const many = n => n == 1 ? '1 zadanie' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? n + ' zadania' : n + ' zadań';
+function drawSpots() {
+  const m = spots(), box = $('counts'); let h = '';
+  for (const p in m) h += `<g class="spot${st.spot == p ? ' on' : st.sel || st.spot || st.recap ? ' dim' : ''}" data-spot="${p}" transform="translate(${SPOT[p]})" tabindex="0" role="button" aria-label="${p}: możesz zacząć ${many(m[p].length)}"><rect x="-25" y="-25" width="50" height="50" transform="rotate(45)"/><text class="num" y="11">${m[p].length}</text><text class="cap" y="60">${p}</text></g>`;
+  $('spots').innerHTML = h; box.hidden = !st.spoil; if (!st.spoil) return;
+  // what is left in this chapter, for each side
+  const c = chapter(), left = Object.keys(Q).filter(id => Q[id][2] <= c && !W[id].known), joined = ['straz', 'najem', 'sluzba'].findIndex(id => W[id].s == 'done');
+  box.innerHTML = `<table><caption>Jeszcze do odkrycia</caption>${FN.map((f, i) => `<tr class="${joined == i ? 'own' : joined >= 0 ? 'off' : ''}"><td>${f}</td><td>${left.filter(id => FACTION[id] === undefined || FACTION[id] == i).length}</td></tr>`).join('')}</table>`;
+}
 function wrap(text) {
   const lines = ['']; for (const w of text.split(' ')) { if ((lines.at(-1) + ' ' + w).length > 19 && lines.at(-1)) lines.push(w); else lines[lines.length - 1] += (lines.at(-1) ? ' ' : '') + w; } return lines;
 }
 function drawWeb() {
+  drawSpots();
   const near = new Set([st.sel]); if (st.sel) ties(st.sel).forEach(t => near.add(t.other)); st.mine.forEach(([a, b]) => { if (a == st.sel) near.add(b); if (b == st.sel) near.add(a); });
   const recent = st.recap ? new Set(G.slice(Math.max(0, st.step - 5), st.step).map(g => g[0])) : null;
-  const focus = recent || (st.sel && W[st.sel] && visible(st.sel) ? near : null);
+  const focus = recent || (st.spot ? new Set() : null) || (st.sel && W[st.sel] && visible(st.sel) ? near : null);
   let h = '';
   const cord = (a, b, cls, dim) => {
     const [x1, y1] = [Q[a][3], Q[a][4]], [x2, y2] = [Q[b][3], Q[b][4]], l = Math.hypot(x2 - x1, y2 - y1), mx = (x1 + x2) / 2 + (y2 - y1) * .07, my = (y1 + y2) / 2 + l * .09;
@@ -339,9 +391,9 @@ function drawWeb() {
   $('web').classList.toggle('link', !!st.link);
 }
 function drawGrid() {
-  const top = st.spoil == 2 ? 3 : Math.min(3, chapter() + (st.spoil == 1 ? 1 : 0)), ch = Array.from({ length: top }, (_, i) => i + 1);
-  const rows = [F, K, P, M, O, Z, S, D].filter(p => Object.keys(Q).some(id => Q[id][1] == p && visible(id)));
-  $('grid').innerHTML = rows.length ? `<table><thead><tr><th></th>${ch.map(c => `<th>Rozdział ${c}</th>`).join('')}</tr></thead><tbody>${rows.map(p => `<tr><th scope="row">${p}</th>${ch.map(c => `<td><div class="tiles">${Object.keys(Q).filter(id => Q[id][1] == p && Q[id][2] == c && visible(id)).map(id => `<button class="tile ${W[id].s}${id == st.sel ? ' on' : ''}" data-id="${id}"><span class="dot${W[id].s == 'hidden' ? ' open' : ''}" style="--c:${COLOR[W[id].s]}"></span><span>${esc(title(id))}</span>${st.fresh == id ? '<sup>nowe</sup>' : ''}</button>`).join('')}</div></td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="none">Nic nie pasuje do filtrów.</p>';
+  const top = st.spoil == 2 ? 3 : Math.min(3, chapter()), ch = Array.from({ length: top }, (_, i) => i + 1);
+  const sp = spots(), rows = [F, K, P, M, O, Z, S, D].filter(p => sp[p] || Object.keys(Q).some(id => Q[id][1] == p && visible(id)));
+  $('grid').innerHTML = rows.length ? `<table><thead><tr><th></th>${ch.map(c => `<th>Rozdział ${c}</th>`).join('')}</tr></thead><tbody>${rows.map(p => `<tr><th scope="row">${p}${sp[p] ? `<button class="now" data-spot="${p}">${sp[p].length} do zaczęcia</button>` : ''}</th>${ch.map(c => `<td><div class="tiles">${Object.keys(Q).filter(id => Q[id][1] == p && Q[id][2] == c && visible(id)).map(id => `<button class="tile ${W[id].s}${id == st.sel ? ' on' : ''}" data-id="${id}"><span class="dot${W[id].s == 'hidden' ? ' open' : ''}" style="--c:${COLOR[W[id].s]}"></span><span>${esc(title(id))}</span>${st.fresh == id ? '<sup>nowe</sup>' : ''}</button>`).join('')}</div></td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="none">Nic nie pasuje do filtrów.</p>';
 }
 function drawLog() {
   const part = (name, s) => { const l = Object.keys(Q).filter(id => W[id].s == s && visible(id)).sort((a, b) => (W[b].th.at(-1)?.i ?? -1) - (W[a].th.at(-1)?.i ?? -1)); return l.length ? `<div class="section"><h3>${name}</h3>${l.map(id => `<button class="entry${id == st.sel ? ' on' : ''}" data-id="${id}"><span class="dot${s == 'hidden' ? ' open' : ''}" style="--c:${COLOR[s]}"></span><span>${esc(title(id))}</span><span class="n">${W[id].th.length || ''}</span><span class="last">${esc(W[id].th.at(-1)?.text || (W[id].open ? Q[id][7] : Q[id][1]))}</span></button>`).join('')}</div>` : ''; };
@@ -353,6 +405,11 @@ function drawPage() {
     const last = G.slice(Math.max(0, st.step - 5), st.step), open = Object.keys(Q).filter(id => W[id].s == 'active');
     p.innerHTML = `<h2>Na czym skończyłem?</h2><ul class="thoughts">${last.map(g => `<li style="--c:${COLOR[W[g[0]].s]}">${esc(g[1])}</li>`).join('')}</ul><div><h3>Nadal w toku</h3><ul class="ties">${open.map(id => `<li><button data-id="${id}">${esc(Q[id][0])}</button></li>`).join('')}</ul></div><div class="row"><button class="act" id="close">Wróć do sieci</button></div>`;
     $('close').onclick = () => { st.recap = false; draw(); }; return;
+  }
+  if (st.spot) {
+    const l = spots()[st.spot] || [];
+    p.innerHTML = `<h2>${st.spot}</h2><p>${l.length ? `Możesz tu teraz zacząć ${many(l.length)}.` : 'Nic więcej nie możesz tu teraz zacząć.'}</p>` + l.map((id, i) => { const k = st.told[id] || 0, q = Q[id]; return `<div class="hint"><b>${k > 1 ? esc(q[0]) : 'Zadanie ' + (i + 1)}</b>${k > 0 ? `<span>Zagadaj: ${esc(q[6])}</span>` : ''}${k > 2 ? `<span>${esc(q[7])}</span>` : ''}<button class="act" data-more="${id}">${['Kto je zleca?', 'Jak się nazywa?', 'Jak zacząć?', 'Pokaż w sieci'][k]}</button></div>`; }).join('');
+    return;
   }
   const id = st.sel; if (!id || !W[id].seen) { p.innerHTML = '<h2>Wybierz zadanie</h2><p class="where">Kliknij kółko w sieci. Małe kulki nad nim to twoje myśli, czyli wpisy z dziennika.</p>'; return; }
   const q = W[id], [name, place, ch, , , , who, how, end] = Q[id], full = st.spoil == 2 || st.shown.has(id);
@@ -383,6 +440,8 @@ function draw() {
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-pressed', b.dataset.view == st.view));
   document.querySelectorAll('#spoil button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.s == st.spoil));
   for (const v of ['web', 'grid', 'log']) $(v).hidden = v != st.view;
+  if (st.spot && st.spoil != 1) st.spot = null;
+  $('peek').hidden = !st.hero; $('hero').value = st.hero;
   drawWeb(); drawGrid(); drawLog(); drawPage();
   $('step').max = G.length; $('step').value = st.step; $('next').disabled = st.step >= G.length;
   $('when').textContent = `Rozdział ${chapter()}, wpis ${st.step} z ${G.length}`;
@@ -393,24 +452,26 @@ let cam = { x: 0, y: 0, w: 1700, h: 1000 };
 function look() { const b = $('web').getBoundingClientRect(); if (!b.width) return; cam.h = cam.w * b.height / b.width; $('svg').setAttribute('viewBox', `${cam.x} ${cam.y} ${cam.w} ${cam.h}`); }
 function fit() {
   const b = $('web').getBoundingClientRect(), l = Object.keys(Q).filter(visible); if (!b.width || !l.length) return;
-  const xs = l.map(i => Q[i][3]), ys = l.map(i => Q[i][4]), x0 = Math.min(...xs) - 110, x1 = Math.max(...xs) + 110, y0 = Math.min(...ys) - 150, y1 = Math.max(...ys) + 125;
+  const sp = Object.keys(spots()).map(p => SPOT[p]), xs = l.map(i => Q[i][3]).concat(sp.map(p => p[0])), ys = l.map(i => Q[i][4]).concat(sp.map(p => p[1])), x0 = Math.min(...xs) - 110, x1 = Math.max(...xs) + 110, y0 = Math.min(...ys) - 150, y1 = Math.max(...ys) + 125;
   cam.w = Math.max(x1 - x0, (y1 - y0) * b.width / b.height); cam.h = cam.w * b.height / b.width; cam.x = (x0 + x1 - cam.w) / 2; cam.y = (y0 + y1 - cam.h) / 2; look();
 }
 function center(id) { cam.x = Q[id][3] - cam.w / 2; cam.y = Q[id][4] - cam.h / 2; look(); }
 function zoom(k, px = .5, py = .5) { const w = Math.min(2600, Math.max(420, cam.w * k)), h = w * cam.h / cam.w; cam.x += (cam.w - w) * px; cam.y += (cam.h - h) * py; cam.w = w; look(); }
 const web = $('web'); let hold = null;
 web.addEventListener('wheel', e => { e.preventDefault(); const b = web.getBoundingClientRect(); zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, (e.clientX - b.left) / b.width, (e.clientY - b.top) / b.height); }, { passive: false });
-web.addEventListener('pointerdown', e => { if (e.target.closest('.zoom')) return; hold = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, id: e.target.closest('.q')?.dataset.id, far: false }; });
+web.addEventListener('pointerdown', e => { if (e.target.closest('.zoom,.counts')) return; hold = { x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, id: e.target.closest('.q')?.dataset.id, spot: e.target.closest('.spot')?.dataset.spot, far: false }; });
 addEventListener('pointermove', e => { if (!hold) return; const b = web.getBoundingClientRect(), dx = e.clientX - hold.x, dy = e.clientY - hold.y; if (Math.hypot(dx, dy) > 5) { hold.far = true; web.classList.add('drag'); } if (hold.far) { cam.x = hold.cx - dx * cam.w / b.width; cam.y = hold.cy - dy * cam.w / b.width; look(); } });
-addEventListener('pointerup', () => { if (hold && !hold.far) pick(hold.id); hold = null; web.classList.remove('drag'); });
+addEventListener('pointerup', () => { if (hold && !hold.far) hold.spot && !st.link ? at(hold.spot) : pick(hold.id); hold = null; web.classList.remove('drag'); });
+function at(p) { st.spot = p; st.sel = null; st.recap = false; draw(); }
 function pick(id) {
+  st.spot = null;
   if (st.link && id && id != st.link) { const has = st.mine.findIndex(m => m.includes(id) && m.includes(st.link)); if (has >= 0) st.mine.splice(has, 1); else st.mine.push([st.link, id]); st.sel = st.link; st.link = null; }
   else if (id || !st.link) { st.sel = id || null; st.recap = false; }
   draw();
 }
 
 function go(n, tell) {
-  st.step = Math.min(G.length, Math.max(1, n)); st.recap = false; st.link = null;
+  st.step = Math.min(G.length, Math.max(1, n)); st.recap = false; st.link = null; if (tell) st.spot = null;
   const g = G[st.step - 1]; st.fresh = tell ? g[0] : null; if (tell) st.sel = g[0]; else if (st.sel && !G.slice(0, st.step).some(x => x[0] == st.sel) && !st.spoil) st.sel = null;
   const before = Object.keys(Q).filter(i => W[i]?.seen).length; draw(); if (Object.keys(Q).filter(i => W[i].seen).length != before) fit();
   const t = $('toast'); clearTimeout(go.t); t.hidden = !tell;
@@ -419,16 +480,19 @@ function go(n, tell) {
 $('next').onclick = () => go(st.step + 1, true);
 $('step').oninput = e => go(+e.target.value, false);
 $('toast').onclick = () => { st.view = 'web'; $('toast').hidden = true; draw(); center(st.sel); };
-$('recap').onclick = () => { st.recap = !st.recap; st.view = 'web'; draw(); fit(); };
+$('recap').onclick = () => { st.recap = !st.recap; st.spot = null; st.view = 'web'; draw(); fit(); };
 $('search').oninput = e => { st.find = e.target.value.trim().toLowerCase(); draw(); fit(); };
 $('zin').onclick = () => zoom(1 / 1.25); $('zout').onclick = () => zoom(1.25); $('zall').onclick = fit;
 $('spoil').onclick = e => { const b = e.target.closest('button'); if (b) { st.spoil = +b.dataset.s; draw(); fit(); } };
 document.querySelector('.tabs').onclick = e => { const v = e.target.closest('.tab'), s = e.target.closest('.state'); if (v) { st.view = v.dataset.view; draw(); fit(); } if (s) { const k = s.dataset.state; st.off.has(k) ? st.off.delete(k) : st.off.add(k); draw(); } };
-for (const v of ['grid', 'log', 'page']) $(v).addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { st.recap = false; st.sel = b.dataset.id; draw(); if (v == 'page' && st.view == 'web') center(st.sel); } });
+$('hero').onchange = e => { st.steps[st.hero] = st.step; st.tracks[st.hero] = st.track; st.hero = +e.target.value; G = GAMES[st.hero]; st.step = st.steps[st.hero]; st.track = st.tracks[st.hero]; st.sel = G[st.step - 1][0]; st.spot = st.link = st.fresh = null; st.recap = false; draw(); fit(); };
+$('page').addEventListener('click', e => { const b = e.target.closest('[data-more]'); if (!b) return; const id = b.dataset.more, k = st.told[id] = (st.told[id] || 0) + 1; if (k > 3) { st.shown.add(id); st.spot = null; st.sel = id; st.view = 'web'; draw(); fit(); } else draw(); });
+$('grid').addEventListener('click', e => { const b = e.target.closest('[data-spot]'); if (b) at(b.dataset.spot); });
+for (const v of ['grid', 'log', 'page']) $(v).addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { st.recap = false; st.spot = null; st.sel = b.dataset.id; draw(); if (v == 'page' && st.view == 'web') center(st.sel); } });
 addEventListener('keydown', e => {
   if (e.target.matches('input') || e.ctrlKey || e.metaKey || e.altKey) return;
-  const v = { 1: 'web', 2: 'grid', 3: 'log' }[e.key], q = e.target.closest?.('.q');
-  if (v) { st.view = v; draw(); fit(); } else if (e.key.toLowerCase() == 's') { st.spoil = (st.spoil + 1) % 3; draw(); fit(); } else if (e.key.toLowerCase() == 'n' && st.step < G.length) go(st.step + 1, true); else if (e.key == 'Escape') { st.link = null; st.recap = false; draw(); } else if (q && (e.key == 'Enter' || e.key == ' ')) { e.preventDefault(); pick(q.dataset.id); }
+  const v = { 1: 'web', 2: 'grid', 3: 'log' }[e.key], q = e.target.closest?.('.q'), sp = e.target.closest?.('.spot');
+  if (v) { st.view = v; draw(); fit(); } else if (e.key.toLowerCase() == 's') { st.spoil = (st.spoil + 1) % 3; draw(); fit(); } else if (e.key.toLowerCase() == 'n' && st.step < G.length) go(st.step + 1, true); else if (e.key == 'Escape') { st.link = null; st.recap = false; draw(); } else if (sp && (e.key == 'Enter' || e.key == ' ')) { e.preventDefault(); at(sp.dataset.spot); } else if (q && (e.key == 'Enter' || e.key == ' ')) { e.preventDefault(); pick(q.dataset.id); }
 });
 addEventListener('resize', fit);
 draw(); fit();
