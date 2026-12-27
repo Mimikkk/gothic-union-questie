@@ -222,6 +222,8 @@ static void TellJournal(bool always) {
   TellStatus();
   TellTopics();
   questie_journal(g_core);
+  // all heroes, their journals and threads: in a file of its own
+  questie_save(g_core);
 }
 
 // ================================================================ the window
@@ -308,6 +310,7 @@ static void OnClosed() {
   if (ogame) ogame->SetShowPlayerStatus(g_bars);
   g_paused = false;
   zinput->ClearKeyBuffer();
+  questie_save(g_core);
 }
 
 static void MoveMouse() {
@@ -333,7 +336,8 @@ void __fastcall ShowJournal_h(void* self, void* edx) {
 }
 
 // ================================================================ heroes and saves
-// The game copies everything in the folder "current" into the slot
+// The game copies everything in the folder "current" into the slot, with every save. So the number is put there once, after a load.
+// Nothing has to be done while saving, where zFastSaveLoad works in a copy of the process
 static std::string HeroFile() {
   if (!ogame || !ogame->savegameManager || !zoptions) return "";
   // -1 = current
@@ -343,18 +347,11 @@ static std::string HeroFile() {
   return SystemDir() + "../" + saves + "/" + slot + "/QUESTIE.SAV";
 }
 
-void __fastcall WriteSavegame_h(oCGame*, void*, int, int);
-static auto Hook_WriteSavegame = Union::CreateHook((void*)At(0x0063AD80, 0x006C5250), &WriteSavegame_h, Union::HookType::Hook_Detours);
-void __fastcall WriteSavegame_h(oCGame* self, void* edx, int slot, int globals) {
-  if (g_enabled && g_core) {
-    TellJournal(true);
-    const unsigned hero = questie_save(g_core);
-    const std::string file = HeroFile();
-    if (FILE* f = file.empty() ? nullptr : fopen(file.c_str(), "wb")) { fprintf(f, "%u", hero); fclose(f); }
-    else Log("!!! %s could not be written", file.c_str());
-    Log("save in slot %d: hero %u", slot, hero);
-  }
-  Hook_WriteSavegame(self, edx, slot, globals);
+static void KeepHero() {
+  const std::string file = HeroFile();
+  if (file.empty()) return;
+  if (FILE* f = fopen(file.c_str(), "wb")) { fprintf(f, "%u", questie_hero(g_core)); fclose(f); }
+  else Log("!!! %s could not be written", file.c_str());
 }
 
 void __fastcall LoadSavegame_h(oCGame*, void*, int, int);
@@ -372,6 +369,7 @@ void __fastcall LoadSavegame_h(oCGame* self, void* edx, int slot, int globals) {
   TellTopics();
   Ready_Reset();
   questie_load(g_core, hero);
+  KeepHero();
   g_mark = JournalMark();
   int topics = 0, entries = 0;
   EachTopic([&](oCLogTopic& t) { topics++; EachEntry(t, [&](oCLogEntry&) { entries++; }); });
@@ -389,6 +387,7 @@ void __fastcall LoadGame_h(oCGame* self, void* edx, int slot, const zSTRING& wor
   TellStatus();
   Ready_Reset();
   questie_new_game(g_core);
+  KeepHero();
   g_mark = 0;
   Log("new game");
 }

@@ -15,7 +15,10 @@ extern "C" {
   void questie_journal(QuestieCore*);
   void questie_load(QuestieCore*, unsigned hero);
   void questie_new_game(QuestieCore*);
-  unsigned questie_save(QuestieCore*);
+  // writes all heroes into the file
+  void questie_save(QuestieCore*);
+  // number of the hero
+  unsigned questie_hero(const QuestieCore*);
   void questie_show(QuestieCore*);
   int questie_is_open(const QuestieCore*);
   int questie_is_typing(const QuestieCore*);

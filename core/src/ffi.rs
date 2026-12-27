@@ -121,10 +121,15 @@ pub extern "C" fn questie_new_game(c: &mut Core) {
     });
 }
 
-/// The game has saved. Gives the number of the hero.
+/// Writes all heroes into the file.
 #[no_mangle]
-pub extern "C" fn questie_save(c: &mut Core) -> u32 {
-    safe(0, || c.game.save())
+pub extern "C" fn questie_save(c: &mut Core) {
+    safe((), || c.game.save());
+}
+
+#[no_mangle]
+pub extern "C" fn questie_hero(c: &Core) -> u32 {
+    c.game.all.heroes[c.game.hero].id
 }
 
 #[no_mangle]

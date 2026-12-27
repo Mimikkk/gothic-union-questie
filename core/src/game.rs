@@ -448,16 +448,17 @@ impl Game {
         self.shown().iter().filter(|t| t.note).map(|t| Note { title: &t.title, thoughts: self.thoughts(t) }).collect()
     }
 
-    /// Writes all heroes. Called when the game has saved.
-    pub fn save(&mut self) -> u32 {
+    /// Writes all heroes. A journal without anything is not worth it.
+    pub fn save(&mut self) {
         let now = self.now;
         let topics = self.topics.clone();
+        if topics.is_empty() {
+            return;
+        }
         let hero = self.me_mut();
         hero.topics = topics;
         (hero.guild, hero.chapter, hero.day) = (now.guild, now.chapter, now.day);
-        let id = hero.id;
         self.write();
-        id
     }
 
     pub fn write(&self) {

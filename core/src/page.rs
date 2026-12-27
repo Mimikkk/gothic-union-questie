@@ -119,6 +119,10 @@ impl Ui {
                 p.text(d, Font::Title, INK.text, self.t("Wybierz zadanie", "Choose a quest"));
                 p.gap(6.0);
                 p.text(d, Font::Text, INK.weak, self.t("Kliknij kółko w sieci. Małe kulki nad nim to twoje myśli, czyli wpisy z dziennika.", "Click a circle in the web. The small beads above it are your thoughts, the entries of the journal."));
+                if self.spoilers == 1 {
+                    p.gap(10.0);
+                    p.text(d, Font::Text, INK.weak, self.t("Romb z liczbą mówi, ile zadań możesz teraz zacząć w tym miejscu. Kliknij go, a zdradzi tyle, o ile poprosisz.", "A diamond says how many quests can begin in that place now. Click it, and it tells as much as you ask for."));
+                }
             }
         }
         self.scrolled(d, SHEET, r, p.y - top + 24.0 * s);
