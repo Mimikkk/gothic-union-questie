@@ -49,7 +49,11 @@ impl Core {
     pub fn new(name: &str, polish: bool, height: f32, file: Option<PathBuf>, files: HashMap<String, Vec<u8>>) -> Core {
         let atlas = Atlas::new(name, scale(height), &files);
         set_colors(atlas.look.colors);
-        let game = Game::new(web(name, &atlas.icons), file);
+        let mut web = web(name, &atlas.icons);
+        if !polish {
+            web.english();
+        }
+        let game = Game::new(web, file);
         let ui = Ui::new(polish, game.all.view, game.all.spoilers);
         Core { name: name.into(), files, atlas, game, ui, open: false, out: vec![], input: Input::default(), topics: vec![] }
     }

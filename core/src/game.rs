@@ -84,6 +84,17 @@ impl Web {
         }
         w
     }
+
+    /// Names of places and sides for a game that is not Polish.
+    pub fn english(&mut self) {
+        let names: HashMap<&str, &str> = include_str!("../../data/names-en.txt").lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once(" = ")).collect();
+        let places = self.quests.iter_mut().map(|q| &mut q.place).chain(self.places.iter_mut().map(|p| &mut p.1));
+        for name in places.chain(self.sides.iter_mut().map(|s| &mut s.0)) {
+            if let Some(n) = names.get(name.as_str()) {
+                *name = n.to_string();
+            }
+        }
+    }
 }
 
 /// Beginning of a waypoint and the name of its place, the longest first.

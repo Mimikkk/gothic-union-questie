@@ -190,3 +190,16 @@ fn a_hero_gets_a_name() {
     assert!(c.open && c.ui.naming.is_none() && c.ui.view == 0);
     assert!(written(&mut c).contains("Bezimienn"));
 }
+
+#[test]
+fn every_place_has_an_english_name() {
+    for game in ["g1", "g2", "archolos"] {
+        let polish = core(game);
+        let english = Core::new(game, false, 1080.0, None, HashMap::new());
+        for (p, e) in polish.game.web.quests.iter().zip(&english.game.web.quests) {
+            assert!(e.place.is_ascii(), "{}", e.place);
+            assert!(p.place.is_empty() || p.place != e.place || ["Silbach", "Araxos"].contains(&e.place.as_str()), "{}", p.place);
+        }
+        assert!(english.game.web.sides.iter().all(|s| s.0.is_ascii()));
+    }
+}

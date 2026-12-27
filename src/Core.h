@@ -10,6 +10,7 @@ enum QuestieKey { QK_CLOSE, QK_TAB, QK_ENTER, QK_UP, QK_DOWN, QK_LEFT, QK_RIGHT,
 extern "C" {
   QuestieCore* questie_new(const char* game, int polish, float height, const char* file);
   void questie_status(QuestieCore*, const QuestieStatus*);
+  void questie_title(QuestieCore*, const char* code, const char* title);
   void questie_topic(QuestieCore*, const char* title, const char* code, int note, int status);
   void questie_entry(QuestieCore*, const char* entry);
   void questie_journal(QuestieCore*);

@@ -174,6 +174,7 @@ QuestieCore* Core() {
   QueryPerformanceFrequency(&f);
   Log("core for '%s' in %.0f ms", *game ? game : "another mod", (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart);
   if (!g_core) { Log("!!! the core did not start"); g_enabled = false; }
+  else for (auto& t : g_codes) questie_title(g_core, t.second.c_str(), t.first.c_str());
   return g_core;
 }
 

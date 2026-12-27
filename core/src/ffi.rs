@@ -78,6 +78,17 @@ pub extern "C" fn questie_status(c: &mut Core, s: &Status) {
     c.game.now = Now { guild: s.guild, chapter: s.chapter, day: s.day, hour: s.hour, minute: s.minute };
 }
 
+/// The title of a quest in the language of the running game, for all of them once after the start.
+#[no_mangle]
+pub extern "C" fn questie_title(c: &mut Core, code: *const c_char, title: *const c_char) {
+    safe((), || {
+        let code = text(code);
+        if let Some(q) = c.game.web.quests.iter_mut().find(|q| q.code == code) {
+            q.title = text(title);
+        }
+    });
+}
+
 /// The journal is told as a whole: topic, its entries, the next topic, and at the end `questie_journal` or `questie_load`.
 #[no_mangle]
 pub extern "C" fn questie_topic(c: &mut Core, title: *const c_char, code: *const c_char, note: i32, status: i32) {
