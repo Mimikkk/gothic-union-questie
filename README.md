@@ -43,7 +43,7 @@ To uninstall, delete `System\Autorun\zQuestie.dll`. The files of your saves stay
 
 ## Good to know
 
-- First version, tested on one PC. A gamepad was not tested.
+- Tested on one PC. A gamepad was not tested.
 - `System\Gothic.ini`, section `[QUESTIE]`: `ReplaceJournal=0` keeps the journal of the game, `Key` is the second key, `Tracker=0` hides the pinned quest.
 - Own sounds: `quest-accept.wav` and `quest-complete.wav` in `System\Questie`.
 - Something looks wrong? Open an issue with `System\zQuestie.log`.
