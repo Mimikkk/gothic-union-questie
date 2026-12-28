@@ -1,4 +1,4 @@
-//! The three views: web, grid and journal.
+//! The views: web, grid, journal, people and notes.
 use crate::atlas::*;
 use crate::draw::*;
 use crate::game::*;
@@ -28,12 +28,20 @@ impl Ui {
         let low = 70.0 * s;
         let z = ((r.w - 170.0 * s) / (x1 - x0).max(1.0)).min((r.h - 170.0 * s - low) / (y1 - y0).max(1.0)).min(1.05 * s);
         let whole = Look { x: (x0 + x1) / 2.0, y: (y0 + y1) / 2.0 + (low / 2.0 - 22.0 * s) / z, z };
+        // Another size of the window, or more room: all of it is seen again
+        if self.whole.is_some_and(|w| w != r) {
+            self.look = None;
+        }
         if let Some(q) = self.center.take() {
+            self.whole = None;
             let at = &g.web.quests[q];
             let z = self.goal.or(self.look).map_or(0.8 * s, |l| l.z.max(0.62 * s));
             let to = Look { x: at.x, y: at.y + 20.0, z };
             self.look.get_or_insert(to);
             self.goal = Some(to);
+        }
+        if self.look.is_none() {
+            self.whole = Some(r);
         }
         let mut look = *self.look.get_or_insert(whole);
         if let Some(to) = self.goal {
@@ -65,9 +73,20 @@ impl Ui {
             self.empty(d, r);
             return;
         }
+        let fresh = self.look.is_none() && self.center.is_none() || self.whole.is_some_and(|w| w != r);
         let look = self.move_look(g, list, &spots, r, s, dt);
         let (mx, my, z) = (r.x + r.w / 2.0, r.y + r.h / 2.0, look.z);
         let at = |x: f32, y: f32| (mx + (x - look.x) * z, my + (y - look.y) * z);
+        // From far away one circle for each place. A little later back than there, so that it does not flicker
+        let names: std::collections::BTreeSet<&str> = list.iter().map(|q| q.quest.place.as_str()).collect();
+        let lone = list.iter().filter(|q| q.quest.place.is_empty()).count();
+        let few = list.len() < 8 || (names.len() + lone) * 5 > list.len() * 4;
+        self.grouped = !few && z < if self.grouped { 0.47 * s } else { 0.41 * s };
+        if self.grouped {
+            self.draw_groups(d, g, list, &names, &hints, r, look, fresh, i);
+            self.web_buttons(d, r, i);
+            return;
+        }
         let class = class_of(z, s);
         let k = z / (ZOOMS[class] * s);
         let atlas = d.atlas;
@@ -132,6 +151,7 @@ impl Ui {
         let circles: Vec<Rect> = list.iter().map(|q| at(q.quest.x, q.quest.y)).map(|(x, y)| around(x, y, RADIUS * z)).collect();
         let near = ((z / s - 0.45) / 0.3).clamp(0.0, 1.0);
         for (name, (x0, x1, top)) in places {
+            let name = &short(name, &names);
             let (x, y) = at((x0 + x1) / 2.0, top);
             let k = (z / s * 1.7).clamp(0.72, 1.0);
             let room = ((x1 - x0 + 330.0) * z).max(190.0 * s);
@@ -256,27 +276,151 @@ impl Ui {
         // What can begin somewhere: a diamond with a number, at a free spot of that place. Until the hero has been there only a "?"
         for (h, &(sx, sy)) in hints.iter().zip(&spots) {
             let (x, y) = at(sx, sy);
-            let tz = z.max(0.68 * s);
-            let size = 38.0 * tz * 0.8;
-            let over = free && (i.x - x).abs() + (i.y - y).abs() < size;
-            let on = matches!(self.chosen, Chosen::Place(q) if g.web.quests[q].place == h.place);
-            let kd = tz / (ZOOMS[class_of(tz, s)] * s) * 0.8;
-            let p = &atlas.zoom[class_of(tz, s)];
-            if on || over {
-                d.centered(x, y, atlas.soft, size * 3.0 / atlas.soft.w, faded(pal().mine, 0.5));
-            }
-            d.centered(x, y, p.diamond, kd, if on || over { pal().text } else { pal().mine });
-            let n = if h.found { h.quests.len().to_string() } else { "?".into() };
-            let w = d.width(Font::Head, &n);
-            d.text(x - w / 2.0, y + 8.0 * s, Font::Head, if on || over { pal().text } else { pal().mine }, &n);
-            if h.found && !list.iter().any(|q| q.quest.place == h.place) {
-                title(d, x, y + size + 14.0 * tz, tz, &h.place, pal().mine, false);
-            }
-            self.hot.push((Rect::new(x - size * 0.7, y - size * 0.7, size * 1.4, size * 1.4), Act::Place(h.quests[0])));
+            let named = h.found && !list.iter().any(|q| q.quest.place == h.place);
+            self.diamond(d, g, h, (x, y), z.max(0.68 * s), named, i);
         }
         self.draw_legend(d, g, &here, !mine.is_empty(), r);
+        self.web_buttons(d, r, i);
+    }
 
-        // Buttons
+    /// Something can begin there: a diamond with a number.
+    #[allow(clippy::too_many_arguments)]
+    fn diamond(&mut self, d: &mut Draw, g: &Game, h: &Hint, (x, y): (f32, f32), tz: f32, named: bool, i: &Input) {
+        let (s, atlas) = (d.atlas.scale, d.atlas);
+        let size = 38.0 * tz * 0.8;
+        let over = d.clip.has(i.x, i.y) && !self.ask && (i.x - x).abs() + (i.y - y).abs() < size;
+        let on = matches!(self.chosen, Chosen::Place(q) if g.web.quests[q].place == h.place);
+        let kd = tz / (ZOOMS[class_of(tz, s)] * s) * 0.8;
+        let p = &atlas.zoom[class_of(tz, s)];
+        if on || over {
+            d.centered(x, y, atlas.soft, size * 3.0 / atlas.soft.w, faded(pal().mine, 0.5));
+        }
+        d.centered(x, y, p.diamond, kd, if on || over { pal().text } else { pal().mine });
+        let n = if h.found { h.quests.len().to_string() } else { "?".into() };
+        let w = d.width(Font::Head, &n);
+        d.text(x - w / 2.0, y + 8.0 * s, Font::Head, if on || over { pal().text } else { pal().mine }, &n);
+        if named {
+            title(d, x, y + size + 14.0 * tz, tz, &h.place, pal().mine, false);
+        }
+        self.hot.push((Rect::new(x - size * 0.7, y - size * 0.7, size * 1.4, size * 1.4), Act::Place(h.quests[0])));
+    }
+
+    /// The web from far away: each place is one circle with the number of its quests, and one line for all threads between two places.
+    #[allow(clippy::too_many_arguments)]
+    fn draw_groups(&mut self, d: &mut Draw, g: &Game, list: &[Seen], names: &std::collections::BTreeSet<&str>, hints: &[Hint], r: Rect, mut look: Look, fresh: bool, i: &Input) {
+        if fresh {
+            // All of it is meant to be seen: as large as it fits, and in the middle
+            for unit in [1.0, 0.9, 0.8, 0.7] {
+                self.unit = unit;
+                let s = d.atlas.scale;
+                let all = groups(d, list, names, r, look, unit);
+                let edge = |f: fn(f32, f32) -> f32, v: &dyn Fn(&Group) -> f32| all.iter().map(v).reduce(f).unwrap();
+                let half = |a: &Group| a.size.max(a.wide / 2.0);
+                let (x0, x1) = (edge(f32::min, &|a| a.x - half(a)), edge(f32::max, &|a| a.x + half(a)));
+                let (y0, y1) = (edge(f32::min, &|a| a.y - a.size), edge(f32::max, &|a| a.y + a.size + a.high + 8.0 * s));
+                let (low, side) = (50.0 * s, 16.0 * s);
+                if x1 - x0 > r.w - 2.0 * side || y1 - y0 > r.h - side - low {
+                    if unit > 0.7 {
+                        continue;
+                    }
+                }
+                look.x += ((x0 + x1) / 2.0 - r.x - r.w / 2.0) / look.z;
+                look.y += ((y0 + y1) / 2.0 - r.y - side - (r.h - side - low) / 2.0) / look.z;
+                self.look = Some(look);
+                break;
+            }
+        }
+        let unit = self.unit;
+        let (s, atlas) = (d.atlas.scale, d.atlas);
+        let at = |x: f32, y: f32| (r.x + r.w / 2.0 + (x - look.x) * look.z, r.y + r.h / 2.0 + (y - look.y) * look.z);
+        let line = 21.0 * s * unit;
+        let all = groups(d, list, names, r, look, unit);
+
+        let mut of: Vec<Option<usize>> = vec![None; g.web.quests.len()];
+        for (k, a) in all.iter().enumerate() {
+            a.quests.iter().for_each(|q| of[q.id] = Some(k));
+        }
+        let chosen = match self.chosen {
+            Chosen::Quest(q) => Some(q).filter(|q| of[*q].is_some()),
+            _ => None,
+        };
+        // Between two places: 0 = helps, 1 = needed, 2 = drawn by the player, 3 = of the chosen quest
+        let mut cords: BTreeMap<(usize, usize), u8> = BTreeMap::new();
+        let id = |t: &str| list.iter().find(|q| q.quest.title == t).map(|q| q.id);
+        let own = g.me().threads.iter().filter_map(|t| Some((id(&t.0)?, id(&t.1)?, 2)));
+        for (a, b, kind) in g.web.threads.iter().map(|t| (t.0, t.1, matches!(t.2, Link::Opens | Link::Finishes) as u8)).chain(own) {
+            let (Some(x), Some(y)) = (of[a], of[b]) else { continue };
+            if x != y {
+                let kind = if chosen.is_some_and(|c| c == a || c == b) { 3 } else { kind };
+                let old = cords.entry((x.min(y), x.max(y))).or_insert(0);
+                *old = kind.max(*old);
+            }
+        }
+        let mut cords: Vec<_> = cords.into_iter().collect();
+        cords.sort_by_key(|c| c.1);
+        for ((a, b), kind) in cords {
+            let (p, q) = ((all[a].x, all[a].y), (all[b].x, all[b].y));
+            let c = match kind {
+                3 => pal().text,
+                2 => pal().mine,
+                1 => faded(pal().thread, if chosen.is_some() { 0.5 } else { 0.8 }),
+                _ => faded(pal().thread, if chosen.is_some() { 0.3 } else { 0.5 }),
+            };
+            let l = ((q.0 - p.0).powi(2) + (q.1 - p.1).powi(2)).sqrt();
+            let n = if kind == 0 { (l / (9.0 * s)).clamp(3.0, 61.0) as usize | 1 } else { 1 };
+            let point = |t: f32| (p.0 + (q.0 - p.0) * t, p.1 + (q.1 - p.1) * t);
+            for j in (0..n).step_by(2) {
+                d.line(point(j as f32 / n as f32), point((j + 1) as f32 / n as f32), if kind == 3 { 2.2 * s } else { 1.4 * s }, c);
+            }
+        }
+
+        let free = r.has(i.x, i.y) && !self.ask;
+        let own = chosen.and_then(|c| of[c]);
+        for (k, a) in all.iter().enumerate() {
+            let hover = free && (i.x - a.x).powi(2) + (i.y - a.y).powi(2) < a.size.powi(2);
+            let on = hover || own == Some(k);
+            let z = a.size / RADIUS;
+            let class = class_of(z, s);
+            let (p, kz) = (&atlas.zoom[class], z / (ZOOMS[class] * s));
+            d.centered(a.x, a.y, p.disc, kz, rgb(0x0b0a09));
+            if on {
+                d.centered(a.x, a.y, p.glow, kz, faded(pal().active, 0.9));
+            }
+            // Gold while something goes on there
+            let going = a.quests.iter().any(|q| q.state == State::Active);
+            let (ring, tint) = if going { (p.gold, 0xffffff) } else if a.quests.iter().all(|q| q.state == State::Unknown) { (p.dashed, pal().weak & 0xffffff) } else { (p.iron, 0xb4d89c) };
+            d.centered(a.x, a.y, ring, kz, rgb(tint));
+            let c = if on || going { pal().text } else { pal().weak };
+            if a.quests[0].quest.place.is_empty() {
+                d.centered(a.x, a.y, p.icons[a.quests[0].quest.icon % p.icons.len()], kz, c);
+            } else {
+                let n = a.quests.len().to_string();
+                let w = d.width(Font::Head, &n) * unit;
+                d.scaled(a.x - w / 2.0, a.y + 8.0 * s * unit, Font::Head, unit, c, &n);
+            }
+            for (j, l) in a.lines.iter().enumerate() {
+                let w = d.width(Font::Text, l) * unit;
+                let (x, y) = ((a.x - w / 2.0).round(), (a.y + a.size + 18.0 * s * unit + line * j as f32).round());
+                // A dark edge, where a line goes through
+                for (dx, dy) in [(-1.0, 0.0), (1.0, 0.0), (0.0, -1.0), (0.0, 1.0)] {
+                    d.scaled(x + dx * 1.5 * s, y + dy * 1.5 * s, Font::Text, unit, faded(NIGHT, 0.8), l);
+                }
+                d.scaled(x, y, Font::Text, unit, c, l);
+            }
+            self.hot.push((around(a.x, a.y, a.size), Act::Group(a.quests[0].id)));
+        }
+        // What can begin: at the circle of its place, or where it is
+        for h in hints {
+            let q = &g.web.quests[h.quests[0]];
+            match all.iter().find(|a| h.found && !h.place.is_empty() && a.quests[0].quest.place == h.place) {
+                Some(a) => self.diamond(d, g, h, (a.x + a.size + 8.0 * s, a.y - a.size * 0.7), 0.6 * s, false, i),
+                None => self.diamond(d, g, h, at(q.x, q.y), 0.68 * s, h.found, i),
+            }
+        }
+    }
+
+    fn web_buttons(&mut self, d: &mut Draw, r: Rect, i: &Input) {
+        let s = d.atlas.scale;
         let label = self.t("Całość", "Whole");
         let widths = [label, "–", "+"].map(|t| self.button_width(d, t));
         let y = r.bottom() - 46.0 * s;
@@ -456,10 +600,7 @@ impl Ui {
     pub fn draw_journal(&mut self, d: &mut Draw, g: &Game, list: &[Seen], r: Rect, i: &Input) {
         let s = d.atlas.scale;
         d.clip = r;
-        let find = self.find.to_lowercase();
-        let fits = |n: &Note| find.is_empty() || n.title.to_lowercase().contains(&find) || n.thoughts.iter().any(|t| t.text.to_lowercase().contains(&find));
-        let notes: Vec<(usize, Note)> = g.notes().into_iter().enumerate().filter(|n| fits(&n.1)).collect();
-        if list.is_empty() && notes.is_empty() {
+        if list.is_empty() {
             self.empty(d, r);
             return;
         }
@@ -467,11 +608,11 @@ impl Ui {
         let follow = self.center.take();
         let top = r.y - self.scroll.get(&JOURNAL).copied().unwrap_or(0.0).round();
         let mut y = top + 6.0 * s;
-        let row = (52.0 * s).round();
-        let head = 44.0 * s;
+        let row = (31.0 * s).round();
+        let head = (44.0 * s).round();
         let order = ordered(list);
         let by: HashMap<usize, &Seen> = list.iter().map(|q| (q.id, q)).collect();
-        for state in STATES {
+        for (k, state) in STATES.into_iter().enumerate() {
             let part: Vec<&Seen> = order.iter().map(|q| by[q]).filter(|q| q.state == state).collect();
             if part.is_empty() {
                 continue;
@@ -481,8 +622,19 @@ impl Ui {
                 State::Unknown => self.t("Jeszcze nieznane", "Not known yet"),
                 s => self.state_name(s),
             };
-            d.text(r.x + 20.0 * s, y + 32.0 * s, Font::Head, pal().text, name);
+            // A click folds them up, then only their number is left
+            let folded = self.folded(g, state);
+            let t = Rect::new(r.x, y.round(), r.w - 18.0 * s, head);
+            let hover = self.over(t, i) && r.has(i.x, i.y);
+            let c = if hover { pal().active } else if folded { pal().weak } else { pal().text };
+            fold(d, r.x + 25.0 * s, y + 25.0 * s, !folded, c);
+            d.text(r.x + 44.0 * s, y + 32.0 * s, Font::Head, c, &format!("{name} ({})", part.len()));
+            self.hot.push((t.and(r), Act::Fold(k)));
             y += head;
+            if folded {
+                d.rect(Rect::new(r.x, y.round(), r.w, 1.0), pal().line);
+                continue;
+            }
             for q in part {
                 if follow == Some(q.id) {
                     let at = y - top;
@@ -494,15 +646,35 @@ impl Ui {
                 y += row;
             }
         }
-        if !notes.is_empty() {
-            d.text(r.x + 20.0 * s, y + 32.0 * s, Font::Head, pal().text, self.t("Notatki", "Notes"));
-            y += head;
-            for (n, x) in &notes {
-                self.row(d, Rect::new(r.x, y.round(), r.w, row), r, x.title, x.thoughts.last().map_or("", |t| t.text), x.thoughts.len(), None, Act::Note(*n), i);
-                y += row;
-            }
-        }
         self.scrolled(d, JOURNAL, r, y - top + 16.0 * s);
+    }
+
+    // ------------------------------------------------------------------ notes
+
+    pub fn draw_notes(&mut self, d: &mut Draw, g: &Game, r: Rect, i: &Input) {
+        let s = d.atlas.scale;
+        d.clip = r;
+        let notes = g.notes();
+        let found = self.found_notes(g);
+        if found.is_empty() {
+            let text = if notes.is_empty() { self.t("Nie masz jeszcze notatek.", "There are no notes yet.") } else { self.t("Nic nie pasuje do filtrów.", "Nothing fits the filters.") };
+            let w = d.width(Font::Head, text);
+            d.text(r.x + (r.w - w) / 2.0, r.y + r.h / 2.0 + 8.0 * s, Font::Head, pal().weak, text);
+            return;
+        }
+        let row = (31.0 * s).round();
+        if let Some(at) = self.center.take().and_then(|c| found.iter().position(|n| *n == c)) {
+            let v = self.scroll.get(&NOTES).copied().unwrap_or(0.0);
+            self.scroll_to(NOTES, v.max((at + 1) as f32 * row + 8.0 * s - r.h).min(at as f32 * row).max(0.0));
+        }
+        let top = r.y - self.scroll.get(&NOTES).copied().unwrap_or(0.0).round();
+        let mut y = top + 8.0 * s;
+        for n in found {
+            let x = &notes[n];
+            self.row(d, Rect::new(r.x, y.round(), r.w, row), r, x.title, x.thoughts.last().map_or("", |t| t.text), x.thoughts.len(), None, Act::Note(n), i);
+            y += row;
+        }
+        self.scrolled(d, NOTES, r, y - top + 16.0 * s);
     }
 
     // ------------------------------------------------------------------ people
@@ -576,20 +748,112 @@ impl Ui {
         }
         d.rect(Rect::new(t.x, t.y, t.w, 1.0), pal().line);
         let dot = if state == Some(State::Unknown) { d.atlas.dot_open } else { d.atlas.dot };
-        d.centered(t.x + 26.0 * s, t.y + 18.0 * s, dot, 1.0, c);
-        let room = t.w - 110.0 * s;
+        d.centered(t.x + 26.0 * s, t.y + t.h / 2.0, dot, 1.0, c);
+        let room = t.w - 104.0 * s;
+        let base = t.y + 21.5 * s;
         let title = d.cut(Font::Text, room, title);
         let strong = on || matches!(state, None | Some(State::Active | State::Failed));
-        d.text(t.x + 44.0 * s, t.y + 23.0 * s, Font::Text, if strong { pal().text } else { pal().weak }, &title);
-        let last = d.cut(Font::Small, room, &last.replace('\n', " "));
-        d.text(t.x + 44.0 * s, t.y + 42.0 * s, Font::Small, faded(pal().weak, 0.85), &last);
+        d.text(t.x + 44.0 * s, base, Font::Text, if strong { pal().text } else { pal().weak }, &title);
+        // The newest entry only where a wide list has room for it
+        let from = 380.0 * s;
+        if room > 2.0 * from && d.width(Font::Text, &title) < from - 16.0 * s {
+            let last = d.cut(Font::Small, room - from, &lines_of(last).replace('\n', " "));
+            d.text(t.x + 44.0 * s + from, base, Font::Small, faded(pal().weak, 0.85), &last);
+        }
         if n > 0 {
             let n = n.to_string();
             let w = d.width(Font::Text, &n);
-            d.text(t.right() - 24.0 * s - w, t.y + 23.0 * s, Font::Text, pal().weak, &n);
+            d.text(t.right() - 24.0 * s - w, base, Font::Text, pal().weak, &n);
         }
         self.hot.push((t.and(r), act));
     }
+}
+
+/// A place in the web from far away: its quests, the middle of its circle on the screen, its size, and the name below it.
+struct Group<'a, 'b> {
+    quests: Vec<&'b Seen<'a>>,
+    x: f32,
+    y: f32,
+    size: f32,
+    lines: Vec<String>,
+    wide: f32,
+    high: f32,
+}
+
+fn groups<'a, 'b>(d: &Draw, list: &'b [Seen<'a>], names: &std::collections::BTreeSet<&str>, r: Rect, look: Look, unit: f32) -> Vec<Group<'a, 'b>> {
+    let s = d.atlas.scale;
+    let at = |x: f32, y: f32| (r.x + r.w / 2.0 + (x - look.x) * look.z, r.y + r.h / 2.0 + (y - look.y) * look.z);
+    // A quest without a place stands for itself
+    let mut by: BTreeMap<(&str, usize), Vec<&Seen>> = BTreeMap::new();
+    for q in list {
+        by.entry((&q.quest.place, if q.quest.place.is_empty() { q.id + 1 } else { 0 })).or_default().push(q);
+    }
+    let line = 21.0 * s * unit;
+    let mut all: Vec<Group> = vec![];
+    for ((place, _), quests) in by {
+        let n = quests.len() as f32;
+        let (x, y) = quests.iter().fold((0.0, 0.0), |a, q| (a.0 + q.quest.x / n, a.1 + q.quest.y / n));
+        let (x, y) = at(x, y);
+        let name = if place.is_empty() { quests[0].quest.title.clone() } else { short(place, names) };
+        let lines = d.wrap(Font::Text, 150.0 * s, &name);
+        let wide = lines.iter().map(|l| d.width(Font::Text, l) * unit).fold(0.0, f32::max);
+        all.push(Group { size: (17.0 + 3.6 * n.sqrt()).min(38.0) * s * unit, high: line * lines.len() as f32, quests, x, y, lines, wide });
+    }
+    // They make room for each other: where two of them meet, both go aside
+    let room = |a: &Group| ((a.wide.max(2.0 * a.size) + 12.0 * s) / 2.0, (2.0 * a.size + a.high + 16.0 * s) / 2.0);
+    for _ in 0..80 {
+        let mut still = true;
+        for a in 0..all.len() {
+            for b in a + 1..all.len() {
+                let ((wa, ha), (wb, hb)) = (room(&all[a]), room(&all[b]));
+                let dx = all[b].x - all[a].x;
+                let dy = all[b].y + all[b].high / 2.0 - all[a].y - all[a].high / 2.0;
+                let (ox, oy) = (wa + wb - dx.abs(), ha + hb - dy.abs());
+                if ox < 0.5 || oy < 0.5 {
+                    continue;
+                }
+                still = false;
+                if ox < oy {
+                    let by = (ox / 2.0).copysign(dx);
+                    all[a].x -= by;
+                    all[b].x += by;
+                } else {
+                    let by = (oy / 2.0).copysign(dy);
+                    all[a].y -= by;
+                    all[b].y += by;
+                }
+            }
+        }
+        if still {
+            break;
+        }
+    }
+    all
+}
+
+/// Some scripts write the end of a line as two letters.
+pub fn lines_of(text: &str) -> String {
+    text.replace("\\n", "\n")
+}
+
+/// Points down when open and to the right when folded up.
+pub fn fold(d: &mut Draw, x: f32, y: f32, open: bool, c: Color) {
+    let s = d.atlas.scale;
+    let (a, b) = (5.0 * s, 3.0 * s);
+    let p = if open { [(-a, -b), (0.0, b), (a, -b)] } else { [(-b, -a), (b, 0.0), (-b, a)] };
+    for k in 0..2 {
+        d.line((x + p[k].0, y + p[k].1), (x + p[k + 1].0, y + p[k + 1].1), 1.8 * s, c);
+    }
+}
+
+/// "City, harbour" is only "Harbour" when several places begin with the city.
+fn short(name: &str, all: &std::collections::BTreeSet<&str>) -> String {
+    let Some((city, rest)) = name.split_once(", ") else { return name.into() };
+    if all.iter().filter(|n| n.split_once(", ").is_some_and(|x| x.0 == city)).count() < 3 {
+        return name.into();
+    }
+    let mut c = rest.chars();
+    c.next().map_or(String::new(), |f| f.to_uppercase().chain(c).collect())
 }
 
 /// The pictures that are large enough for a zoom.

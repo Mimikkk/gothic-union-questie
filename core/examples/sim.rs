@@ -68,7 +68,7 @@ fn main() {
     // The look of any of the games, but always with the quests of Gothic II, so that nothing is given away
     let name = std::env::var("LOOK").unwrap_or("g2".into());
     let mut c = Core::new(&name, true, h, None, files(&name));
-    c.game = Game::new(web("g2", &c.atlas.icons), None);
+    c.game = Game::new(web(&std::env::var("WEB").unwrap_or("g2".into()), &c.atlas.icons), None);
     (c.game.all.compass, c.game.all.marks, c.game.all.chart) = (true, true, true);
     if let Ok(f) = std::env::var("ATLAS") {
         save(&c, &f);
@@ -76,7 +76,7 @@ fn main() {
     println!("start {:?}, atlas full {}", t.elapsed(), c.atlas.full);
     c.game.now = Now { guild: 0, chapter: 1, day: 0, hour: 9, minute: 5 };
     c.game.journal(vec![]);
-    for n in 1..=40 {
+    for n in 1..=if std::env::var("WEB").is_ok() { 0 } else { 40 } {
         c.game.now = Now { guild: if n > 21 { 2 } else { 0 }, chapter: if n > 29 { 2 } else { 1 }, day: n / 6, hour: 7 + n % 14, minute: 12 };
         let j = journal(&c.game.web, n as usize);
         c.journal(j);
@@ -87,7 +87,7 @@ fn main() {
         let (name, value) = step.split_once('=').unwrap_or((step, ""));
         let numbers: Vec<f32> = value.split(',').filter_map(|x| x.parse().ok()).collect();
         match name {
-            "view0" | "view1" | "view2" | "view3" => c.input().keys.push(Key::View(name.as_bytes()[4] - b'0')),
+            "view0" | "view1" | "view2" | "view3" | "view4" => c.input().keys.push(Key::View(name.as_bytes()[4] - b'0')),
             "spoil" => c.ui.spoilers = value.parse().unwrap(),
             "click" => {
                 (c.input().x, c.input().y, c.input().down) = (numbers[0], numbers[1], false);
@@ -123,6 +123,28 @@ fn main() {
                     c.frame(w, h, 0.016, true);
                 }
             }
+            // a long journal: so many quests go on, are done and are notes
+            "many" => {
+                let (on, done) = (numbers[0] as usize, numbers[1] as usize);
+                let long = "Mam to zrobić jeszcze dzisiaj, zanim ktoś inny się tym zajmie. Podobno najlepiej zacząć od karczmy, bo tam wszyscy wszystko wiedzą.";
+                let mut order: Vec<&Quest> = c.game.web.quests.iter().collect();
+                order.sort_by_key(|q| q.chapter);
+                let mut j: Vec<Topic> = order.iter().take(on + done).enumerate().map(|(n, q)| Topic { title: q.title.clone(), code: q.code.clone(), note: false, status: if n * on / (on + done) != (n + 1) * on / (on + done) { 1 } else { 2 }, entries: vec![long.into(); 1 + n % 6] }).collect();
+                j.extend((0..numbers[2] as usize).map(|n| Topic { title: format!("Notatka {n}"), code: format!("N{n}"), note: true, status: 1, entries: vec!["TRUTKA NA SZCZURY\\n-Rdest polny\\n-Smażone mięso".into()] }));
+                c.game.journal(j);
+                c.ui.look = None;
+            }
+            // clicks the first thing of this kind
+            "do" => {
+                let r = c.ui.hot.iter().rev().find(|x| format!("{:?}", x.1).starts_with(value)).expect("nothing to click").0;
+                (c.input().x, c.input().y) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
+                for down in [false, true, false] {
+                    c.input().down = down;
+                    c.frame(w, h, 0.016, true);
+                }
+            }
+            "mouse" => (c.input().x, c.input().y) = (numbers[0], numbers[1]),
+            "part" => c.game.all.paper = vec![numbers[0]; 5],
             "own" => c.game.all.own = true,
             "focus" => c.input().keys.push(Key::Focus),
             "down" => c.input().keys.push(Key::Down),

@@ -8,7 +8,7 @@ struct QuestieVertex { float x, y, z, rhw; unsigned color, specular; float u, v;
 // somebody with a mark: 0 = "!", 1 = "?"; direction and meters from the hero; `flat`: meters without the height; above their head on the screen, size 0 = not to be seen
 // kind: 1 = a new quest, 2 = one can be finished, 4 = one goes on. They can be added
 struct QuestieMark { int kind; float angle, far_, x, y, size, flat; };
-enum QuestieKey { QK_CLOSE, QK_TAB, QK_ENTER, QK_UP, QK_DOWN, QK_LEFT, QK_RIGHT, QK_BACK, QK_IN, QK_OUT, QK_VIEW, QK_FOCUS = QK_VIEW + 4 };
+enum QuestieKey { QK_CLOSE, QK_TAB, QK_ENTER, QK_UP, QK_DOWN, QK_LEFT, QK_RIGHT, QK_BACK, QK_IN, QK_OUT, QK_VIEW, QK_FOCUS = QK_VIEW + 4, QK_PAGEUP, QK_PAGEDOWN, QK_SHUT, QK_VIEW5 };
 
 extern "C" {
   QuestieCore* questie_new(const char* game, int polish, float height, const char* file);

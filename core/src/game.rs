@@ -203,6 +203,12 @@ pub struct Heroes {
     pub zoom: f32,
     /// When a quest is taken and when one is done
     pub sounds: bool,
+    /// How much of the room the paper has in each view, 0 = as usual
+    pub paper: Vec<f32>,
+    /// Views in which the paper has a page of its own, one bit for each
+    pub apart: u32,
+    /// States that are folded up in the journal, one bit for each of `STATES`
+    pub folded: u32,
 }
 
 /// What can be heard. Several changes at once are one sound, and the better news wins.
@@ -216,7 +222,7 @@ pub enum Sound {
 
 impl Default for Heroes {
     fn default() -> Heroes {
-        Heroes { heroes: vec![], view: 0, spoilers: 0, own: false, compass: false, marks: false, chart: false, zoom: 1.0, sounds: false }
+        Heroes { heroes: vec![], view: 0, spoilers: 0, own: false, compass: false, marks: false, chart: false, zoom: 1.0, sounds: false, paper: vec![], apart: 0, folded: 0b01110 }
     }
 }
 

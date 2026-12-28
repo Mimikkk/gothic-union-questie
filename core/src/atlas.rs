@@ -268,12 +268,14 @@ pub struct Atlas {
     pub full: bool,
 }
 
-/// Pin, web, link, end of a link: in a square of 24
-const TOOLS: [&str; 4] = [
+/// Pin, web, link, end of a link, larger, side by side: in a square of 24
+const TOOLS: [&str; 6] = [
     "M9 3h6M10 3v7l-3 4h10l-3-4V3M12 14v7",
     "M6 3a3 3 0 100 6 3 3 0 000-6M18 8a3 3 0 100 6 3 3 0 000-6M8 15a3 3 0 100 6 3 3 0 000-6M9 7l6 3M7 9l1 6M15 13l-5 3",
     "M7 9a4 4 0 100 8 4 4 0 000-8zM11 13h4M19 9v8M15 13h8",
     "M6 6l12 12M18 6L6 18",
+    "M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7",
+    "M4 5h16v14H4zM12 5v14",
 ];
 
 const LETTERS: &str = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\

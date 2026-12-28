@@ -4,7 +4,9 @@ A new quest log for *Gothic I*, *Gothic II: Night of the Raven* and *The Chronic
 
 [![Questie in Gothic I](docs/demo.webp)](docs/demo.mp4)
 
-- **Four views:** a web of quests that belong together, a grid of places and chapters, a journal, and the people who give quests
+- **Five views:** a web of quests that belong together, a grid of places and chapters, a journal, the people who give quests, and your notes
+- The web shows places from far away, and their quests when you come closer
+- Pull the edge of the paper to make it wider, or give all of the room to one side
 - **No spoilers** unless you want them: only what you know, hints, or everything
 - **While playing**, each off until you switch it on: a compass, a small map, "!" and "?" above people, sounds
 - One quest can be pinned to the screen
@@ -27,9 +29,10 @@ To uninstall, delete `System\Autorun\zQuestie.dll`. The files of your saves stay
 |---|---|
 | Key of the journal, or J | open, close |
 | Shift and the key of the journal | the old journal |
-| 1 to 4, or Tab | change the view |
+| 1 to 5, or Tab | change the view |
 | Mouse | drag, zoom with the wheel, choose a quest |
 | Arrows, Enter | next quest, pin it to the screen |
+| Page up, Page down | scroll the paper |
 | + and -, * (number pad) | small map: closer, away, as it was |
 
 | Mark | |

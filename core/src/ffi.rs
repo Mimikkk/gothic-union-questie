@@ -200,10 +200,11 @@ pub extern "C" fn questie_hold(c: &mut Core, ctrl: i32) {
     c.input().ctrl = ctrl != 0;
 }
 
-/// 0 close, 1 tab, 2 enter, 3 up, 4 down, 5 left, 6 right, 7 back, 8 in, 9 out, 10 to 13 the views, 14 the chosen quest in the middle
+/// 0 close, 1 tab, 2 enter, 3 up, 4 down, 5 left, 6 right, 7 back, 8 in, 9 out, 10 to 13 the views, 14 the chosen quest in the middle, 15 and 16 a page
+/// up and down, 17 close whatever is open, 18 the fifth view
 #[no_mangle]
 pub extern "C" fn questie_key(c: &mut Core, key: i32) {
-    const KEYS: [Key; 15] = [Key::Close, Key::Tab, Key::Enter, Key::Up, Key::Down, Key::Left, Key::Right, Key::Back, Key::In, Key::Out, Key::View(0), Key::View(1), Key::View(2), Key::View(3), Key::Focus];
+    const KEYS: [Key; 19] = [Key::Close, Key::Tab, Key::Enter, Key::Up, Key::Down, Key::Left, Key::Right, Key::Back, Key::In, Key::Out, Key::View(0), Key::View(1), Key::View(2), Key::View(3), Key::Focus, Key::PageUp, Key::PageDown, Key::Shut, Key::View(4)];
     if let Some(k) = KEYS.get(key as usize) {
         c.input().keys.push(*k);
     }

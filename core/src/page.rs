@@ -3,6 +3,10 @@ use crate::atlas::*;
 use crate::draw::*;
 use crate::game::*;
 use crate::ui::*;
+use crate::views::{fold, lines_of};
+
+/// More links than this are folded up at first
+const TIES: usize = 6;
 
 /// Writes from top to bottom.
 struct Pen {
@@ -38,7 +42,7 @@ impl Pen {
             self.y += 19.0 * s;
             d.text(x, self.y - 4.0 * s, Font::InkSmall, INK.metal, &format!("{day} {}, {}:00", w.day + 1, w.hour));
         }
-        for l in d.wrap(Font::Ink, self.w - 22.0 * s, text) {
+        for l in d.wrap(Font::Ink, self.w - 22.0 * s, &lines_of(text)) {
             self.y += 23.5 * s;
             if self.seen() {
                 d.text(x, self.y.round() - 5.0 * s, Font::Ink, INK.text, &l);
@@ -73,7 +77,7 @@ impl Ui {
         d.clip = r;
         self.hot.push((all, Act::Nothing));
         let top = r.y - self.scroll.get(&SHEET).copied().unwrap_or(0.0).round();
-        let mut p = Pen { r, x: r.x + 12.0 * s, w: r.w - 26.0 * s, y: top + 4.0 * s, s };
+        let mut p = Pen { r, x: r.x + 12.0 * s, w: r.w - 38.0 * s, y: top + 4.0 * s, s };
         let day = self.t("dzień", "day");
 
         match self.chosen {
@@ -274,9 +278,22 @@ impl Ui {
             return;
         }
         p.gap(8.0);
-        p.text(d, Font::Ink, INK.weak, self.t("Powiązania", "Links"));
+        let name = self.t("Powiązania", "Links");
+        let many = ties.len() > TIES;
+        if many {
+            let t = Rect::new(p.x, p.y + 2.0 * s, p.w, 25.0 * s);
+            let c = if self.over(t, i) && p.r.has(i.x, i.y) { INK.text } else { INK.weak };
+            p.gap(24.0);
+            if p.seen() {
+                fold(d, p.x + 6.0 * s, p.y - 11.0 * s, self.ties, c);
+                d.text(p.x + 20.0 * s, p.y.round() - 5.0 * s, Font::Ink, c, &format!("{name} ({})", ties.len()));
+            }
+            self.hot.push((t.and(p.r), Act::Ties));
+        } else {
+            p.text(d, Font::Ink, INK.weak, name);
+        }
         let mut last = u8::MAX;
-        for (n, word, other, there) in ties {
+        for (n, word, other, there) in ties.into_iter().filter(|_| !many || self.ties).collect::<Vec<_>>() {
             if n != last {
                 p.text(d, Font::InkSmall, INK.metal, word);
                 last = n;

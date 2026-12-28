@@ -15,7 +15,7 @@
 #include <unordered_map>
 #include <vector>
 
-#define ZQ_VERSION "0.1.1"
+#define ZQ_VERSION "0.2.0"
 
 HOOKSPACE(zQuestie, GetGameVersion() == ENGINE_VERSION);
 
@@ -279,6 +279,8 @@ void Press(int key) {
     case KEY_LEFTARROW: questie_key(g_core, QK_LEFT); return;
     case KEY_RIGHTARROW: questie_key(g_core, QK_RIGHT); return;
     case KEY_BACKSPACE: questie_key(g_core, QK_BACK); return;
+    case KEY_PRIOR: questie_key(g_core, QK_PAGEUP); return;
+    case KEY_NEXT: questie_key(g_core, QK_PAGEDOWN); return;
 
     case KEY_LCONTROL: case KEY_RCONTROL: if (!typing) questie_key(g_core, QK_FOCUS); return;
     default: break;
@@ -287,12 +289,13 @@ void Press(int key) {
   if (typing) { Type(key); return; }
   // The key that opens it closes it as well, but not with the same press
   if ((g_key && key == g_key) || zinput->IsBinded(GAME_SCREEN_LOG, (unsigned short)key)) {
-    if (GetTickCount64() - g_openedAt > 250) questie_key(g_core, QK_CLOSE);
+    if (GetTickCount64() - g_openedAt > 250) questie_key(g_core, QK_SHUT);
     return;
   }
   if (key == KEY_ADD || key == KEY_EQUALS) questie_key(g_core, QK_IN);
   if (key == KEY_SUBTRACT || key == KEY_MINUS) questie_key(g_core, QK_OUT);
   if (key >= KEY_1 && key <= KEY_4) questie_key(g_core, QK_VIEW + key - KEY_1);
+  if (key == KEY_5) questie_key(g_core, QK_VIEW5);
 }
 
 int Catcher::HandleEvent(int key) {

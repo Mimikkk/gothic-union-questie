@@ -406,6 +406,12 @@ void Test_OnFrame() {
     TestWheel(atoi(s.rest.c_str()));
     wait = 40;
   }
+  // the wheel only as a message of Windows, for a mouse that the engine does not hear: "told <notches>"
+  else if (s.op == "told") {
+    g_testing = false;
+    PostMessageA(GameWindow(), WM_MOUSEWHEEL, MAKEWPARAM(0, atoi(s.rest.c_str()) * WHEEL_DELTA), 0);
+    wait = 40;
+  }
   else if (s.op == "where") Log("TEST mouse at %.0f %.0f, open %d", g_mouseX, g_mouseY, questie_is_open(Core()));
   // the engine throws its pictures out, as after it has made the screen again. Ours have no file to come back from
   else if (s.op == "purge") { zresMan->PurgeCaches(zCTexture::classDef); Log("TEST pictures thrown out"); wait = 60; }

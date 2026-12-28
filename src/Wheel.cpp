@@ -4,7 +4,9 @@
 // with "+=": of several notches in one picture only the last one is left. So this one instruction is replaced by a call that also adds.
 //
 // How much one notch is depends on the dinput.dll next to the game. DirectInput says 120. GRawInput says how many lines Windows
-// would scroll, mostly 3.
+// would scroll, mostly 3. Other files may say something else, so the size of what really comes decides in the end.
+//
+// Where the engine never sees the wheel, the messages of Windows are taken instead.
 
 #include <Windows.h>
 #include <Union/Hook.h>
@@ -17,6 +19,16 @@ namespace ENGINE {
 static int* const g_engineWheel = (int*)At(0x0086CCB4, 0x008D1664);
 static int g_sum = 0;
 static bool g_adds = false;
+// Notches from the messages of Windows, until the engine has seen one itself
+static float g_told = 0;
+static bool g_seen = false;
+static HHOOK g_listener = nullptr;
+
+static LRESULT CALLBACK Listen(int code, WPARAM taken, LPARAM about) {
+  const MSG* m = (const MSG*)about;
+  if (code == HC_ACTION && taken == PM_REMOVE && m->message == WM_MOUSEWHEEL && !g_seen) g_told += GET_WHEEL_DELTA_WPARAM(m->wParam) / (float)WHEEL_DELTA;
+  return CallNextHookEx(g_listener, code, taken, about);
+}
 
 // in place of "mov [g_engineWheel], eax". Nothing else may change, also not the flags
 static __declspec(naked) void AddWheel() {
@@ -36,6 +48,7 @@ static void Prepare() {
   static bool done = false;
   if (done) return;
   done = true;
+  g_listener = SetWindowsHookExA(WH_GETMESSAGE, &Listen, nullptr, GetCurrentThreadId());
   unsigned char* at = (unsigned char*)At(0x004C8003, 0x004D3E6A);
   unsigned char was[5] = { 0xA3 }, now[5] = { 0xE8 };
   memcpy(was + 1, &g_engineWheel, 4);
@@ -51,8 +64,18 @@ static void Prepare() {
   g_adds = true;
 }
 
-static float Notch() {
+static float Notch(int came) {
   static float notch = 0;
+  static bool sure = false;
+  // Lines and not parts of 120, or the other way round
+  if (notch && came && !sure) {
+    const int size = abs(came);
+    const float was = notch;
+    if (notch == 120 && size < 15) notch = (float)size;
+    else if (notch < 15 && size >= 120 && size % 120 == 0) notch = 120;
+    sure = true;
+    if (notch != was) Log("one notch of the wheel is %.0f and not %.0f", notch, was);
+  }
   if (notch) return notch;
   notch = 120;
   const HMODULE input = GetModuleHandleA("dinput.dll");
@@ -70,12 +93,21 @@ float TakeWheel() {
   Prepare();
   const int sum = g_adds ? g_sum : *g_engineWheel;
   g_sum = 0;
-  return sum / Notch();
+  // The last single piece says how large one is, the sum can be several
+  const float notches = sum / Notch(sum && *g_engineWheel ? *g_engineWheel : sum), told = g_told;
+  g_told = 0;
+  if (sum) {
+    g_seen = true;
+    return notches;
+  }
+  static bool said = false;
+  if (told && !g_seen && !said) { said = true; Log("the wheel comes from the messages of Windows"); }
+  return g_seen ? 0 : told;
 }
 
 void TestWheel(int notches) {
   Prepare();
-  const int one = (int)(notches < 0 ? -Notch() : Notch());
+  const int one = (int)(notches < 0 ? -Notch(0) : Notch(0));
   // one by one, as the engine reads them
   for (int i = 0; i < abs(notches); i++) { *g_engineWheel = one; g_sum += one; }
 }
