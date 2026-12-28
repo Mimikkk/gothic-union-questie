@@ -925,11 +925,11 @@ impl Ui {
 
         self.panel = Rect::default();
         if self.settings {
-            self.draw_settings(d, g, r.right() - 26.0 * s, y + h + 4.0 * s, i);
+            self.draw_settings(d, g, r.x + 10.0 * s, r.right() - 26.0 * s, y + h + 4.0 * s, i);
         }
     }
 
-    fn draw_settings(&mut self, d: &mut Draw, g: &Game, right: f32, top: f32, i: &Input) {
+    fn draw_settings(&mut self, d: &mut Draw, g: &Game, left: f32, right: f32, top: f32, i: &Input) {
         let s = d.atlas.scale;
         let edge = d.atlas.small_band() + 12.0 * s;
         let rows: [(&str, &str, bool, Act); 8] = [
@@ -945,14 +945,21 @@ impl Ui {
         // Before which row
         let heads = [(0, self.t("Ile zdradzać", "How much to tell")), (3, self.t("Podczas gry", "While playing")), (7, self.t("Dodatki", "More"))];
         let (row, head) = ((50.0 * s).round(), (34.0 * s).round());
-        let text = rows.iter().map(|r| d.width(Font::Text, r.0).max(d.width(Font::Small, r.1))).fold(0.0, f32::max);
-        let w = text + 34.0 * s + 2.0 * edge;
-        let r = Rect::new((right - w).round(), top.round(), w.round(), (row * rows.len() as f32 + head * heads.len() as f32 + 2.0 * edge - 8.0 * s).round());
+        // Never wider than the place beside the left column: what is too long goes on in the next line
+        let around = 34.0 * s + 2.0 * edge;
+        let text = rows.iter().map(|r| d.width(Font::Text, r.0).max(d.width(Font::Small, r.1))).fold(0.0, f32::max).min(right - left - around);
+        let w = text + around;
+        // The sum of the words differs from the whole line by a rounding
+        let what: Vec<Vec<String>> = rows.iter().map(|r| d.wrap(Font::Small, text + 0.5, r.1)).collect();
+        let line = (18.0 * s).round();
+        let more: usize = what.iter().map(|l| l.len() - 1).sum();
+        let r = Rect::new((right - w).round(), top.round(), w.round(), (row * rows.len() as f32 + line * more as f32 + head * heads.len() as f32 + 2.0 * edge - 8.0 * s).round());
         self.panel = r;
         d.panel(r, 1.0);
         self.hot.push((r, Act::Nothing));
         let mut y = r.y + edge;
-        for (k, (name, what, on, act)) in rows.into_iter().enumerate() {
+        for (k, (name, _, on, act)) in rows.into_iter().enumerate() {
+            let row = row + line * (what[k].len() - 1) as f32;
             if let Some((_, text)) = heads.iter().find(|h| h.0 == k) {
                 d.text(r.x + edge, y + 16.0 * s, Font::Tab, pal().active, text);
                 y += head;
@@ -965,7 +972,9 @@ impl Ui {
             let dot = if on { d.atlas.dot } else { d.atlas.dot_open };
             d.centered(t.x + 16.0 * s, t.y + 16.0 * s, dot, 1.0, if on { pal().active } else { pal().weak });
             d.text(t.x + 34.0 * s, t.y + 21.0 * s, Font::Text, if on || hover { rgb(0xffffff) } else { pal().text }, name);
-            d.text(t.x + 34.0 * s, t.y + 40.0 * s, Font::Small, pal().weak, what);
+            for (n, l) in what[k].iter().enumerate() {
+                d.text(t.x + 34.0 * s, t.y + 40.0 * s + line * n as f32, Font::Small, pal().weak, l);
+            }
             self.hot.push((t, act));
             y += row;
         }

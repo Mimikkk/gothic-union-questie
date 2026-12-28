@@ -596,3 +596,32 @@ fn the_picture_is_given_away_once() {
     c.frame(3440.0, 1440.0, 0.016, true);
     assert!(!c.atlas.pixels.p.is_empty());
 }
+
+#[test]
+fn the_settings_fit_beside_the_column() {
+    // The letters of the game are wider than those of the tests. A narrow window is the same case
+    for polish in [true, false] {
+        for (w, h) in [(1920.0, 1080.0), (1280.0, 720.0), (1024.0, 768.0), (800.0, 600.0), (3440.0, 1440.0), (1200.0, 1080.0), (1050.0, 1080.0)] {
+            let mut c = Core::new("g2", polish, h, None, HashMap::new());
+            c.show();
+            for _ in 0..200 {
+                c.frame(w, h, 0.016, true);
+            }
+            let find = |c: &Core, a: Act| c.ui.hot.iter().rev().find(|x| x.1 == a).expect("not there").0;
+            let r = find(&c, Act::Settings);
+            (c.input().x, c.input().y) = (r.x + r.w / 2.0, r.y + r.h / 2.0);
+            for down in [false, true, false] {
+                c.input().down = down;
+                c.frame(w, h, 0.016, true);
+            }
+            let column = find(&c, Act::View(0)).right();
+            let mut below = 0.0;
+            for a in [Act::Spoil(0), Act::Spoil(1), Act::Spoil(2), Act::Compass, Act::Marks, Act::Chart, Act::Sounds, Act::Own] {
+                let r = find(&c, a);
+                assert!(r.x >= column - 1.0, "{w} x {h}: {a:?} begins at {} under the left column, which ends at {column}", r.x);
+                assert!(r.y >= below - 1.0 && r.bottom() <= h, "{w} x {h}: {a:?} from {} to {}", r.y, r.bottom());
+                below = r.bottom();
+            }
+        }
+    }
+}
