@@ -1,7 +1,7 @@
 // Tests inside the real game, switched on by the environment variable ZQUESTIE_TEST: the path of a file with one step in each line.
 //   load <slot> | key-journal | tab <times> [min] | purge | hog <MB> | save <slot> | wait <frames> | open | press <key code> | mouse <x> <y> (parts of the screen) | glide <x> <y> <pictures> | click <x> <y> | drag <x> <y>
 //   key <scan code> | move <x> <y> | button <1 or 0> | wheel <n>: the real ones, through Windows
-//   spin <notches of the wheel> | type <text> | clear | fill <lines> <file> | more <lines> <file> | expect <lines> <file> | hero <keep, is or not> <name> | shot <name> | time | spoil <level> | topic <title>;<entry> | journal | memory | quit
+//   spin <notches of the wheel> | kept <notches> | told <notches> | took | type <text> | clear | fill <lines> <file> | more <lines> <file> | expect <lines> <file> | hero <keep, is or not> <name> | shot <name> | time | spoil <level> | topic <title>;<entry> | journal | memory | quit
 //   zoom <1, -1 or 0> | set <variable> <number or day> | tell <dialog> | give <item> <number>
 #include <Windows.h>
 #include <Psapi.h>
@@ -412,6 +412,13 @@ void Test_OnFrame() {
     PostMessageA(GameWindow(), WM_MOUSEWHEEL, MAKEWPARAM(0, atoi(s.rest.c_str()) * WHEEL_DELTA), 0);
     wait = 40;
   }
+  // the wheel where the engine keeps it, without the changed instruction: so does ZMOUSEFIX.DLL of Union, which has an UpdateMouse of its own
+  else if (s.op == "kept") {
+    g_testing = false;
+    TestKept(atoi(s.rest.c_str()));
+    wait = 40;
+  }
+  else if (s.op == "took") Log("TEST the window got %.1f notches", TestTook());
   else if (s.op == "where") Log("TEST mouse at %.0f %.0f, open %d", g_mouseX, g_mouseY, questie_is_open(Core()));
   // the engine throws its pictures out, as after it has made the screen again. Ours have no file to come back from
   else if (s.op == "purge") { zresMan->PurgeCaches(zCTexture::classDef); Log("TEST pictures thrown out"); wait = 60; }

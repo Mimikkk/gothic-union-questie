@@ -6,7 +6,10 @@
 // How much one notch is depends on the dinput.dll next to the game. DirectInput says 120. GRawInput says how many lines Windows
 // would scroll, mostly 3. Other files may say something else, so the size of what really comes decides in the end.
 //
-// Where the engine never sees the wheel, the messages of Windows are taken instead.
+// ZMOUSEFIX.DLL of Union (it comes with Archolos and is on unless SystemPack.ini says otherwise) reads the mouse in place of the engine.
+// The changed instruction never runs then, but the last piece still lies where the engine keeps it. So that is taken when nothing was added.
+//
+// Where nobody writes the wheel down, the messages of Windows are taken instead.
 
 #include <Windows.h>
 #include <Union/Hook.h>
@@ -18,7 +21,6 @@ namespace ENGINE {
 
 static int* const g_engineWheel = (int*)At(0x0086CCB4, 0x008D1664);
 static int g_sum = 0;
-static bool g_adds = false;
 // Notches from the messages of Windows, until the engine has seen one itself
 static float g_told = 0;
 static bool g_seen = false;
@@ -61,7 +63,6 @@ static void Prepare() {
   memcpy(at, now, 5);
   VirtualProtect(at, 5, old, &old);
   FlushInstructionCache(GetCurrentProcess(), at, 5);
-  g_adds = true;
 }
 
 static float Notch(int came) {
@@ -89,12 +90,13 @@ static float Notch(int came) {
   return notch;
 }
 
-float TakeWheel() {
+static float Take() {
   Prepare();
-  const int sum = g_adds ? g_sum : *g_engineWheel;
-  g_sum = 0;
+  const int last = *g_engineWheel, sum = g_sum ? g_sum : last;
+  // Each piece counts once, also when the mouse is not read again before the next question
+  g_sum = *g_engineWheel = 0;
   // The last single piece says how large one is, the sum can be several
-  const float notches = sum / Notch(sum && *g_engineWheel ? *g_engineWheel : sum), told = g_told;
+  const float notches = sum / Notch(last ? last : sum), told = g_told;
   g_told = 0;
   if (sum) {
     g_seen = true;
@@ -105,11 +107,31 @@ float TakeWheel() {
   return g_seen ? 0 : told;
 }
 
+static float g_took = 0;
+
+float TakeWheel() {
+  const float notches = Take();
+  g_took += notches;
+  return notches;
+}
+
+// All that the window has got since the last question
+float TestTook() {
+  const float all = g_took;
+  g_took = 0;
+  return all;
+}
+
 void TestWheel(int notches) {
   Prepare();
   const int one = (int)(notches < 0 ? -Notch(0) : Notch(0));
   // one by one, as the engine reads them
   for (int i = 0; i < abs(notches); i++) { *g_engineWheel = one; g_sum += one; }
+}
+
+void TestKept(int notches) {
+  Prepare();
+  *g_engineWheel = (int)(notches * Notch(0));
 }
 
 } // namespace ENGINE

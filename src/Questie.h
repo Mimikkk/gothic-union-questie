@@ -32,6 +32,8 @@ namespace ENGINE {
   // Wheel.cpp: notches of the wheel since the last call, and for tests: as if the mouse had sent them
   float TakeWheel();
   void TestWheel(int notches);
+  void TestKept(int notches);
+  float TestTook();
   // Ready.cpp
   // Several can be true for one person: a new quest, one that can be finished, one that goes on
   enum Mark { MARK_NONE = 0, MARK_BEGIN = 1, MARK_END = 2, MARK_GOING = 4 };
