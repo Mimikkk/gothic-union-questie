@@ -87,7 +87,7 @@ impl Draw<'_> {
         self.four([(k.x, k.y), (k.right(), k.y), (k.right(), k.bottom()), (k.x, k.bottom())], [(u0, v0), (u1, v0), (u1, v1), (u0, v1)], [c; 4]);
     }
 
-    fn four(&mut self, p: [(f32, f32); 4], t: [(f32, f32); 4], c: [Color; 4]) {
+    pub(crate) fn four(&mut self, p: [(f32, f32); 4], t: [(f32, f32); 4], c: [Color; 4]) {
         // This direction is the front for GD3D11. The others are told to draw both sides
         for i in [0, 2, 1, 0, 3, 2] {
             // Pixels of Direct3D 7 have their middle at whole numbers
@@ -184,6 +184,88 @@ impl Draw<'_> {
                 }
             }
         }
+    }
+
+    /// A small part with the frame of the game around it, dark inside. Without the picture of the frame a plain line.
+    pub fn panel(&mut self, r: Rect, a: f32) {
+        let (corner, scale, tiled) = self.atlas.framing();
+        let band = self.atlas.small_band();
+        self.rect(r.inset((band * 0.6).round()), faded(rgb(0x12110f), a * 0.94));
+        if self.atlas.frame.w < 1.0 {
+            return self.frame(r, 1.0, faded(self.atlas.look.colors.metal, a));
+        }
+        self.slices(r, self.atlas.frame, corner, scale * self.atlas.small(), tiled, faded(rgb(0xffffff), a));
+    }
+
+    /// Only the frame of such a part.
+    pub fn border(&mut self, r: Rect) {
+        let (corner, scale, tiled) = self.atlas.framing();
+        if self.atlas.frame.w < 1.0 {
+            return self.frame(r, 1.0, self.atlas.look.colors.metal);
+        }
+        // The picture has a broad dark edge inside its metal: only the metal
+        let (s, scale, c) = (self.atlas.frame, scale * self.atlas.small(), rgb(0xffffff));
+        let band = self.atlas.look.band * s.w / 512.0;
+        let (e, b) = ((corner * scale).round(), (band * scale).round());
+        let (mw, mh) = (s.w - 2.0 * corner, s.h - 2.0 * corner);
+        for end in [false, true] {
+            let (y, sy) = if end { (r.bottom() - b, s.h - band) } else { (r.y, 0.0) };
+            self.picture(Rect::new(r.x, y, e, b), s.part(0.0, sy, corner, band), c);
+            self.picture(Rect::new(r.right() - e, y, e, b), s.part(s.w - corner, sy, corner, band), c);
+            let (x, sx) = if end { (r.right() - b, s.w - band) } else { (r.x, 0.0) };
+            self.picture(Rect::new(x, r.y + b, b, e - b), s.part(sx, band, band, corner - band), c);
+            self.picture(Rect::new(x, r.bottom() - e, b, e - b), s.part(sx, s.h - corner, band, corner - band), c);
+            let n = |long: f32, one: f32| if tiled { (long / (one * scale)).round().max(1.0) } else { 1.0 };
+            let (across, down) = (n(r.w - 2.0 * e, mw), n(r.h - 2.0 * e, mh));
+            for k in 0..across as usize {
+                let mut p = s.part(corner, sy, mw, band);
+                if k % 2 == 1 {
+                    (p.u0, p.u1) = (p.u1, p.u0);
+                }
+                let step = (r.w - 2.0 * e) / across;
+                self.picture(Rect::new(r.x + e + k as f32 * step, y, step, b), p, c);
+            }
+            for k in 0..down as usize {
+                let mut p = s.part(sx, corner, band, mh);
+                if k % 2 == 1 {
+                    (p.v0, p.v1) = (p.v1, p.v0);
+                }
+                let step = (r.h - 2.0 * e) / down;
+                self.picture(Rect::new(x, r.y + e + k as f32 * step, b, step), p, c);
+            }
+        }
+    }
+
+    /// The bar of the game that lies under buttons. `c` makes it darker, or lets it fade.
+    pub fn bar(&mut self, r: Rect, c: Color) {
+        let b = self.atlas.button;
+        let s = self.atlas.scale;
+        self.rect(r.inset(2.0 * s), faded(rgb(0x0e0d0c), (c >> 24) as f32 / 255.0));
+        if b.w < 1.0 {
+            return self.frame(r, 1.0, self.atlas.look.colors.metal);
+        }
+        // Only the ends keep their form
+        let end = self.atlas.ends().0 * b.w / 128.0;
+        // A bar for two lines gets no wider ends
+        let e = (end * r.h.min(36.0 * s) / b.h).min(r.w / 2.0).round();
+        self.picture(Rect::new(r.x, r.y, e, r.h), b.part(0.0, 0.0, end, b.h), c);
+        self.picture(Rect::new(r.x + e, r.y, r.w - 2.0 * e, r.h), b.part(end, 0.0, b.w - 2.0 * end, b.h), c);
+        self.picture(Rect::new(r.right() - e, r.y, e, r.h), b.part(b.w - end, 0.0, end, b.h), c);
+    }
+
+    /// A dark groove, and in it a piece of the line of the game that says where one is.
+    pub fn scrollbar(&mut self, r: Rect, y: f32, h: f32) {
+        self.rect(r, 0x70_000000);
+        let old = self.clip;
+        self.clip = Rect::new(old.x, y, old.w, h).and(old);
+        if self.atlas.down.w < 1.0 {
+            self.rect(Rect::new(r.x, y, r.w, h), self.atlas.look.colors.metal);
+        } else {
+            let s = self.atlas.down;
+            self.rect(Rect::new(r.x, y, r.w, h), self.atlas.look.colors.metal);
+            self.picture(Rect::new(r.x, y, r.w, h), s, rgb(0xffffff));
+        }
+        self.clip = old;
     }
 
     /// A line of the game between two parts, from left to right.

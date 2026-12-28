@@ -161,6 +161,8 @@ pub struct Letters {
     pub image: Image,
     /// Left, top, width, height in pixels, by the code of the letter
     pub at: Vec<(f32, f32, f32, f32)>,
+    /// The way to the next letter, in the same pixels
+    pub wide: Vec<f32>,
     /// Height of a capital letter and the place of the base line in a cell
     pub cap: f32,
     pub base: f32,
@@ -173,6 +175,8 @@ impl Letters {
         for _ in 0..2 {
             p += fnt[p..].iter().position(|b| *b == b'\n')? + 1;
         }
+        let high = u32::from_le_bytes(fnt.get(p..p + 4)?.try_into().ok()?) as f32;
+        let widths = fnt.get(p + 8..p + 8 + 256)?;
         let uv = fnt.get(p + 8 + 256..p + 8 + 256 + 4096)?;
         let f = |i: usize| f32::from_le_bytes(uv[i * 4..i * 4 + 4].try_into().unwrap());
         let (w, h) = (image.w as f32, image.h as f32);
@@ -188,7 +192,10 @@ impl Letters {
         });
         let rows: Vec<usize> = (0..gh as usize).filter(|&r| solid(r)).collect();
         let (top, bottom) = (*rows.first()? as f32, *rows.last()? as f32 + 1.0);
-        Some(Letters { cap: bottom - top, base: bottom, image, at })
+        // The engine leaves one pixel between two letters. Its pixels are those of the height that the file names
+        let k = gh / high.max(1.0);
+        let wide = widths.iter().map(|&w| (w as f32 + 1.0) * k).collect();
+        Some(Letters { cap: bottom - top, base: bottom, image, at, wide })
     }
 }
 

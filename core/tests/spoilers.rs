@@ -23,7 +23,7 @@ fn written(c: &mut Core) -> String {
     let all = Rc::new(RefCell::new(vec![]));
     for _ in 0..3 {
         c.ui.written = Some(all.clone());
-        c.frame(1920.0, 1080.0, 0.016, true, true);
+        c.frame(1920.0, 1080.0, 0.016, true);
     }
     let text = all.borrow().join(" ");
     text
@@ -45,22 +45,20 @@ fn check(game: &str, level: u8) {
     let count = c.game.web.quests.len();
     let look = |c: &mut Core, what: &str| {
         let text = written(c);
-        assert!(text.contains("Questie"), "nothing was written in {what}");
+        assert!(text.contains("Zadania"), "nothing was written in {what}");
         for t in &hidden {
             assert!(!text.contains(t.as_str()), "{game}, level {level}, {what}: a hidden quest is shown");
         }
     };
-    for view in 0..3 {
+    for view in 0..4 {
         c.input().keys.push(Key::View(view));
-        c.frame(1920.0, 1080.0, 0.016, true, true);
+        c.frame(1920.0, 1080.0, 0.016, true);
         for q in 0..count {
             // Even when something hidden is chosen, as after a change of the level
             c.ui.chosen = if q % 2 == 0 { Chosen::Quest(q) } else { Chosen::Place(q) };
             look(&mut c, &format!("view {view} with quest {q}"));
         }
-        c.ui.recap = true;
-        look(&mut c, "where was I");
-        c.ui.recap = false;
+
         // Searching for a hidden name finds nothing
         for t in hidden.iter().take(20) {
             c.ui.find = t[..t.char_indices().nth(5).unwrap().0].to_string();
@@ -74,10 +72,9 @@ fn check(game: &str, level: u8) {
 
 fn look_overlay(c: &mut Core, hidden: &[String]) {
     c.game.walk("NW_CITY_HABOUR_01");
-    c.ui.arrive(&c.game);
     let all = Rc::new(RefCell::new(vec![]));
     c.ui.written = Some(all.clone());
-    c.frame(1920.0, 1080.0, 0.5, true, true);
+    c.frame(1920.0, 1080.0, 0.5, true);
     let text = all.borrow().join(" ");
     assert!(hidden.iter().all(|t| !text.contains(t.as_str())), "a message shows a hidden quest");
 }
@@ -135,27 +132,25 @@ fn heroes_stay_apart() {
     let first = c.game.all.heroes[c.game.hero].id;
     c.game.new_hero();
     c.game.journal(b.clone());
-    c.game.me_mut().revealed.push("Joe".into());
+    c.game.me_mut().told.insert("Joe".into(), 2);
     c.game.save();
     let second = c.game.all.heroes[c.game.hero].id;
     assert_ne!(first, second);
     // Another start of the game: by the number in the save, and without it by the journal
     let mut c = make();
     c.game.load_hero(first, &a);
-    assert!(c.game.me().revealed.is_empty());
+    assert!(c.game.me().told.is_empty());
     c.game.load_hero(0, &b);
     assert_eq!(c.game.me().id, second);
-    assert_eq!(c.game.me().revealed, ["Joe"]);
+    assert_eq!(c.game.me().told["Joe"], 2);
     // An older save of the same hero: the entries keep their time
     c.game.load_hero(0, &[topic("Dowody", &["a"])]);
     assert_eq!(c.game.me().id, first);
-    // Looking at the other one shows their journal and changes nothing
-    let other = c.game.all.heroes.iter().position(|h| h.id == second).unwrap();
-    c.game.look_at(other);
+    // The other one: their own journal
+    c.game.load_hero(second, &b);
     let titles: Vec<String> = c.game.quests(0).iter().map(|q| q.quest.title.clone()).collect();
-    // Their own journal and what they had revealed, nothing of the first hero
-    assert_eq!(titles.len(), 2);
-    assert!(titles.contains(&"Mięso".to_string()) && titles.contains(&"Joe".to_string()));
+    // Their own journal, nothing of the first hero. A hint does not bring a quest into it
+    assert_eq!(titles, ["Mięso"]);
     let _ = std::fs::remove_dir_all(dir);
 }
 
@@ -174,22 +169,6 @@ fn a_broken_file_is_kept() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
-#[test]
-fn a_hero_gets_a_name() {
-    let mut c = core("g2");
-    let j = journal(&c);
-    c.journal(j);
-    c.show();
-    c.ui.naming = Some(String::new());
-    c.input().text = "Bezimienny".into();
-    c.frame(1920.0, 1080.0, 0.016, true, true);
-    // Keys that do something elsewhere are letters here
-    c.input().keys.extend([Key::View(2), Key::Back, Key::Enter]);
-    c.frame(1920.0, 1080.0, 0.016, true, true);
-    assert_eq!(c.game.me().name, "Bezimienn");
-    assert!(c.open && c.ui.naming.is_none() && c.ui.view == 0);
-    assert!(written(&mut c).contains("Bezimienn"));
-}
 
 #[test]
 fn every_place_has_an_english_name() {

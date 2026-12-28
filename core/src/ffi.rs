@@ -1,7 +1,7 @@
 //! What the plugin calls, see src/Core.h. Texts are in the code page of the game.
 use crate::draw::Vertex;
 use crate::game::*;
-use crate::ui::Key;
+use crate::ui::{Around, Chart, Key, Mark};
 use crate::Core;
 use std::ffi::{c_char, CStr};
 use std::panic::{catch_unwind, AssertUnwindSafe};
@@ -112,14 +112,32 @@ pub extern "C" fn questie_journal(c: &mut Core) {
     });
 }
 
-/// A save was loaded. `hero` is the number that lies next to it, 0 = none.
+/// Compares the topics that were just told with what is shown, and forgets them. Gives the number of differences, the first ones as text.
 #[no_mangle]
-pub extern "C" fn questie_load(c: &mut Core, hero: u32) {
+pub extern "C" fn questie_check(c: &mut Core, to: *mut u8, room: u32) -> u32 {
+    safe(u32::MAX, || {
+        let t = std::mem::take(&mut c.topics);
+        let all = c.game.differences(&t);
+        if room > 0 {
+            let s = all.iter().take(5).cloned().collect::<Vec<_>>().join("; ");
+            let n = s.len().min(room as usize - 1);
+            unsafe {
+                std::ptr::copy_nonoverlapping(s.as_ptr(), to, n);
+                *to.add(n) = 0;
+            }
+        }
+        all.len() as u32
+    })
+}
+
+/// A save was loaded. `progress` is what lies next to it, empty = nothing.
+#[no_mangle]
+pub extern "C" fn questie_load(c: &mut Core, progress: *const c_char) {
     safe((), || {
         let t = std::mem::take(&mut c.topics);
-        let before = c.game.me().id;
-        c.game.load_hero(hero, &t);
-        if c.game.me().id == before { c.ui.reset() } else { c.ui.other_hero() }
+        let text = unsafe { CStr::from_ptr(progress) }.to_string_lossy();
+        c.game.load(&text, &t);
+        c.ui.reset();
     });
 }
 
@@ -127,9 +145,8 @@ pub extern "C" fn questie_load(c: &mut Core, hero: u32) {
 pub extern "C" fn questie_new_game(c: &mut Core) {
     safe((), || {
         c.topics.clear();
-        c.game.new_hero();
-        c.game.journal(vec![]);
-        c.ui.other_hero();
+        c.game.new_game();
+        c.ui.reset();
     });
 }
 
@@ -137,6 +154,16 @@ pub extern "C" fn questie_new_game(c: &mut Core) {
 #[no_mangle]
 pub extern "C" fn questie_save(c: &mut Core) {
     safe((), || c.game.save());
+}
+
+/// What has to lie next to a save, valid until the next call.
+#[no_mangle]
+pub extern "C" fn questie_progress(c: &Core) -> *const c_char {
+    thread_local!(static TEXT: std::cell::RefCell<std::ffi::CString> = Default::default());
+    TEXT.with(|x| {
+        *x.borrow_mut() = std::ffi::CString::new(c.game.progress()).unwrap_or_default();
+        x.borrow().as_ptr()
+    })
 }
 
 #[no_mangle]
@@ -167,10 +194,16 @@ pub extern "C" fn questie_mouse(c: &mut Core, x: f32, y: f32, down: i32, wheel: 
     i.wheel += wheel;
 }
 
-/// 0 close, 1 tab, 2 enter, 3 up, 4 down, 5 left, 6 right, 7 back, 8 in, 9 out, 10 to 12 the views
+/// While Ctrl is held the wheel goes to the chosen quest and not to the mouse.
+#[no_mangle]
+pub extern "C" fn questie_hold(c: &mut Core, ctrl: i32) {
+    c.input().ctrl = ctrl != 0;
+}
+
+/// 0 close, 1 tab, 2 enter, 3 up, 4 down, 5 left, 6 right, 7 back, 8 in, 9 out, 10 to 13 the views, 14 the chosen quest in the middle
 #[no_mangle]
 pub extern "C" fn questie_key(c: &mut Core, key: i32) {
-    const KEYS: [Key; 13] = [Key::Close, Key::Tab, Key::Enter, Key::Up, Key::Down, Key::Left, Key::Right, Key::Back, Key::In, Key::Out, Key::View(0), Key::View(1), Key::View(2)];
+    const KEYS: [Key; 15] = [Key::Close, Key::Tab, Key::Enter, Key::Up, Key::Down, Key::Left, Key::Right, Key::Back, Key::In, Key::Out, Key::View(0), Key::View(1), Key::View(2), Key::View(3), Key::Focus];
     if let Some(k) = KEYS.get(key as usize) {
         c.input().keys.push(*k);
     }
@@ -185,10 +218,10 @@ pub extern "C" fn questie_char(c: &mut Core, letter: u32) {
 
 /// Triangles for one picture. They stay valid until the next call.
 #[no_mangle]
-pub extern "C" fn questie_frame(c: &mut Core, w: f32, h: f32, dt: f32, tracker: i32, messages: i32, count: &mut u32) -> *const Vertex {
+pub extern "C" fn questie_frame(c: &mut Core, w: f32, h: f32, dt: f32, tracker: i32, count: &mut u32) -> *const Vertex {
     *count = 0;
     safe(std::ptr::null(), || {
-        let v = c.frame(w, h, dt, tracker != 0, messages != 0);
+        let v = c.frame(w, h, dt, tracker != 0);
         *count = v.len() as u32;
         v.as_ptr()
     })
@@ -214,10 +247,17 @@ pub extern "C" fn questie_atlas(c: &Core, to: *mut u8) {
     });
 }
 
+/// The graphics card has the picture: its copy in here would only take room, 64 MB in one piece on a large screen. The game has 2 GB for everything.
+/// Another scale makes a new one.
+#[no_mangle]
+pub extern "C" fn questie_atlas_done(c: &mut Core) {
+    c.atlas.pixels.p = Vec::new();
+}
+
 /// The keys are letters for the search now.
 #[no_mangle]
 pub extern "C" fn questie_is_typing(c: &Core) -> i32 {
-    (c.open && (c.ui.searching || c.ui.naming.is_some())) as i32
+    (c.open && c.ui.searching) as i32
 }
 
 /// Level of the settings, when the player has not chosen one in the window.
@@ -236,6 +276,26 @@ pub extern "C" fn questie_dialog(c: &Core, number: u32, quest: &mut i32) -> *con
         *x.borrow_mut() = std::ffi::CString::new(n.as_str()).unwrap_or_default();
         x.borrow().as_ptr()
     })
+}
+
+/// A job below a quest: part 0 is the variable that keeps its state, the others are the dialogs that begin it. Null = no more.
+#[no_mangle]
+pub extern "C" fn questie_job(c: &Core, number: u32, part: u32) -> *const c_char {
+    thread_local!(static NAME: std::cell::RefCell<std::ffi::CString> = Default::default());
+    let Some(n) = c.game.web.jobs.get(number as usize).and_then(|j| j.get(part as usize)) else { return std::ptr::null() };
+    NAME.with(|x| {
+        *x.borrow_mut() = std::ffi::CString::new(n.as_str()).unwrap_or_default();
+        x.borrow().as_ptr()
+    })
+}
+
+/// The states of all jobs, in their order. For the sounds.
+#[no_mangle]
+pub extern "C" fn questie_jobs(c: &mut Core, states: *const i32, count: u32) {
+    safe((), || {
+        let list = if count == 0 { &[][..] } else { unsafe { std::slice::from_raw_parts(states, count as usize) } };
+        c.game.hear_jobs(list);
+    });
 }
 
 /// The quests that can begin now.
@@ -258,12 +318,68 @@ pub extern "C" fn questie_hints(c: &Core) -> i32 {
     (c.ui.spoilers == 1) as i32
 }
 
-/// The waypoint next to the hero.
+/// 1 when the journal has the quest.
 #[no_mangle]
-pub extern "C" fn questie_walk(c: &mut Core, waypoint: *const c_char) {
-    safe((), || {
-        let w = text(waypoint);
-        c.game.walk(&w);
-        c.ui.arrive(&c.game);
-    });
+pub extern "C" fn questie_known(c: &Core, quest: i32) -> i32 {
+    c.game.knows(quest as usize) as i32
+}
+
+/// 1 when the quest is in the journal and goes on
+#[no_mangle]
+pub extern "C" fn questie_going(c: &Core, quest: i32) -> i32 {
+    c.game.goes_on(quest as usize) as i32
+}
+
+/// What the player wants to see while playing: 1 = compass, 2 = marks above people, 4 = small map.
+#[no_mangle]
+pub extern "C" fn questie_wants(c: &Core) -> i32 {
+    c.game.all.compass as i32 | (c.game.all.marks as i32) << 1 | (c.game.all.chart as i32) << 2
+}
+
+/// The sound for what has changed in the journal: 0 = none, 1 = a quest is taken, 2 = one is done. Only once for each change.
+#[no_mangle]
+pub extern "C" fn questie_sound(c: &mut Core) -> i32 {
+    c.game.take_sound() as i32
+}
+
+/// For tests: the switches in the settings, as `questie_wants` gives them.
+#[no_mangle]
+pub extern "C" fn questie_want(c: &mut Core, what: i32) {
+    (c.game.all.compass, c.game.all.marks, c.game.all.chart) = (what & 1 != 0, what & 2 != 0, what & 4 != 0);
+}
+
+/// Where the hero looks and who has a mark, for the next pictures. `show` 0 = neither compass nor marks, as in a talk.
+/// `heading`: 0 = north, a quarter = east. `top`: where the compass may begin, in pixels.
+#[no_mangle]
+pub extern "C" fn questie_around(c: &mut Core, show: i32, heading: f32, top: f32, marks: *const Mark, count: u32) {
+    let list = if count == 0 { &[][..] } else { unsafe { std::slice::from_raw_parts(marks, count as usize) } };
+    c.ui.around = (show != 0).then(|| Around { heading, top, marks: list.to_vec() });
+}
+
+/// The small map: where the hero is on the picture of the ground (0 to 1), how much of it a meter is, where the hero looks, the meters to its edge that fit this place, and how many the
+/// picture has.
+/// `have` 0 = there is no picture.
+#[no_mangle]
+pub extern "C" fn questie_chart(c: &mut Core, have: i32, u: f32, v: f32, meter: f32, facing: f32, view: f32, most: f32) {
+    c.ui.chart = Chart { have: have != 0, u, v, meter, facing, view, most };
+}
+
+/// The player zooms the small map: 1 = closer, -1 = away, 0 = as it was at first. It stays so.
+#[no_mangle]
+pub extern "C" fn questie_chart_zoom(c: &mut Core, step: i32) {
+    let z = c.game.all.zoom;
+    c.game.all.zoom = if step == 0 { 1.0 } else { (z * 1.25f32.powi(step.signum())).clamp(0.4, 3.1) };
+}
+
+/// What has to be drawn with the picture of the ground, below the triangles of `questie_frame`.
+#[no_mangle]
+pub extern "C" fn questie_chart_picture(c: &Core, count: &mut u32) -> *const Vertex {
+    *count = c.ui.ground.len() as u32;
+    c.ui.ground.as_ptr()
+}
+
+/// The waypoint next to the hero. Nothing is shown. Gives 1 when `questie_progress` has changed.
+#[no_mangle]
+pub extern "C" fn questie_walk(c: &mut Core, waypoint: *const c_char) -> i32 {
+    safe(0, || c.game.walk(&text(waypoint)) as i32)
 }

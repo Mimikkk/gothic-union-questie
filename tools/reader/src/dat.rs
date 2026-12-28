@@ -160,7 +160,7 @@ impl Dat {
         let read = |p: String| std::fs::read(&p).unwrap_or_else(|e| panic!("{p}: {e}"));
         let bytes = match game {
             "g1" => read(format!("{home}/gothic1-test/_work/DATA/scripts/_compiled/Gothic.dat")),
-            "g2" => read(format!("{home}/gothic2-test/_work/Data/Scripts/_compiled/GOTHIC.DAT")),
+            "g2" => read(format!("{home}/gothic2-test-1/_work/Data/Scripts/_compiled/GOTHIC.DAT")),
             "km" => volume("C:/Program Files (x86)/Steam/steamapps/common/TheChroniclesOfMyrtana/Data/KM_ScriptsPL.mod", "GOTHIC.DAT"),
             _ => panic!("the game is g1, g2 or km"),
         };
@@ -276,7 +276,7 @@ pub fn named_in_worlds(d: &Dat, game: &str) -> Vec<bool> {
     let home = std::env::var("USERPROFILE").expect("USERPROFILE");
     let files = match game {
         "g1" => vec![format!("{home}/gothic1-test/Data/worlds.VDF")],
-        "g2" => vec![format!("{home}/gothic2-test/Data/Worlds.vdf"), format!("{home}/gothic2-test/Data/Worlds_Addon.vdf")],
+        "g2" => vec![format!("{home}/gothic2-test-1/Data/Worlds.vdf"), format!("{home}/gothic2-test-1/Data/Worlds_Addon.vdf")],
         _ => vec!["C:/Program Files (x86)/Steam/steamapps/common/TheChroniclesOfMyrtana/Data/KM_Worlds.mod".into()],
     };
     let names: Map<&[u8], usize> = d.by.iter().filter(|x| d.body[*x.1].is_some() && (6..NAME).contains(&x.0.len())).map(|(k, &i)| (k.as_bytes(), i)).collect();

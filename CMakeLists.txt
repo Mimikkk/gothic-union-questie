@@ -21,9 +21,19 @@ add_custom_command(OUTPUT ${CORE_LIB} COMMAND cargo build --release --lib --targ
   WORKING_DIRECTORY ${CORE} DEPENDS ${CORE_FILES} COMMENT "Rust core" VERBATIM)
 add_custom_target(core DEPENDS ${CORE_LIB})
 
-add_library(zQuestie SHARED src/Plugin.cpp src/Picture.cpp src/Ready.cpp src/Test.cpp)
+add_library(zQuestie SHARED src/Plugin.cpp src/Picture.cpp src/Ready.cpp src/Script.cpp src/Relief.cpp src/Chart.cpp src/Around.cpp src/Wheel.cpp src/Sound.cpp src/Tones.cpp src/Test.cpp)
 add_dependencies(zQuestie core)
-target_link_libraries(zQuestie PRIVATE gothic_api union_api_lib ${CORE_LIB} ntdll userenv ws2_32 bcrypt synchronization)
+target_link_libraries(zQuestie PRIVATE gothic_api union_api_lib ${CORE_LIB} ntdll userenv ws2_32 bcrypt synchronization winmm)
 set_property(SOURCE src/Plugin.cpp APPEND PROPERTY OBJECT_DEPENDS ${CORE_LIB})
 target_compile_options(zQuestie PRIVATE /bigobj /W3 /wd4005 /wd4996 /utf-8)
+
+# the sounds alone, without the game: tones <folder> checks them and writes them down
+add_executable(tones EXCLUDE_FROM_ALL tests/check-tones.cpp src/Tones.cpp)
+target_compile_options(tones PRIVATE /W3 /utf-8)
+# the ground of the small map alone
+add_executable(relief EXCLUDE_FROM_ALL tests/check-relief.cpp src/Relief.cpp)
+target_compile_options(relief PRIVATE /W3 /utf-8)
+# who gets a mark, with the scripts of a game alone
+add_executable(marks EXCLUDE_FROM_ALL tests/check-marks.cpp src/Script.cpp)
+target_compile_options(marks PRIVATE /W3 /utf-8)
 target_compile_definitions(zQuestie PRIVATE _CRT_SECURE_NO_WARNINGS)

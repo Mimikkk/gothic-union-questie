@@ -19,13 +19,13 @@ impl Ui {
 
     /// Moves the look towards its goal and gives where everything has to be drawn.
     fn move_look(&mut self, g: &Game, list: &[Seen], spots: &[(f32, f32)], r: Rect, s: f32, dt: f32) -> Look {
-        let (mut x0, mut y0, mut x1, mut y1) = (f32::MAX, f32::MAX, f32::MIN, f32::MIN);
-        for (x, y) in list.iter().map(|q| (q.quest.x, q.quest.y)).chain(spots.iter().copied()) {
-            (x0, y0) = (x0.min(x), y0.min(y));
-            (x1, y1) = (x1.max(x), y1.max(y));
-        }
+        // The quests alone decide what is seen at first, so that hints change nothing. But one can go to them
+        let around = |all: &[(f32, f32)]| all.iter().fold((f32::MAX, f32::MAX, f32::MIN, f32::MIN), |a, p| (a.0.min(p.0), a.1.min(p.1), a.2.max(p.0), a.3.max(p.1)));
+        let quests: Vec<(f32, f32)> = list.iter().map(|q| (q.quest.x, q.quest.y)).collect();
+        let (x0, y0, x1, y1) = around(if quests.is_empty() { spots } else { &quests });
+        let reach = around(&[&quests[..], spots].concat());
         // The names need the same room on the screen at every zoom
-        let low = if self.spoilers > 0 { 110.0 * s } else { 0.0 };
+        let low = 70.0 * s;
         let z = ((r.w - 170.0 * s) / (x1 - x0).max(1.0)).min((r.h - 170.0 * s - low) / (y1 - y0).max(1.0)).min(1.05 * s);
         let whole = Look { x: (x0 + x1) / 2.0, y: (y0 + y1) / 2.0 + (low / 2.0 - 22.0 * s) / z, z };
         if let Some(q) = self.center.take() {
@@ -49,8 +49,8 @@ impl Ui {
             }
         }
         // The web never gets lost
-        look.x = look.x.clamp(x0, x1);
-        look.y = look.y.clamp(y0, y1);
+        look.x = look.x.clamp(reach.0, reach.2);
+        look.y = look.y.clamp(reach.1, reach.3 + 20.0);
         self.look = Some(look);
         look
     }
@@ -83,19 +83,15 @@ impl Ui {
             g.me().threads.iter().filter_map(|t| Some((id(&t.0)?, id(&t.1)?))).collect()
         };
         let chosen = match self.chosen {
-            Chosen::Quest(q) if here[q] && !self.recap => Some(q),
+            Chosen::Quest(q) if here[q] => Some(q),
             _ => None,
         };
         // What stays bright
-        let last: Option<Vec<usize>> = self.recap.then(|| latest(list).iter().map(|t| t.0).collect());
-        let bright: Option<Vec<usize>> = match chosen {
-            Some(c) => {
-                let all = g.web.threads.iter().map(|t| (t.0, t.1)).chain(mine.iter().copied());
-                let near = all.filter_map(|(a, b)| if a == c { Some(b) } else { (b == c).then_some(a) });
-                Some(near.chain([c]).collect())
-            }
-            None => last.clone(),
-        };
+        let bright: Option<Vec<usize>> = chosen.map(|c| {
+            let all = g.web.threads.iter().map(|t| (t.0, t.1)).chain(mine.iter().copied());
+            let near = all.filter_map(|(a, b)| if a == c { Some(b) } else { (b == c).then_some(a) });
+            near.chain([c]).collect()
+        });
         let dim = |q: usize| bright.as_ref().is_some_and(|b| !b.contains(&q));
 
         let cord = |d: &mut Draw, a: usize, b: usize, c: Color, width: f32, dashed: bool, arrow: bool| {
@@ -166,8 +162,7 @@ impl Ui {
                 strong_ones.push((a, b, sure, arrow));
                 continue;
             }
-            let recent = last.as_ref().is_some_and(|r| r.contains(&a) && r.contains(&b));
-            let fade = if bright.is_some() && !recent { 0.42 } else { 0.95 };
+            let fade = if bright.is_some() { 0.42 } else { 0.95 };
             cord(d, a, b, faded(pal().thread, fade), 2.4, !sure, arrow);
         }
         for &(a, b) in &mine {
@@ -258,7 +253,7 @@ impl Ui {
             self.hot.push((Rect::new(i.x - 4.0, i.y - 4.0, 8.0, 8.0), Act::Quest(q.id)));
         }
 
-        // What can begin somewhere: a diamond with a number, at a free spot of that place
+        // What can begin somewhere: a diamond with a number, at a free spot of that place. Until the hero has been there only a "?"
         for (h, &(sx, sy)) in hints.iter().zip(&spots) {
             let (x, y) = at(sx, sy);
             let tz = z.max(0.68 * s);
@@ -271,16 +266,15 @@ impl Ui {
                 d.centered(x, y, atlas.soft, size * 3.0 / atlas.soft.w, faded(pal().mine, 0.5));
             }
             d.centered(x, y, p.diamond, kd, if on || over { pal().text } else { pal().mine });
-            let n = h.quests.len().to_string();
+            let n = if h.found { h.quests.len().to_string() } else { "?".into() };
             let w = d.width(Font::Head, &n);
             d.text(x - w / 2.0, y + 8.0 * s, Font::Head, if on || over { pal().text } else { pal().mine }, &n);
-            if !list.iter().any(|q| q.quest.place == h.place) {
-                let name = if h.place.is_empty() { self.t("Gdzieś", "Somewhere") } else { &h.place };
-                title(d, x, y + size + 14.0 * tz, tz, name, pal().mine, false);
+            if h.found && !list.iter().any(|q| q.quest.place == h.place) {
+                title(d, x, y + size + 14.0 * tz, tz, &h.place, pal().mine, false);
             }
             self.hot.push((Rect::new(x - size * 0.7, y - size * 0.7, size * 1.4, size * 1.4), Act::Place(h.quests[0])));
         }
-        self.draw_left(d, g, r);
+        self.draw_legend(d, g, &here, !mine.is_empty(), r);
 
         // Buttons
         let label = self.t("Całość", "Whole");
@@ -294,16 +288,15 @@ impl Ui {
         }
         let line = if self.linking.is_some() {
             Some((self.t("Wskaż zadanie, które chcesz połączyć.", "Choose the quest to connect."), pal().active))
-        } else if g.peek.is_some() {
-            Some((self.t("Podglądasz inną postać", "Another hero, only to look at"), pal().mine))
         } else {
             None
         };
         if let Some((text, c)) = line {
-            let w = d.width(Font::Text, text) + 28.0 * s;
-            let t = Rect::new(r.x + (r.w - w) / 2.0, r.y + 12.0 * s, w, 32.0 * s);
-            d.rect(t, c);
-            d.text(t.x + 14.0 * s, t.y + 22.0 * s, Font::Text, NIGHT, text);
+            let w = self.button_width(d, text);
+            let t = Rect::new((r.x + (r.w - w) / 2.0).round(), (r.y + 12.0 * s).round(), w, (34.0 * s).round());
+            d.bar(t, rgb(0xffffff));
+            let tw = d.width(Font::Text, text);
+            d.text(t.x + (w - tw) / 2.0, t.y + t.h / 2.0 + 6.0 * s, Font::Text, c, text);
         }
     }
 
@@ -312,7 +305,9 @@ impl Ui {
     pub fn draw_grid(&mut self, d: &mut Draw, g: &Game, list: &[Seen], r: Rect, i: &Input) {
         let s = d.atlas.scale;
         d.clip = r;
-        let hints = if self.find.is_empty() { g.hints(self.spoilers) } else { vec![] };
+        let mut hints = if self.find.is_empty() { g.hints(self.spoilers) } else { vec![] };
+        // A row would name the place
+        hints.retain(|h| h.found);
         if list.is_empty() && hints.is_empty() {
             self.empty(d, r);
             return;
@@ -320,11 +315,22 @@ impl Ui {
         let last = list.iter().map(|q| q.quest.chapter).max().unwrap_or(1).max(1);
         // Without spoilers nothing says that there are more chapters
         let columns = if self.spoilers == 2 { last } else { last.min(g.chapter()) };
-        let side = (168.0 * s).round();
-        let width = ((r.w - side - 8.0 * s) / columns as f32).floor();
+        let side = (150.0 * s).round();
+        // Titles need room: when there are more chapters than fit, some are shown and one can go on
+        let shown = (((r.w - side - 8.0 * s) / (165.0 * s)) as i32).clamp(1, columns);
+        let width = ((r.w - side - 8.0 * s) / shown as f32).floor();
         let chapter = |q: &Quest| q.chapter.clamp(1, columns);
+        // The one that was chosen with the keys stays in sight
+        if let Some(q) = self.center {
+            let (c, from) = (chapter(&g.web.quests[q]), self.from.unwrap_or(g.chapter() - 1));
+            if c < from || c >= from + shown {
+                self.from = Some(c);
+            }
+        }
+        let from = self.from.unwrap_or(g.chapter() - 1).clamp(1, columns - shown + 1);
+        let list: Vec<&Seen> = list.iter().filter(|q| (from..from + shown).contains(&chapter(q.quest))).collect();
         let mut rows: BTreeMap<&str, Vec<&Seen>> = BTreeMap::new();
-        for q in list {
+        for q in list.iter().copied() {
             rows.entry(&q.quest.place).or_default().push(q);
         }
         for h in &hints {
@@ -345,39 +351,49 @@ impl Ui {
         let top = body.y - self.scroll.get(&GRID).copied().unwrap_or(0.0).round();
         let mut y = top;
         let (th, gap) = ((32.0 * s).round(), (7.0 * s).round());
+        // The dot, the title and both ends of the bar
+        let around = 22.0 * s + 2.0 * self.button_end(d, th);
         for (place, quests) in &rows {
             let name = if place.is_empty() { self.t("Miejsce nieznane", "Place unknown") } else { place };
             let names = d.wrap(Font::Text, side - 26.0 * s, name);
             // Every cell is filled from left to right
-            let mut tiles: Vec<(Rect, &Seen, String)> = vec![];
+            let mut tiles: Vec<(Rect, &Seen, Vec<String>)> = vec![];
             let more = if hints.iter().any(|h| h.place == *place) { 24.0 } else { 0.0 };
             let mut height = (th + 2.0 * gap).max((21.0 * names.len() as f32 + 18.0 + more) * s).round();
-            for c in 1..=columns {
-                let x0 = r.x + side + (c - 1) as f32 * width + gap + 1.0;
+            for c in from..from + shown {
+                let x0 = r.x + side + (c - from) as f32 * width + gap + 1.0;
                 let room = width - 2.0 * gap;
-                let (mut x, mut ty) = (x0, y + gap);
+                let (mut x, mut ty, mut high) = (x0, y + gap, th);
                 let mut cell: Vec<&&Seen> = quests.iter().filter(|q| chapter(q.quest) == c).collect();
                 cell.sort_by_key(|q| (q.state, q.id));
                 for q in cell {
-                    let text = d.cut(Font::Text, room - 40.0 * s, &q.quest.title);
-                    let w = (d.width(Font::Text, &text) + 40.0 * s).round();
+                    // Two lines at most
+                    let mut text = d.wrap(Font::Text, room - around, &q.quest.title);
+                    if text.len() > 2 {
+                        text = vec![text[0].clone(), text[1..].join(" ")];
+                    }
+                    text.iter_mut().for_each(|l| *l = d.cut(Font::Text, room - around, l));
+                    let w = (text.iter().map(|l| d.width(Font::Text, l)).fold(0.0, f32::max) + around).round();
+                    let t = (th + 20.0 * s * (text.len() - 1) as f32).round();
                     if x > x0 && x + w > x0 + room {
                         x = x0;
-                        ty += th + gap;
+                        ty += high + gap;
+                        high = t;
                     }
-                    tiles.push((Rect::new(x, ty, w, th), q, text));
+                    high = high.max(t);
+                    tiles.push((Rect::new(x, ty, w, t), q, text));
                     x += w + gap;
-                    height = height.max(ty + th + gap - y);
+                    height = height.max(ty + high + gap - y);
                 }
             }
             if quests.iter().any(|q| Some(q.id) == follow) {
                 let at = y - top;
-                let v = self.scroll.entry(GRID).or_insert(0.0);
-                *v = v.max(at + height - body.h).min(at).max(0.0);
+                let v = self.scroll.get(&GRID).copied().unwrap_or(0.0);
+                self.scroll_to(GRID, v.max(at + height - body.h).min(at).max(0.0));
             }
             if y + height > body.y && y < body.bottom() {
                 d.rect(Rect::new(r.x, y + height - 1.0, r.w, 1.0), pal().line);
-                for c in 0..columns {
+                for c in 0..shown {
                     d.rect(Rect::new(r.x + side + c as f32 * width, y, 1.0, height), pal().line);
                 }
                 for (k, l) in names.iter().enumerate() {
@@ -399,29 +415,38 @@ impl Ui {
         self.scrolled(d, GRID, body, y - top);
 
         d.clip = r;
-        d.rect(Rect::new(r.x, r.y + head - 1.0, r.w, 1.0), pal().metal);
-        for c in 1..=columns {
-            let text = if width > 130.0 * s { format!("{} {c}", self.t("Rozdział", "Chapter")) } else { c.to_string() };
+        d.across(r.x, r.y + head - 1.0, r.w, false);
+        if shown < columns {
+            let y = r.y + 4.0 * s;
+            let x = self.button(d, r.x + 14.0 * s, y, "<", false, Act::Chapters((from - 1).max(1)), i);
+            self.button(d, x + 8.0 * s, y, ">", false, Act::Chapters((from + 1).min(columns - shown + 1)), i);
+        }
+        for c in from..from + shown {
+            let text = if width > d.width(Font::Head, self.t("Rozdział 0", "Chapter 0")) + 24.0 * s { format!("{} {c}", self.t("Rozdział", "Chapter")) } else { c.to_string() };
             let now = if c == g.chapter() { pal().active } else { pal().text };
-            d.text(r.x + side + (c - 1) as f32 * width + 12.0 * s, r.y + 30.0 * s, Font::Head, now, &text);
+            d.text(r.x + side + (c - from) as f32 * width + 12.0 * s, r.y + 30.0 * s, Font::Head, now, &text);
         }
     }
 
-    fn tile(&mut self, d: &mut Draw, t: Rect, q: &Seen, text: &str, body: Rect, i: &Input) {
+    fn tile(&mut self, d: &mut Draw, t: Rect, q: &Seen, text: &[String], body: Rect, i: &Input) {
         let s = d.atlas.scale;
         let on = self.chosen == Chosen::Quest(q.id);
         let hover = self.over(t, i) && body.has(i.x, i.y);
         let hidden = q.state == State::Unknown;
-        if !hidden {
-            d.rect(t, pal().raised);
+        d.bar(t, if on || hover { rgb(0xffffff) } else if hidden { rgb(0x6c6964) } else { rgb(0xa8a49c) });
+        if on {
+            d.light(t.inset(3.0 * s), faded(pal().active, 0.42));
         }
-        d.frame(t, 1.0, if on || hover { pal().text } else { pal().line });
-        d.centered(t.x + 16.0 * s, t.y + t.h / 2.0, if hidden { d.atlas.dot_open } else { d.atlas.dot }, 1.0, color(q.state));
+        let end = self.button_end(d, 32.0 * s);
+        d.centered(t.x + end + 8.0 * s, t.y + t.h / 2.0, if hidden { d.atlas.dot_open } else { d.atlas.dot }, 1.0, color(q.state));
         let c = if on || matches!(q.state, State::Active | State::Failed) { pal().text } else { pal().weak };
-        let x0 = t.x + 29.0 * s;
-        let x1 = d.text(x0, t.y + 21.5 * s, Font::Text, c, text);
-        if q.state == State::Closed {
-            d.rect(Rect::new(x0, (t.y + 16.0 * s).round(), x1 - x0, 1.0), pal().weak);
+        let x0 = t.x + end + 19.0 * s;
+        for (k, l) in text.iter().enumerate() {
+            let y = t.y + (21.5 + 20.0 * k as f32) * s;
+            let x1 = d.text(x0, y, Font::Text, c, l);
+            if q.state == State::Closed {
+                d.rect(Rect::new(x0, (y - 5.5 * s).round(), x1 - x0, 1.0), pal().weak);
+            }
         }
         self.hot.push((t.and(body), Act::Quest(q.id)));
     }
@@ -461,8 +486,8 @@ impl Ui {
             for q in part {
                 if follow == Some(q.id) {
                     let at = y - top;
-                    let v = self.scroll.entry(JOURNAL).or_insert(0.0);
-                    *v = v.max(at + row - r.h).min(at - head).max(0.0);
+                    let v = self.scroll.get(&JOURNAL).copied().unwrap_or(0.0);
+                    self.scroll_to(JOURNAL, v.max(at + row - r.h).min(at - head).max(0.0));
                 }
                 let last = q.thoughts.last().map_or(q.quest.place.as_str(), |t| t.text);
                 self.row(d, Rect::new(r.x, y.round(), r.w, row), r, &q.quest.title, last, q.thoughts.len(), Some(state), Act::Quest(q.id), i);
@@ -480,6 +505,63 @@ impl Ui {
         self.scrolled(d, JOURNAL, r, y - top + 16.0 * s);
     }
 
+    // ------------------------------------------------------------------ people
+
+    /// Who gives quests: each person with theirs. Like all views only with what the player may see.
+    pub fn draw_people(&mut self, d: &mut Draw, list: &[Seen], r: Rect, i: &Input) {
+        let s = d.atlas.scale;
+        d.clip = r;
+        let all = people(list);
+        if all.is_empty() {
+            self.empty(d, r);
+            return;
+        }
+        let follow = self.center.take();
+        let top = r.y - self.scroll.get(&PEOPLE).copied().unwrap_or(0.0).round();
+        let mut y = top + 8.0 * s;
+        let (head, row) = ((36.0 * s).round(), (28.0 * s).round());
+        for (who, quests) in all {
+            let start = y;
+            if y + head > r.y && y < r.bottom() {
+                d.rect(Rect::new(r.x, y.round(), r.w, 1.0), pal().line);
+                let going = quests.iter().any(|q| q.state == State::Active);
+                let end = d.text(r.x + 20.0 * s, y + 26.0 * s, Font::Tab, if going { pal().active } else { pal().text }, who);
+                // Where to look for them: only when all of their quests say the same
+                let place = &quests[0].quest.place;
+                if quests.iter().all(|q| q.quest.place == *place) {
+                    let place = d.cut(Font::Small, r.right() - 24.0 * s - end - 30.0 * s, place);
+                    let w = d.width(Font::Small, &place);
+                    d.text(r.right() - 24.0 * s - w, y + 25.0 * s, Font::Small, faded(pal().weak, 0.85), &place);
+                }
+            }
+            y += head;
+            for q in quests {
+                if follow == Some(q.id) {
+                    let v = self.scroll.get(&PEOPLE).copied().unwrap_or(0.0);
+                    self.scroll_to(PEOPLE, v.max(y + row - top - r.h).min(start - top).max(0.0));
+                }
+                let t = Rect::new(r.x, y.round(), r.w, row);
+                y += row;
+                if t.bottom() < r.y || t.y > r.bottom() {
+                    continue;
+                }
+                let on = self.chosen == Chosen::Quest(q.id);
+                let hover = self.over(t, i) && r.has(i.x, i.y);
+                if on || hover {
+                    d.light(t, if on { faded(pal().active, 0.3) } else { pal().hover });
+                }
+                let dot = if q.state == State::Unknown { d.atlas.dot_open } else { d.atlas.dot };
+                d.centered(t.x + 44.0 * s, t.y + t.h / 2.0, dot, 1.0, color(q.state));
+                let c = if on || hover || matches!(q.state, State::Active | State::Failed) { pal().text } else { pal().weak };
+                let title = d.cut(Font::Text, t.w - 90.0 * s, &q.quest.title);
+                d.text(t.x + 60.0 * s, t.y + 19.0 * s, Font::Text, c, &title);
+                self.hot.push((t.and(r), Act::Quest(q.id)));
+            }
+            y += 10.0 * s;
+        }
+        self.scrolled(d, PEOPLE, r, y - top + 8.0 * s);
+    }
+
     /// One line of the journal. Without a state it is a note.
     #[allow(clippy::too_many_arguments)]
     fn row(&mut self, d: &mut Draw, t: Rect, r: Rect, title: &str, last: &str, n: usize, state: Option<State>, act: Act, i: &Input) {
@@ -490,12 +572,9 @@ impl Ui {
         let on = matches!((act, self.chosen), (Act::Quest(a), Chosen::Quest(b)) | (Act::Note(a), Chosen::Note(b)) if a == b);
         let c = state.map_or(pal().mine, color);
         if on || self.over(t, i) {
-            d.light(t, if on { pal().raised } else { pal().hover });
+            d.light(t, if on { faded(pal().active, 0.3) } else { pal().hover });
         }
         d.rect(Rect::new(t.x, t.y, t.w, 1.0), pal().line);
-        if on {
-            d.rect(Rect::new(t.x, t.y, (3.0 * s).round(), t.h), c);
-        }
         let dot = if state == Some(State::Unknown) { d.atlas.dot_open } else { d.atlas.dot };
         d.centered(t.x + 26.0 * s, t.y + 18.0 * s, dot, 1.0, c);
         let room = t.w - 110.0 * s;
@@ -555,36 +634,49 @@ fn title_size(d: &Draw, z: f32, text: &str) -> (f32, f32) {
 }
 
 impl Ui {
-    /// What is left to find, for each side. Only with hints or full spoilers.
-    fn draw_left(&self, d: &mut Draw, g: &Game, r: Rect) {
-        if self.spoilers == 0 || g.web.sides.is_empty() {
+    /// What the lines mean. Only those that are there, with the words that the page uses as well.
+    fn draw_legend(&self, d: &mut Draw, g: &Game, here: &[bool], mine: bool, r: Rect) {
+        let s = d.atlas.scale;
+        let has = |l: &[Link]| g.web.threads.iter().any(|t| l.contains(&t.2) && here[t.0] && here[t.1]);
+        // Text, dashed, with an arrow, color
+        let mut rows: Vec<(&str, bool, bool, Color)> = vec![];
+        if has(&[Link::Opens]) {
+            rows.push((self.t("otwiera kolejne zadanie", "opens the next quest"), false, true, pal().thread));
+        }
+        if has(&[Link::Finishes]) {
+            rows.push((self.t("potrzebne, by skończyć", "needed to finish"), false, false, pal().thread));
+        }
+        if has(&[Link::Tells, Link::Together]) {
+            rows.push((self.t("pomaga lub idzie w parze", "helps or goes together"), true, false, pal().thread));
+        }
+        if mine {
+            rows.push((self.t("twoje własne", "your own"), false, false, pal().mine));
+        }
+        if rows.is_empty() {
             return;
         }
-        let s = d.atlas.scale;
-        let left = g.left(self.spoilers);
-        let own = g.side();
-        let head = if self.spoilers == 2 { self.t("Jeszcze do odkrycia", "Still to find") } else { self.t("Nieznane do tego rozdziału", "Unknown until this chapter") };
-        let w = left.iter().map(|l| d.width(Font::Text, &l.0) + 60.0 * s).fold(d.width(Font::Text, head), f32::max) + 28.0 * s;
-        let h = (36.0 + 23.0 * left.len() as f32) * s;
-        let t = Rect::new(r.x + 14.0 * s, r.bottom() - h - 14.0 * s, w, h);
-        d.rect(t, faded(rgb(0x0b0a09), 0.86));
-        d.frame(t, 1.0, pal().line);
-        d.text(t.x + 14.0 * s, t.y + 22.0 * s, Font::Text, pal().text, head);
-        for (k, (name, n)) in left.iter().enumerate() {
-            let y = t.y + (45.0 + 23.0 * k as f32) * s;
-            // The other sides are over once the hero has chosen one
-            let c = match own {
-                Some(o) if o == k => pal().active,
-                Some(_) => faded(pal().weak, 0.5),
-                None => pal().weak,
-            };
-            let end = d.text(t.x + 14.0 * s, y, Font::Text, c, name);
-            if own.is_some_and(|o| o != k) {
-                d.rect(Rect::new(t.x + 14.0 * s, (y - 5.0 * s).round(), end - t.x - 14.0 * s, 1.0), c);
+        // No frame: only a shade that keeps the web behind it quiet
+        let (line, row) = (30.0 * s, 20.0 * s);
+        let w = rows.iter().map(|x| d.width(Font::Small, x.0)).fold(0.0, f32::max) + line + 22.0 * s;
+        let h = row * rows.len() as f32 + 8.0 * s;
+        let t = Rect::new(r.x, (r.bottom() - h - 6.0 * s).round(), w.round(), h.round());
+        let (dark, none) = (faded(NIGHT, 0.75), faded(NIGHT, 0.0));
+        d.rect(t, dark);
+        d.shade(Rect::new(t.right(), t.y, 40.0 * s, t.h), [dark, none, none, dark]);
+        for (k, (text, dashed, arrow, c)) in rows.into_iter().enumerate() {
+            let (x, y) = (t.x + 12.0 * s, t.y + 14.0 * s + row * k as f32);
+            let c = faded(c, 0.85);
+            let n = if dashed { 5 } else { 1 };
+            for j in (0..n).step_by(2) {
+                let at = |j: usize| x + line * j as f32 / n as f32;
+                d.line((at(j), y), (at(j + 1), y), 1.3 * s, c);
             }
-            let n = n.to_string();
-            let nw = d.width(Font::Text, &n);
-            d.text(t.right() - 14.0 * s - nw, y, Font::Text, c, &n);
+            if arrow {
+                let m = x + line * 0.62;
+                d.line((m, y), (m - 5.0 * s, y - 4.0 * s), 1.2 * s, c);
+                d.line((m, y), (m - 5.0 * s, y + 4.0 * s), 1.2 * s, c);
+            }
+            d.text(x + line + 10.0 * s, y + 5.0 * s, Font::Small, pal().weak, text);
         }
     }
 }

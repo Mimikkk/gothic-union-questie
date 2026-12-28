@@ -268,7 +268,7 @@ fn layout(places: &[Placed], links: &BTreeMap<(usize, usize), Link>) -> Vec<(f32
 }
 
 pub fn write(root: &Path, g: &str, m: &Model, game: &Game, facts: &Facts, starts: &[Option<Start>], places: &[Placed]) {
-    let mut out = String::from("# Made by tools/reader. G sides | Q code, title, place, chapter, sides, person, picture, x, y | T from, to, kind\n");
+    let mut out = String::from("# Made by tools/reader. G sides | Q code, title, place, chapter, sides, person, picture, x, y | T from, to, kind | D quest, dialogs that begin it | J variable of a job, dialogs that begin it\n");
     writeln!(out, "G\t{}", game.sides.iter().map(|s| format!("{}={}", s.name, s.guilds.iter().map(|g| g.to_string()).collect::<Vec<_>>().join("+"))).collect::<Vec<_>>().join("\t")).unwrap();
     let at = layout(places, &facts.links);
     for (i, q) in m.quests.iter().enumerate() {
@@ -289,6 +289,10 @@ pub fn write(root: &Path, g: &str, m: &Model, game: &Game, facts: &Facts, starts
         if !all.is_empty() {
             writeln!(out, "D\t{i}\t{}", all.into_iter().collect::<Vec<_>>().join("\t")).unwrap();
         }
+    }
+    for j in crate::jobs::jobs(m) {
+        let all: Vec<&str> = j.dialogs.iter().map(|&i| m.d.sym[i].name.as_str()).collect();
+        writeln!(out, "J\t{}\t{}", m.d.sym[j.var].name, all.join("\t")).unwrap();
     }
     let file = if g == "km" { "archolos" } else { g };
     std::fs::write(root.join(format!("core/web/{file}.tsv")), out).unwrap();

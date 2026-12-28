@@ -13,9 +13,9 @@ fn side(scale: f32) -> usize {
 /// Files that the look needs from the game: textures without the ending, and fonts.
 pub fn wanted(game: &str) -> &'static [&'static str] {
     match game {
-        "g1" => &["LOG_PAPER-C.TEX", "LOG_BACK-C.TEX", "LETTERS-C.TEX", "MENU_CHOICE_BACK-C.TEX", "FONT_OLD_20_WHITE_HI-C.TEX", "FONT_OLD_20_WHITE.FNT"],
-        "archolos" => &["LOG_PAPER-C.TEX", "LOG_BACK-C.TEX", "SCROLL_NORMAL_01-C.TEX", "BAR_BACK-C.TEX", "FONT_OLD_20_WHITE_HI-C.TEX", "FONT_OLD_20_WHITE.FNT"],
-        _ => &["MENU_INGAME-C.TEX", "LOG_BACK-C.TEX", "LETTERS-C.TEX", "MENU_CHOICE_BACK-C.TEX", "FONT_OLD_20_WHITE_HI-C.TEX", "FONT_OLD_20_WHITE.FNT"],
+        "g1" => &["LOG_PAPER-C.TEX", "LOG_BACK-C.TEX", "LETTERS-C.TEX", "MENU_CHOICE_BACK-C.TEX", "FONT_OLD_20_WHITE_HI-C.TEX", "FONT_OLD_20_WHITE.FNT", "FONT_OLD_10_WHITE_HI-C.TEX", "FONT_OLD_10_WHITE.FNT"],
+        "archolos" => &["LOG_PAPER-C.TEX", "LOG_BACK-C.TEX", "SCROLL_NORMAL_01-C.TEX", "BAR_BACK-C.TEX", "FONT_OLD_20_WHITE_HI-C.TEX", "FONT_OLD_20_WHITE.FNT", "FONT_OLD_10_WHITE_HI-C.TEX", "FONT_OLD_10_WHITE.FNT"],
+        _ => &["MENU_INGAME-C.TEX", "LOG_BACK-C.TEX", "LETTERS-C.TEX", "MENU_CHOICE_BACK-C.TEX", "FONT_OLD_20_WHITE_HI-C.TEX", "FONT_OLD_20_WHITE.FNT", "FONT_OLD_10_WHITE_HI-C.TEX", "FONT_OLD_10_WHITE.FNT"],
     }
 }
 
@@ -55,10 +55,37 @@ pub enum Font {
     Head,
     Title,
     Name,
+    /// The same on paper, where letters have no shadow
+    Ink,
+    InkSmall,
+    InkTitle,
     /// Titles in the web, in the sizes of `ZOOMS`
     Web(u8),
     /// The dark edge around them
     Halo(u8),
+    /// On the screen while playing: the small letters that the game itself uses there
+    Track,
+}
+
+/// Heights of the baked signs above people for a scale of one, small to large. A drawn sign takes the next larger one.
+const SIGNS: [f32; 5] = [20.0, 27.0, 37.0, 50.0, 62.0];
+/// Around a sign, for its edge and its shadow
+const ROOM: f32 = 3.0;
+
+/// "!" and "?" with their widths, 20 units high. The letters of the games are only about 20 pixels high and would be blurred,
+/// so these are drawn after them: the hewn ones of Gothic 1 and the uncial ones of Gothic 2 and Archolos.
+fn sign_paths(game: &str) -> [(&'static str, f32); 2] {
+    if game == "g1" {
+        [
+            ("M0 0L5 0L4.9 7.6L4.3 11.6L2.7 13.9L1.2 13.6L0.6 8ZM0.4 16.6L2.4 15.5L4.7 16.4L4.5 19L2.6 20L0.6 19.3Z", 5.0),
+            ("M0 5.6L0.5 2.2L3.2 0L8 0L10.8 2.4L10.8 6.4L8.9 9L6.5 11L6.1 13.8L2.9 13.8L3 10.2L6.4 7.2L7.1 5.4L6.7 3.7L5.2 2.9L3.9 3.6L3.4 5.6ZM2 16.5L4.3 15.5L6.6 16.4L6.4 19L4.4 20L2.2 19.3Z", 10.8),
+        ]
+    } else {
+        [
+            ("M0 0L5.4 0L5.4 13.4L1.2 13.4L1.2 2C1.2 1.1 0.7 0.7 0 0.6ZM0 20C1.5 19.4 2.5 18.4 3.2 16.6C3.7 18 4.5 18.8 5.8 19L5.8 20Z", 5.8),
+            ("M0 2.6C0.5 1 1.4 0.1 3 0L8 0C10.2 0.1 11.2 1.3 11.2 3C11 6.2 9.6 8.6 8.2 11C7.4 12.4 7 13.2 6.6 14.2C5.8 15 4.6 15 3.8 14.2C2.8 13.2 2.4 12 2.9 10.6C3.6 8.6 5 7 6.6 5.4C8 4 8.3 3 7.9 2.2C7.3 1.3 6.2 1.1 5 1.2C3.6 1.4 2.7 2.2 2.3 3.4C1.9 4.6 1.2 5 0.4 4.6C0 4 -0.1 3.4 0 2.6ZM5.3 15.6C5.8 16.7 6.5 17.4 7.6 17.8C6.5 18.2 5.8 18.9 5.3 20C4.8 18.9 4.1 18.2 3 17.8C4.1 17.4 4.8 16.7 5.3 15.6Z", 11.2),
+        ]
+    }
 }
 
 /// The web is drawn from pictures of the next larger size.
@@ -67,7 +94,7 @@ pub const ZOOMS: [f32; 4] = [0.35, 0.6, 1.0, 1.6];
 pub const RADIUS: f32 = 34.0;
 const EDGE: f32 = 2.6;
 
-const FONTS: usize = 6 + 2 * ZOOMS.len();
+const FONTS: usize = 10 + 2 * ZOOMS.len();
 
 impl Font {
     fn index(self) -> usize {
@@ -78,19 +105,27 @@ impl Font {
             Font::Head => 3,
             Font::Title => 4,
             Font::Name => 5,
-            Font::Web(z) => 6 + z as usize,
-            Font::Halo(z) => 6 + ZOOMS.len() + z as usize,
+            Font::Ink => 6,
+            Font::InkSmall => 7,
+            Font::InkTitle => 8,
+            Font::Web(z) => 9 + z as usize,
+            Font::Halo(z) => 9 + ZOOMS.len() + z as usize,
+            Font::Track => 9 + 2 * ZOOMS.len(),
         }
     }
 
     pub fn size(self) -> f32 {
         match self {
             Font::Text => 18.0,
+            Font::Track => 20.0,
             Font::Small => 15.5,
             Font::Tab => 20.0,
             Font::Head => 23.0,
             Font::Title => 27.0,
             Font::Name => 36.0,
+            Font::Ink => 18.0,
+            Font::InkSmall => 15.5,
+            Font::InkTitle => 26.0,
             Font::Web(z) | Font::Halo(z) => 20.0 * ZOOMS[z as usize],
         }
     }
@@ -157,6 +192,8 @@ pub struct Style {
     corner: f32,
     pub scale: f32,
     pub band: f32,
+    /// Size of the same frame around small things, as a part of the large one
+    small: f32,
     /// Edges with an ornament are repeated, plain ones are stretched
     tiled: bool,
     /// Lines between the parts, cut out of LOG_BACK (512 x 512)
@@ -177,7 +214,7 @@ fn look(game: &str) -> Style {
                 night: 0xC0_000000, ground: 0, thread: 0xFF8C8E90,
                 active: 0xFFE3A544, done: 0xFF8FAE76, failed: 0xFFD0553C, closed: 0xFF74777C, mine: 0xFF86AECB,
             },
-            corner: 92.0, scale: 1.35, band: 35.0, tiled: true,
+            corner: 92.0, scale: 1.35, band: 35.0, small: 0.34, tiled: true,
             down: (178.0, 340.0, 14.0, 128.0), across: (24.0, 124.0, 160.0, 34.0), start: 36.0, ground: 34.0, button: 18.0, paper: 60.0,
         },
         "archolos" => Style {
@@ -186,7 +223,7 @@ fn look(game: &str) -> Style {
                 night: 0xC0_000000, ground: 0, thread: 0xFF8F7D58,
                 active: 0xFFE0AE58, done: 0xFF96AE74, failed: 0xFFC2503E, closed: 0xFF726C62, mine: 0xFF86AEC0,
             },
-            corner: 112.0, scale: 1.25, band: 13.0, tiled: false,
+            corner: 112.0, scale: 1.25, band: 13.0, small: 0.4, tiled: false,
             down: (186.0, 340.0, 6.0, 150.0), across: (12.0, 202.0, 174.0, 5.0), start: 0.0, ground: 40.0, button: 5.0, paper: 60.0,
         },
         _ => Style {
@@ -195,7 +232,7 @@ fn look(game: &str) -> Style {
                 night: 0x90_000000, ground: 0xF0_101218, thread: 0xFFA08244,
                 active: 0xFFF0AC34, done: 0xFF92B46C, failed: 0xFFDC5638, closed: 0xFF7A7870, mine: 0xFF86B4D0,
             },
-            corner: 30.0, scale: 1.5, band: 10.0, tiled: false,
+            corner: 30.0, scale: 1.5, band: 10.0, small: 0.6, tiled: false,
             down: (182.0, 340.0, 9.0, 150.0), across: (10.0, 202.0, 170.0, 9.0), start: 0.0, ground: 70.0, button: 5.0, paper: 60.0,
         },
     }
@@ -209,6 +246,9 @@ pub struct Atlas {
     letters: HashMap<char, usize>,
     pub zoom: Vec<Pictures>,
     pub white: Sprite,
+    /// "!" and "?" in the sizes of `SIGNS`, and their widths for a height of one
+    pub signs: Vec<[Sprite; 2]>,
+    pub sign_wide: [f32; 2],
     pub dot: Sprite,
     pub dot_open: Sprite,
     pub line: Sprite,
@@ -221,10 +261,20 @@ pub struct Atlas {
     pub button: Sprite,
     /// Names of the icons, in the order of `Pictures::icons`
     pub icons: Vec<String>,
+    /// What one can do with a quest: see `TOOLS`
+    pub tools: Vec<Sprite>,
     /// Where the next picture goes
     sky: Vec<usize>,
     pub full: bool,
 }
+
+/// Pin, web, link, end of a link: in a square of 24
+const TOOLS: [&str; 4] = [
+    "M9 3h6M10 3v7l-3 4h10l-3-4V3M12 14v7",
+    "M6 3a3 3 0 100 6 3 3 0 000-6M18 8a3 3 0 100 6 3 3 0 000-6M8 15a3 3 0 100 6 3 3 0 000-6M9 7l6 3M7 9l1 6M15 13l-5 3",
+    "M7 9a4 4 0 100 8 4 4 0 000-8zM11 13h4M19 9v8M15 13h8",
+    "M6 6l12 12M18 6L6 18",
+];
 
 const LETTERS: &str = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~\
 ĄĆĘŁŃÓŚŹŻąćęłńóśźżÄÖÜäöüßÁÉÍÚÝáéíúýČĎĚŇŘŠŤŮŽčďěňřšťůžŐŰőűĽĺľŔŕÔôÇçŞşŢţĂăÂâÎîËë„”“‘’–—…•§«»°×";
@@ -251,6 +301,8 @@ impl Atlas {
             letters: LETTERS.chars().enumerate().map(|(i, c)| (c, i)).collect(),
             zoom: vec![],
             white: Sprite::default(),
+            signs: vec![],
+            sign_wide: [0.0; 2],
             dot: Sprite::default(),
             dot_open: Sprite::default(),
             line: Sprite::default(),
@@ -261,6 +313,7 @@ impl Atlas {
             across: Sprite::default(),
             button: Sprite::default(),
             icons: vec![],
+            tools: vec![],
             sky: vec![0; side(scale) / 4],
             full: false,
         };
@@ -274,6 +327,7 @@ impl Atlas {
         }).collect();
         a.soft = a.alpha(64, 64, &soft);
         a.of_game(game, files);
+        a.signs(game);
         a.shapes(game);
         a.fonts(files);
         a
@@ -365,25 +419,75 @@ impl Atlas {
                 .collect();
             self.zoom.push(Pictures { disc, gold, iron, glow, dashed, diamond, icons });
         }
+        let size = 28.0 * scale;
+        self.tools = TOOLS.iter().map(|t| self.shape(size, |p, _| stroke(p, &svg(t).expect("tool"), 1.9, None, Transform::from_scale(size / 25.0, size / 25.0).pre_translate(0.5, 0.5)))).collect();
         let r = 5.5 * scale;
         self.dot = self.shape(2.0 * r, |p, t| fill(p, &circle(r, r, r - 0.5), t));
         self.dot_open = self.shape(2.0 * r, |p, t| stroke(p, &circle(r, r, r - 1.4 * scale), 1.8 * scale, StrokeDash::new(vec![3.2 * scale, 2.4 * scale], 0.0), t));
     }
 
+    /// Light letters with a cut edge and a hard shadow, like those of the game. White, so that they take the color of the vertices.
+    fn signs(&mut self, game: &str) {
+        let list = sign_paths(game).map(|(p, w)| (svg(p).expect("sign"), w));
+        self.sign_wide = [list[0].1 / 20.0, list[1].1 / 20.0];
+        for high in SIGNS {
+            let k = (high * self.scale).round() / 20.0;
+            let one = |(path, wide): &(Path, f32)| {
+                let (w, h) = (((wide + 2.0 * ROOM) * k).ceil() as u32, ((20.0 + 2.0 * ROOM) * k).ceil() as u32);
+                let mut p = Pixmap::new(w, h).unwrap();
+                let at = |x: f32, y: f32| Transform::from_scale(k, k).pre_translate(ROOM + x, ROOM + y);
+                let gray = |v: u8| {
+                    let mut c = white();
+                    c.set_color_rgba8(v, v, v, 255);
+                    c
+                };
+                // Never thinner than a pixel
+                let edge = Stroke { width: 2.0 * 0.75f32.max(1.0 / k), line_join: LineJoin::Miter, ..Default::default() };
+                for d in [0.0, 0.6, 1.2] {
+                    p.stroke_path(path, &gray(8), &edge, at(d, d), None);
+                    p.fill_path(path, &gray(8), FillRule::Winding, at(d, d), None);
+                }
+                // The side away from the light, and above it the face, a bit darker towards its foot
+                p.fill_path(path, &gray(150), FillRule::Winding, at(0.0, 0.0), None);
+                let mut inside = Mask::new(w, h).unwrap();
+                inside.fill_path(path, FillRule::Winding, true, at(0.0, 0.0));
+                let mut face = white();
+                let stops = vec![GradientStop::new(0.0, Color::from_rgba8(255, 255, 255, 255)), GradientStop::new(1.0, Color::from_rgba8(212, 212, 212, 255))];
+                face.shader = LinearGradient::new(Point::from_xy(0.0, 0.0), Point::from_xy(0.0, 20.0), stops, SpreadMode::Pad, Transform::identity()).unwrap();
+                p.fill_path(path, &face, FillRule::Winding, at(-0.6, -0.6), Some(&inside));
+                Image { w: w as usize, h: h as usize, p: p.pixels().iter().map(|c| { let c = c.demultiply(); [c.red(), c.green(), c.blue(), c.alpha()] }).collect() }
+            };
+            let pair = [one(&list[0]), one(&list[1])];
+            let pair = pair.map(|i| self.put(&i));
+            self.signs.push(pair);
+        }
+    }
+
+    /// A sign of this height in pixels: its picture, how much it has to be scaled, and the room around it in pixels of the screen.
+    pub fn sign(&self, which: usize, high: f32) -> (Sprite, f32, f32) {
+        let size = |i: usize| (SIGNS[i] * self.scale).round();
+        let i = (0..SIGNS.len()).find(|&i| size(i) >= high - 0.5).unwrap_or(SIGNS.len() - 1);
+        (self.signs[i][which], high / size(i), ROOM * high / 20.0)
+    }
+
     fn fonts(&mut self, files: &HashMap<String, Vec<u8>>) {
         let game = files.get("FONT_OLD_20_WHITE.FNT").zip(files.get("FONT_OLD_20_WHITE_HI-C.TEX")).and_then(|(f, t)| Letters::new(f, Image::tex(t)?));
         let face = Face::from_bytes(include_bytes!("../fonts/Grenze-Regular.ttf") as &[u8], FontSettings { scale: 40.0, ..Default::default() }).expect("font");
-        let mut list = vec![Font::Text, Font::Small, Font::Tab, Font::Head, Font::Title, Font::Name];
+        let mut list = vec![Font::Text, Font::Small, Font::Tab, Font::Head, Font::Title, Font::Name, Font::Ink, Font::InkSmall, Font::InkTitle];
         list.extend((0..ZOOMS.len() as u8).flat_map(|z| [Font::Web(z), Font::Halo(z)]));
         for font in list {
             let edge = if let Font::Halo(z) = font { EDGE * ZOOMS[z as usize] * self.scale } else { 0.0 };
             self.letters_of(font, game.as_ref(), &face, edge);
         }
+        let small = files.get("FONT_OLD_10_WHITE.FNT").zip(files.get("FONT_OLD_10_WHITE_HI-C.TEX")).and_then(|(f, t)| Letters::new(f, Image::tex(t)?));
+        self.letters_of(Font::Track, small.as_ref().or(game.as_ref()), &face, 0.0);
     }
 
     fn letters_of(&mut self, font: Font, game: Option<&Letters>, face: &Face, edge: f32) {
         let size = font.size() * self.scale;
         let pad = edge.ceil() as usize;
+        // On paper there is no shadow
+        let shadow = pad == 0 && !matches!(font, Font::Ink | Font::InkSmall | Font::InkTitle);
         let list = LETTERS
             .chars()
             .map(|c| {
@@ -398,27 +502,22 @@ impl Atlas {
                     }
                     let (nw, nh) = ((i.w as f32 * k).round().max(1.0) as usize, (i.h as f32 * k).round().max(1.0) as usize);
                     let i = i.sized(nw, nh);
-                    // The shadow of the letters is dark: only the light part counts
-                    let bits: Vec<u8> = i.p.iter().map(|p| (p[3] as u32 * (p[0].max(p[1]) as u32 * 5 / 4).min(255) / 255) as u8).collect();
-                    let cap = size * g.size();
-                    if c == ' ' {
-                        return Some((bits, nw, nh, 0.0, 0.0, cap * 0.52));
-                    }
-                    // Even distances, whatever the file of the font says
-                    let ink = |x: &usize| (0..nh).any(|y| bits[y * nw + x] > 70);
-                    let (left, right) = ((0..nw).find(ink)? as f32, (0..nw).rev().find(ink)? as f32 + 1.0);
-                    let gap = cap * 0.13;
-                    Some((bits, nw, nh, gap / 2.0 - left, -(g.base * k).round(), right - left + gap))
+                    // The shadow of the letters is dark, the letters are light
+                    let light = |p: &[u8; 4]| (p[0].max(p[1]) as u32 * 5 / 4).min(255);
+                    let bits: Vec<u8> = i.p.iter().map(|p| (p[3] as u32 * light(p) / 255) as u8).collect();
+                    let whole = shadow.then(|| Image { w: nw, h: nh, p: i.p.iter().map(|p| [light(p) as u8, light(p) as u8, light(p) as u8, p[3]]).collect() });
+                    // As far apart as in the game
+                    Some((bits, whole, nw, nh, 0.0, -(g.base * k).round(), g.wide[code(c)?] * k))
                 });
-                let (bits, w, h, x, y, advance) = of_game.unwrap_or_else(|| {
+                let (bits, whole, w, h, x, y, advance) = of_game.unwrap_or_else(|| {
                     let (m, bits) = face.rasterize(c, size);
-                    (bits, m.width, m.height, m.xmin as f32, -(m.ymin as f32 + m.height as f32), m.advance_width)
+                    (bits, None, m.width, m.height, m.xmin as f32, -(m.ymin as f32 + m.height as f32), m.advance_width)
                 });
                 let glyph = Glyph { sprite: Sprite::default(), x: x - pad as f32, y: y - pad as f32, advance };
                 if w == 0 || c == ' ' {
                     return glyph;
                 }
-                let sprite = if pad == 0 { self.alpha(w, h, &bits) } else { self.alpha(w + 2 * pad, h + 2 * pad, &grown(&bits, w, h, pad, edge)) };
+                let sprite = if let Some(i) = whole { self.put(&i) } else if pad == 0 { self.alpha(w, h, &bits) } else { self.alpha(w + 2 * pad, h + 2 * pad, &grown(&bits, w, h, pad, edge)) };
                 Glyph { sprite, ..glyph }
             })
             .collect();
@@ -484,6 +583,15 @@ impl Atlas {
     /// The frame of the game around a rectangle, with what is inside. Gives the free room.
     pub fn framing(&self) -> (f32, f32, bool) {
         (self.look.corner * self.frame.w / 512.0, self.look.scale * self.scale * 512.0 / self.frame.w.max(1.0), self.look.tiled)
+    }
+
+    /// What the small frame covers inside, on the screen.
+    pub fn small_band(&self) -> f32 {
+        if self.frame.w < 1.0 { 1.0 } else { (self.look.band * self.look.scale * self.look.small * self.scale).round() }
+    }
+
+    pub fn small(&self) -> f32 {
+        self.look.small
     }
 
     /// Ends of a button in its pixels, and the edge of the paper.

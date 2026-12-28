@@ -55,7 +55,11 @@ pub struct Web {
     pub threads: Vec<(usize, usize, Link)>,
     /// Dialogs that begin a quest
     pub dialogs: Vec<(usize, String)>,
+    /// Jobs below a quest: the variable that keeps the state, then the dialogs that begin it
+    pub jobs: Vec<Vec<String>>,
     places: Vec<(String, String)>,
+    /// From the name of a place as it is shown to the one that is written into a save: the same in every language
+    keys: HashMap<String, String>,
 }
 
 impl Web {
@@ -77,6 +81,7 @@ impl Web {
                     x: int(8) as f32,
                     y: int(9) as f32,
                 }),
+                "J" => w.jobs.push(f[1..].iter().map(|n| n.to_string()).collect()),
                 "D" => w.dialogs.extend(f[2..].iter().map(|n| (int(1) as usize, n.to_string()))),
                 "T" => w.threads.push((int(1) as usize, int(2) as usize, [Link::Opens, Link::Finishes, Link::Tells, Link::Together][int(3).clamp(0, 3) as usize])),
                 _ => {}
@@ -89,11 +94,18 @@ impl Web {
     pub fn english(&mut self) {
         let names: HashMap<&str, &str> = include_str!("../../data/names-en.txt").lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once(" = ")).collect();
         let places = self.quests.iter_mut().map(|q| &mut q.place).chain(self.places.iter_mut().map(|p| &mut p.1));
+        let mut keys = HashMap::new();
         for name in places.chain(self.sides.iter_mut().map(|s| &mut s.0)) {
             if let Some(n) = names.get(name.as_str()) {
+                keys.entry(n.to_string()).or_insert(name.clone());
                 *name = n.to_string();
             }
         }
+        self.keys = keys;
+    }
+
+    fn key<'a>(&'a self, place: &'a str) -> &'a str {
+        self.keys.get(place).map_or(place, |k| k)
     }
 }
 
@@ -117,8 +129,13 @@ fn places(game: &str) -> Vec<(String, String)> {
 /// Quests that can begin in a place now, without anything that the player has not asked for.
 pub struct Hint {
     pub place: String,
+    /// The hero has been there. Otherwise it is only a "?" in the web, without a name and a number
+    pub found: bool,
     pub quests: Vec<usize>,
 }
+
+/// Second line of what lies next to a save, before the places
+const PLACES: &str = "places";
 
 /// A topic as the game has it.
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -143,6 +160,7 @@ pub struct When {
 #[serde(default)]
 pub struct Hero {
     pub id: u32,
+    /// From an older version, where a hero could be named. Only kept, so that nothing gets lost
     pub name: String,
     pub guild: i32,
     pub chapter: i32,
@@ -154,7 +172,6 @@ pub struct Hero {
     pub next: u32,
     /// Threads that the player has made, by title
     pub threads: Vec<(String, String)>,
-    pub revealed: Vec<String>,
     /// How much was told about a quest that is not known, by title
     pub told: HashMap<String, u8>,
     pub tracked: Option<String>,
@@ -166,13 +183,41 @@ impl Hero {
     }
 }
 
-#[derive(Default, Serialize, Deserialize)]
+#[derive(Serialize, Deserialize)]
 #[serde(default)]
 pub struct Heroes {
     pub heroes: Vec<Hero>,
     /// What the window looked like
     pub view: u8,
+    /// Another name than in older versions, which wrote down their default although nobody had chosen it
+    #[serde(rename = "hints")]
     pub spoilers: u8,
+    /// The player wants to draw threads
+    pub own: bool,
+    /// While playing, all of it off until the player wants it: the strip with the directions, and the marks above people
+    pub compass: bool,
+    pub marks: bool,
+    /// The small map in the corner
+    pub chart: bool,
+    /// How much closer the player wants it than usual
+    pub zoom: f32,
+    /// When a quest is taken and when one is done
+    pub sounds: bool,
+}
+
+/// What can be heard. Several changes at once are one sound, and the better news wins.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug, Default)]
+pub enum Sound {
+    #[default]
+    None,
+    Accept,
+    Complete,
+}
+
+impl Default for Heroes {
+    fn default() -> Heroes {
+        Heroes { heroes: vec![], view: 0, spoilers: 0, own: false, compass: false, marks: false, chart: false, zoom: 1.0, sounds: false }
+    }
 }
 
 /// Where the hero is in the game now.
@@ -214,8 +259,6 @@ pub struct Game {
     pub all: Heroes,
     /// Place in `all`
     pub hero: usize,
-    /// Another one that is only looked at
-    pub peek: Option<usize>,
     pub topics: Vec<Topic>,
     /// Quest of each topic, None = a note
     link: Vec<Option<usize>>,
@@ -224,10 +267,17 @@ pub struct Game {
     /// A thought that has just come
     pub fresh: Option<(usize, String)>,
     synced: bool,
+    /// The next journal is what a new game begins with
+    begins: bool,
+    sound: Sound,
+    /// States of the jobs when they were last told, empty = not yet since a load
+    jobs: Vec<i32>,
     /// Quests that can begin at this moment
     pub ready: Vec<bool>,
     /// Where the hero is
     pub here: String,
+    /// Places where the hero has been, by their keys. They belong to the save, see `progress`
+    found: Vec<String>,
 }
 
 impl Game {
@@ -241,7 +291,7 @@ impl Game {
         let mut all: Heroes = read.unwrap_or_default();
         all.heroes.retain(|h| h.id > 0);
         let base = web.quests.len();
-        let mut g = Game { web, now: Now::default(), file, all, hero: 0, peek: None, topics: vec![], link: vec![], base, fresh: None, synced: false, ready: vec![], here: String::new() };
+        let mut g = Game { web, now: Now::default(), file, all, hero: 0, topics: vec![], link: vec![], base, fresh: None, synced: false, begins: false, sound: Sound::None, jobs: vec![], ready: vec![], here: String::new(), found: vec![] };
         g.new_hero();
         g
     }
@@ -255,9 +305,96 @@ impl Game {
         let id = time.max(self.all.heroes.iter().map(|h| h.id).max().unwrap_or(0) + 1);
         self.all.heroes.push(Hero { id, next: 1, ..Default::default() });
         self.hero = self.all.heroes.len() - 1;
-        self.peek = None;
         self.fresh = None;
         self.synced = false;
+        self.begins = false;
+        self.sound = Sound::None;
+        self.jobs.clear();
+        self.here.clear();
+        self.found.clear();
+    }
+
+    /// A new hero with an empty journal. What the scripts write into it before the player can do anything makes no sound.
+    pub fn new_game(&mut self) {
+        self.new_hero();
+        self.journal(vec![]);
+        self.begins = true;
+    }
+
+    /// The sound for what has changed, only once.
+    pub fn take_sound(&mut self) -> Sound {
+        let sound = std::mem::take(&mut self.sound);
+        if self.all.sounds { sound } else { Sound::None }
+    }
+
+    /// Compares a journal with the one from before.
+    fn listen(&self, topics: &[Topic]) -> Sound {
+        let before: std::collections::HashMap<&str, State> = self.topics.iter().filter(|t| !t.note).map(|t| (t.title.as_str(), State::of(t.status))).collect();
+        let change = |t: &Topic| match (before.get(t.title.as_str()), State::of(t.status)) {
+            (Some(State::Done), _) => Sound::None,
+            (_, State::Done) => Sound::Complete,
+            (None, State::Active) => Sound::Accept,
+            _ => Sound::None,
+        };
+        topics.iter().filter(|t| !t.note).map(change).max().unwrap_or_default()
+    }
+
+    /// The states of the jobs now. The journal says nothing about them, so they have to be heard on their own.
+    /// Together with a quest that changes at the same time it is still one sound.
+    pub fn hear_jobs(&mut self, now: &[i32]) {
+        if self.jobs.len() == now.len() {
+            let change = |(&was, &is): (&i32, &i32)| match (was, is) {
+                _ if was == is => Sound::None,
+                (_, 1) => Sound::Accept,
+                (1, 2) => Sound::Complete,
+                _ => Sound::None,
+            };
+            let sound = self.jobs.iter().zip(now).map(change).max().unwrap_or_default();
+            self.sound = self.sound.max(sound);
+        }
+        self.jobs = now.to_vec();
+    }
+
+    /// What lies next to a save: the number of the hero, and the places where they have been. A save thus never knows
+    /// more than its hero did. Older versions wrote only the number, and they still find it in here.
+    pub fn progress(&self) -> String {
+        let mut out = format!("{}\n{PLACES}\n", self.all.heroes[self.hero].id);
+        self.found.iter().for_each(|p| out += &format!("{p}\n"));
+        out
+    }
+
+    /// Loads a save. `text` is what `progress` gave for it, empty for one from before the plugin.
+    pub fn load(&mut self, text: &str, topics: &[Topic]) {
+        let mut lines = text.lines().map(str::trim);
+        let id = lines.next().and_then(|l| l.parse().ok()).unwrap_or(0);
+        self.load_hero(id, topics);
+        self.jobs.clear();
+        self.here.clear();
+        self.found.clear();
+        if lines.next() == Some(PLACES) {
+            self.found = lines.filter(|l| !l.is_empty()).map(String::from).collect();
+            return;
+        }
+        // From before places were written down: the hero has been where the quests of the journal are
+        for q in self.link.clone().into_iter().flatten() {
+            let place = self.web.quests[q].place.clone();
+            self.discover(&place);
+        }
+    }
+
+    /// True when the hero has not been there before.
+    fn discover(&mut self, place: &str) -> bool {
+        let key = self.web.key(place).to_string();
+        let new = !key.is_empty() && !self.found.contains(&key);
+        if new {
+            self.found.push(key);
+        }
+        new
+    }
+
+    pub fn has_found(&self, place: &str) -> bool {
+        let key = self.web.key(place);
+        self.found.iter().any(|f| f == key)
     }
 
     /// The hero of a save. 0 = the save does not say: whoever has the longest journal that fits.
@@ -277,9 +414,10 @@ impl Game {
         match found {
             Some(i) => {
                 self.hero = i;
-                self.peek = None;
                 self.fresh = None;
                 self.synced = false;
+                self.begins = false;
+                self.sound = Sound::None;
             }
             None => {
                 self.new_hero();
@@ -292,7 +430,7 @@ impl Game {
     }
 
     pub fn me(&self) -> &Hero {
-        &self.all.heroes[self.peek.unwrap_or(self.hero)]
+        &self.all.heroes[self.hero]
     }
 
     pub fn me_mut(&mut self) -> &mut Hero {
@@ -304,6 +442,11 @@ impl Game {
         let now = self.now;
         let first = !self.synced;
         self.synced = true;
+        // Neither a load nor the beginning of a game is news
+        let quiet = std::mem::take(&mut self.begins) || first;
+        if !quiet {
+            self.sound = self.sound.max(self.listen(&topics));
+        }
         let hero = &mut self.all.heroes[self.hero];
         let new_one = hero.times.is_empty();
         let mut fresh = None;
@@ -344,10 +487,7 @@ impl Game {
     /// Finds the quest of each topic. One that the scripts did not show gets a place below the others.
     fn connect(&mut self) {
         self.web.quests.truncate(self.base);
-        let topics = match self.peek {
-            Some(p) => self.all.heroes[p].topics.clone(),
-            None => self.topics.clone(),
-        };
+        let topics = &self.topics;
         let q = &mut self.web.quests;
         let bottom = q.iter().map(|x| x.y).fold(0.0, f32::max) + if q.is_empty() { 0.0 } else { 260.0 };
         self.link = topics
@@ -365,31 +505,13 @@ impl Game {
             })
             .collect();
         // The words of the game, not those of the file
-        for (t, l) in topics.iter().zip(&self.link) {
+        for (t, l) in self.topics.iter().zip(&self.link) {
             if let Some(l) = l {
                 self.web.quests[*l].title = t.title.clone();
             }
         }
     }
 
-    pub fn look_at(&mut self, hero: usize) {
-        self.peek = (hero != self.hero && hero < self.all.heroes.len()).then_some(hero);
-        self.connect();
-    }
-
-    /// Another name for the hero that is shown. Empty = the side and a number again.
-    pub fn rename(&mut self, name: &str) {
-        let h = self.peek.unwrap_or(self.hero);
-        self.all.heroes[h].name = name.to_string();
-        self.write();
-    }
-
-    fn shown(&self) -> &[Topic] {
-        match self.peek {
-            Some(p) => &self.all.heroes[p].topics,
-            None => &self.topics,
-        }
-    }
 
     fn thoughts<'a>(&'a self, t: &'a Topic) -> Vec<Thought<'a>> {
         let h = self.me();
@@ -400,6 +522,16 @@ impl Game {
     pub fn side(&self) -> Option<usize> {
         let g = self.me().guild;
         self.web.sides.iter().position(|s| s.1.contains(&g))
+    }
+
+    /// The journal has this quest.
+    pub fn knows(&self, quest: usize) -> bool {
+        self.link.contains(&Some(quest))
+    }
+
+    /// The journal has it, and it is not over.
+    pub fn goes_on(&self, quest: usize) -> bool {
+        self.topics.iter().zip(&self.link).any(|(t, l)| *l == Some(quest) && State::of(t.status) == State::Active)
     }
 
     pub fn chapter(&self) -> i32 {
@@ -415,15 +547,14 @@ impl Game {
             }
         }
         let side = self.side();
-        let me = self.me();
         let mut out = vec![];
         for (id, quest) in self.web.quests.iter().enumerate() {
             if let Some(t) = topic[id] {
-                let t = &self.shown()[t];
+                let t = &self.topics[t];
                 let thoughts = self.thoughts(t);
                 let last = thoughts.iter().filter_map(|x| x.when).map(|w| w.number).max().unwrap_or(0);
                 out.push(Seen { id, quest, state: State::of(t.status), known: true, thoughts, last });
-            } else if spoilers == 2 || me.revealed.contains(&quest.title) {
+            } else if spoilers == 2 {
                 let closed = side.is_some_and(|s| quest.sides != 0 && quest.sides & 1 << s == 0);
                 out.push(Seen { id, quest, state: if closed { State::Closed } else { State::Unknown }, known: false, thoughts: vec![], last: 0 });
             }
@@ -433,7 +564,7 @@ impl Game {
 
     /// What can begin now, by place. Only quests that are neither known nor shown.
     pub fn hints(&self, spoilers: u8) -> Vec<Hint> {
-        if spoilers != 1 || self.peek.is_some() {
+        if spoilers != 1 {
             return vec![];
         }
         let shown = self.quests(spoilers);
@@ -444,7 +575,7 @@ impl Game {
             }
             match out.iter_mut().find(|h| h.place == q.place) {
                 Some(h) => h.quests.push(id),
-                None => out.push(Hint { place: q.place.clone(), quests: vec![id] }),
+                None => out.push(Hint { place: q.place.clone(), found: self.has_found(&q.place), quests: vec![id] }),
             }
         }
         out
@@ -458,19 +589,46 @@ impl Game {
         self.web.sides.iter().enumerate().map(|(s, side)| (side.0.clone(), open(s))).collect()
     }
 
-    /// The hero is near this waypoint. True when that is another place than before.
+    /// The hero is near this waypoint. True when they have never been in its place before.
     pub fn walk(&mut self, waypoint: &str) -> bool {
         let w = waypoint.to_uppercase();
-        let place = self.web.places.iter().find(|p| w.starts_with(&p.0)).map_or("", |p| &p.1);
-        let new = place != self.here;
-        if new {
-            self.here = place.to_string();
-        }
+        let place = self.web.places.iter().find(|p| w.starts_with(&p.0)).map_or(String::new(), |p| p.1.clone());
+        let new = self.discover(&place);
+        self.here = place;
         new
     }
 
     pub fn notes(&self) -> Vec<Note<'_>> {
-        self.shown().iter().filter(|t| t.note).map(|t| Note { title: &t.title, thoughts: self.thoughts(t) }).collect()
+        self.topics.iter().filter(|t| t.note).map(|t| Note { title: &t.title, thoughts: self.thoughts(t) }).collect()
+    }
+
+    /// What is shown without spoilers, compared with a journal: one line for each difference. For tests.
+    pub fn differences(&self, journal: &[Topic]) -> Vec<String> {
+        let mut out = vec![];
+        let texts = |t: &[Thought]| t.iter().map(|x| x.text.to_string()).collect::<Vec<_>>();
+        let (quests, notes) = (self.quests(0), self.notes());
+        for t in journal {
+            let found = if t.note {
+                notes.iter().find(|n| n.title == t.title).map(|n| (None, texts(&n.thoughts)))
+            } else {
+                quests.iter().find(|q| q.known && q.quest.title == t.title).map(|q| (Some(q.state), texts(&q.thoughts)))
+            };
+            let Some((state, entries)) = found else {
+                out.push(format!("'{}' is missing", t.title));
+                continue;
+            };
+            if state.is_some_and(|s| s != State::of(t.status)) {
+                out.push(format!("'{}' is {:?}, not {:?}", t.title, state.unwrap(), State::of(t.status)));
+            }
+            if entries != t.entries {
+                out.push(format!("'{}' has other entries: {} of {}", t.title, entries.len(), t.entries.len()));
+            }
+        }
+        let shown = quests.iter().filter(|q| q.known).count() + notes.len();
+        if shown != journal.len() {
+            out.push(format!("{shown} topics are shown, {} are in the journal", journal.len()));
+        }
+        out
     }
 
     /// Writes all heroes. A journal without anything is not worth it.

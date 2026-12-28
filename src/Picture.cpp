@@ -1,4 +1,4 @@
-// Everything is drawn with one texture and one call, straight with the device of the engine: hundreds of calls of the engine for
+// Everything but the ground of the small map is drawn with one texture and one call, straight with the device of the engine: hundreds of calls of the engine for
 // single polygons would take several milliseconds.
 #include <Windows.h>
 #include <Union/Hook.h>
@@ -12,13 +12,12 @@ static zCTexture* g_atlas = nullptr;
 static float g_scale = 0;
 
 // The same way as the engine makes its textures: a picture in memory first, then everything at once
-static zCTexture* MakeAtlas(QuestieCore* core) {
-  const int size = (int)questie_atlas_size(core);
+zCTexture* MakeTexture(int size, int format, const std::function<void(unsigned char*)>& write) {
   zCTextureConvert* memory = zrenderer->CreateTextureConvert();
   zCTexture* texture = zrenderer->CreateTexture();
   if (!memory || !texture) return nullptr;
   zCTextureInfo info;
-  info.texFormat = zRND_TEX_FORMAT_DXT3;
+  info.texFormat = (zTRnd_TextureFormat)format;
   info.sizeX = info.refSizeX = size;
   info.sizeY = info.refSizeY = size;
   info.numMipMap = 1;
@@ -30,14 +29,22 @@ static zCTexture* MakeAtlas(QuestieCore* core) {
   int pitch = 0;
   fine = fine && memory->GetTextureBuffer(0, to, pitch) && to;
   if (!fine) Log("!!! no memory for the picture");
-  if (fine) questie_atlas(core, (unsigned char*)to);
+  if (fine) write((unsigned char*)to);
   memory->Unlock();
   // the engine must not look for a file with it, and it would wait for that file
   texture->cacheState = zRES_CACHED_IN;
   fine = fine && zCTextureExchange::CopyContents(memory, texture);
   delete memory;
-  if (!fine) { static bool said = false; if (!said) Log("!!! the renderer does not take the picture with the letters"); said = true; return nullptr; }
+  if (!fine) { static bool said = false; if (!said) Log("!!! the renderer does not take the picture"); said = true; return nullptr; }
+  return texture;
+}
+
+static zCTexture* MakeAtlas(QuestieCore* core) {
+  const int size = (int)questie_atlas_size(core);
+  zCTexture* texture = MakeTexture(size, zRND_TEX_FORMAT_DXT3, [&](unsigned char* to) { questie_atlas(core, to); });
+  if (!texture) return nullptr;
   texture->hasAlpha = TRUE;
+  questie_atlas_done(core);
   Log("atlas %d x %d for scale %.2f", size, size, questie_scale(core));
   return texture;
 }
@@ -63,6 +70,10 @@ bool DrawPicture(QuestieCore* core, const QuestieVertex* v, unsigned count) {
     g_atlas = MakeAtlas(core);
     if (!g_atlas) { failed++; return false; }
   }
+  return DrawTriangles(g_atlas, v, count);
+}
+
+bool DrawTriangles(zCTexture* texture, const QuestieVertex* v, unsigned count) {
   IDirect3DDevice7* device = zCRnd_D3D::xd3d_pd3dDevice7;
   if (!device) return false;
 
@@ -102,7 +113,7 @@ bool DrawPicture(QuestieCore* core, const QuestieVertex* v, unsigned count) {
   device->GetTextureStageState(1, D3DTSS_ALPHAOP, &secondBefore[1]);
   device->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
   device->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-  d3d->SetTexture(0, g_atlas);
+  d3d->SetTexture(0, texture);
   constexpr unsigned kMost = 3 * 2000;
   for (unsigned at = 0; at < count; at += kMost) {
     if (OnlyFans()) {

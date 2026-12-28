@@ -33,11 +33,10 @@ fn journal(web: &Web, steps: usize) -> Vec<Topic> {
 /// The files that the look needs, straight from the volumes of the game.
 fn files(game: &str) -> HashMap<String, Vec<u8>> {
     let home = std::env::var("USERPROFILE").unwrap();
-    let km = "C:/Program Files (x86)/Steam/steamapps/common/TheChroniclesOfMyrtana/Data";
     let volumes = match game {
-        "g1" => vec![format!("{home}/gothic1-test/Data/Textures.vdf"), format!("{home}/gothic1-test/Data/Fonts.vdf")],
-        "archolos" => vec![format!("{home}/gothic2-test/Data/Textures.vdf"), format!("{km}/KM_Textures.mod")],
-        _ => vec![format!("{home}/gothic2-test/Data/Textures.vdf"), format!("{home}/gothic2-test/Data/Textures_Addon.vdf")],
+        "g1" => vec![format!("{home}/gothic1-test-3/Data/Textures.vdf"), format!("{home}/gothic1-test-3/Data/Fonts.vdf")],
+        "archolos" => vec![format!("{home}/archolos-test-1/Data/Textures.vdf"), format!("{home}/archolos-test-1/Data/KM_Textures.mod")],
+        _ => vec![format!("{home}/gothic2-test-1/Data/Textures.vdf"), format!("{home}/gothic2-test-1/Data/Textures_Addon.vdf")],
     };
     let word = |b: &[u8], i: usize| u32::from_le_bytes(b[i * 4..i * 4 + 4].try_into().unwrap());
     let mut out = HashMap::new();
@@ -70,6 +69,7 @@ fn main() {
     let name = std::env::var("LOOK").unwrap_or("g2".into());
     let mut c = Core::new(&name, true, h, None, files(&name));
     c.game = Game::new(web("g2", &c.atlas.icons), None);
+    (c.game.all.compass, c.game.all.marks, c.game.all.chart) = (true, true, true);
     if let Ok(f) = std::env::var("ATLAS") {
         save(&c, &f);
     }
@@ -82,18 +82,18 @@ fn main() {
         c.journal(j);
     }
     c.show();
-    c.frame(w, h, 0.016, true, true);
+    c.frame(w, h, 0.016, true);
     for step in &a[3..] {
         let (name, value) = step.split_once('=').unwrap_or((step, ""));
         let numbers: Vec<f32> = value.split(',').filter_map(|x| x.parse().ok()).collect();
         match name {
-            "view0" | "view1" | "view2" => c.input().keys.push(Key::View(name.as_bytes()[4] - b'0')),
+            "view0" | "view1" | "view2" | "view3" => c.input().keys.push(Key::View(name.as_bytes()[4] - b'0')),
             "spoil" => c.ui.spoilers = value.parse().unwrap(),
             "click" => {
                 (c.input().x, c.input().y, c.input().down) = (numbers[0], numbers[1], false);
-                c.frame(w, h, 0.016, true, true);
+                c.frame(w, h, 0.016, true);
                 c.input().down = true;
-                c.frame(w, h, 0.016, true, true);
+                c.frame(w, h, 0.016, true);
                 c.input().down = false;
             }
             "wheel" => (c.input().x, c.input().y, c.input().wheel) = (numbers[0], numbers[1], numbers[2]),
@@ -105,8 +105,26 @@ fn main() {
                 let q = c.game.web.quests.iter().position(|q| q.code == value).expect("quest");
                 c.ui.chosen = Chosen::Place(q);
             }
+            // the hero has been near these waypoints
+            "been" => value.split(',').for_each(|w| {
+                c.game.walk(w);
+            }),
             "find" => c.ui.find = value.into(),
-            "recap" => c.ui.recap = true,
+            // heading in degrees, then for each mark: kind, direction, meters, x, y, size
+            "around" => {
+                let marks = numbers[1..].chunks(6).map(|m| Mark { kind: m[0] as i32, angle: m[1].to_radians(), far: m[2], x: m[3], y: m[4], size: m[5], flat: m[2] }).collect();
+                c.ui.around = Some(Around { heading: numbers[0].to_radians(), top: 0.035 * h, marks });
+            }
+            "settings" => {
+                let r = c.ui.hot.iter().rev().find(|x| x.1 == Act::Settings).unwrap().0;
+                (c.input().x, c.input().y) = (r.x + 9.0, r.y + 9.0);
+                for down in [false, true, false] {
+                    c.input().down = down;
+                    c.frame(w, h, 0.016, true);
+                }
+            }
+            "own" => c.game.all.own = true,
+            "focus" => c.input().keys.push(Key::Focus),
             "down" => c.input().keys.push(Key::Down),
             "right" => c.input().keys.push(Key::Right),
             "quest" => {
@@ -117,24 +135,24 @@ fn main() {
             "close" => {
                 c.input().keys.push(Key::Close);
                 c.game.me_mut().tracked = Some("Kopacze i ruda".into());
-                c.ui.news(5, "Kopacze i ruda".into(), "Garond napisze list, gdy sprawdzę, co z trzema grupami kopaczy.".into());
+                c.ui.news(5);
             }
             "shot" => {
                 for _ in 0..40 {
-                    c.frame(w, h, 0.05, true, true);
+                    c.frame(w, h, 0.05, true);
                 }
                 let t = Instant::now();
                 for _ in 0..50 {
-                    c.frame(w, h, 0.016, true, true);
+                    c.frame(w, h, 0.016, true);
                 }
                 let time = t.elapsed() / 50;
-                let v = c.frame(w, h, 0.016, true, true).to_vec();
+                let v = c.frame(w, h, 0.016, true).to_vec();
                 println!("{value}: {} triangles, {time:?}", v.len() / 3);
                 paint(&c, &v, w as u32, h as u32).save_png(format!("{dir}/{value}.png")).unwrap();
             }
             _ => panic!("unknown step {step}"),
         }
-        c.frame(w, h, 0.016, true, true);
+        c.frame(w, h, 0.016, true);
     }
 }
 

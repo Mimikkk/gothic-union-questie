@@ -1,7 +1,7 @@
 # Runs steps (src\Test.cpp) inside the real game and collects log and pictures in results\<name>.
 #   tools\test.ps1 -Game C:\path\to\a\copy -Name first -Steps 'load 1','wait 100','open','shot window','quit'
 # Saves and Gothic.ini are kept before and put back afterwards.
-param([Parameter(Mandatory)][string]$Game, [string]$Name = "test", [string[]]$Steps, [int]$Seconds = 120, [switch]$KeepSaves, [switch]$Windowed)
+param([Parameter(Mandatory)][string]$Game, [string]$Name = "test", [string[]]$Steps, [int]$Seconds = 120, [switch]$KeepSaves, [switch]$Windowed, [string]$Ini = "")
 $root = Split-Path $PSScriptRoot -Parent
 $system = Join-Path $Game "System"
 $exe = if (Test-Path "$system\Gothic2.exe") { "Gothic2.exe" } else { "GothicMod.exe" }
@@ -28,7 +28,9 @@ $file = Join-Path $out "steps.txt"
 Set-Content $file $Steps
 try {
   $env:ZQUESTIE_TEST = $file
-  $p = Start-Process "$system\$exe" -WorkingDirectory $system -PassThru
+  $how = @{ FilePath = "$system\$exe"; WorkingDirectory = $system; PassThru = $true }
+  if ($Ini) { $how.ArgumentList = "-game:$Ini" }
+  $p = Start-Process @how
   $env:ZQUESTIE_TEST = $null
   if (-not $p.WaitForExit($Seconds * 1000)) { "TIME IS OVER"; Stop-Process -Id $p.Id -Force; $p.WaitForExit(5000) | Out-Null }
 }

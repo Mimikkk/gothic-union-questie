@@ -1,4 +1,4 @@
-# Made by tools/reader. G sides | Q code, title, place, chapter, sides, person, picture, x, y | T from, to, kind
+# Made by tools/reader. G sides | Q code, title, place, chapter, sides, person, picture, x, y | T from, to, kind | D quest, dialogs that begin it | J variable of a job, dialogs that begin it
 G	straż=2	Araxos=7
 Q	SQ104	Baranek	Silbach	1	3	Pasterz	key	-1794	-1749
 Q	SQ416	Bestia z Archolos	Wilcza Nora	4	3	Ramsey	book	1843	-476
@@ -671,3 +671,5 @@ D	194	DIA_CANDAC_SQ309	DIA_CANDAC_SQ309TAKE
 D	195	DIA_ROEL_SQ119_START
 D	196	DIA_BRENDA_SQ512_AREYOUREADY
 D	197	DIA_OSCAR_SQ315_START	DIA_OSCAR_SQ315_TAKEQUEST
+J	MIS_SQ105	DIA_LOKVAR_SQ105_START	DIA_LOKVAR_SQ105_TAKEQUEST
+J	MIS_SQ121	DIA_RIORDIAN_ASK

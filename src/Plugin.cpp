@@ -24,7 +24,7 @@ namespace ENGINE {
 static std::string Text(const zSTRING& s) { return s.ToChar() ? s.ToChar() : ""; }
 
 // ================================================================ settings and log
-static bool g_enabled = true, g_replace = true, g_messages = true, g_tracker = true, g_places = true;
+static bool g_enabled = true, g_replace = true, g_tracker = true;
 // key code of the second key, 0 = none
 static int g_key = KEY_J;
 static float g_mouseSpeed = 1;
@@ -64,8 +64,6 @@ static void ReadSettings() {
   const zSTRING section("QUESTIE");
   g_enabled = zoptions->ReadInt(section, "Enabled", 1) != 0;
   g_replace = zoptions->ReadInt(section, "ReplaceJournal", 1) != 0;
-  g_messages = zoptions->ReadInt(section, "Messages", 1) != 0;
-  g_places = zoptions->ReadInt(section, "PlaceHints", 1) != 0;
   g_tracker = zoptions->ReadInt(section, "Tracker", 1) != 0;
   g_mouseSpeed = zoptions->ReadReal(section, "MouseSpeed", 1.0f);
   const std::string key = Text(zoptions->ReadString(section, "Key", "J"));
@@ -215,6 +213,12 @@ static unsigned JournalMark() {
   return mark;
 }
 
+// Journal and jobs together, so that a talk that changes both is one sound
+static void Hear() {
+  TellJobs(g_core);
+  PlayTone(questie_sound(g_core));
+}
+
 static unsigned g_mark = 0;
 static void TellJournal(bool always) {
   const unsigned mark = JournalMark();
@@ -232,10 +236,19 @@ float g_mouseX = 0, g_mouseY = 0;
 bool g_testButton = false, g_testing = false;
 static bool g_paused = false;
 static unsigned long long g_openedAt = 0;
-// the bars of life and mana lie over everything
+// The bars of life and mana lie over everything, so they are away while the window is open. This is what they were
 static int g_bars = 1;
 
+// The game itself hides them before it opens the journal, and shows them again when that call is back. Its own journal is closed by then, this window
+// is not: so what is switched on while it is open is what the player gets back afterwards
+static void HideBars() {
+  if (!ogame || !ogame->GetShowPlayerStatus()) return;
+  g_bars = ogame->GetShowPlayerStatus();
+  ogame->SetShowPlayerStatus(FALSE);
+}
+
 static bool IsOpen() { return g_core && questie_is_open(g_core); }
+static void LookWhere();
 
 // Gets every key while the window is open, so that the game sees none
 struct Catcher : zCInputCallback {
@@ -266,8 +279,8 @@ void Press(int key) {
     case KEY_LEFTARROW: questie_key(g_core, QK_LEFT); return;
     case KEY_RIGHTARROW: questie_key(g_core, QK_RIGHT); return;
     case KEY_BACKSPACE: questie_key(g_core, QK_BACK); return;
-    case MOUSE_WHEELUP: questie_mouse(g_core, g_mouseX, g_mouseY, 0, 1); return;
-    case MOUSE_WHEELDOWN: questie_mouse(g_core, g_mouseX, g_mouseY, 0, -1); return;
+
+    case KEY_LCONTROL: case KEY_RCONTROL: if (!typing) questie_key(g_core, QK_FOCUS); return;
     default: break;
   }
   if (key >= MOUSE_DX) return;
@@ -279,18 +292,20 @@ void Press(int key) {
   }
   if (key == KEY_ADD || key == KEY_EQUALS) questie_key(g_core, QK_IN);
   if (key == KEY_SUBTRACT || key == KEY_MINUS) questie_key(g_core, QK_OUT);
-  if (key >= KEY_1 && key <= KEY_3) questie_key(g_core, QK_VIEW + key - KEY_1);
+  if (key >= KEY_1 && key <= KEY_4) questie_key(g_core, QK_VIEW + key - KEY_1);
 }
 
 int Catcher::HandleEvent(int key) {
   if (!IsOpen()) return FALSE;
-  Press(key);
+  // The mouse is read in MoveMouse, the wheel in Wheel.cpp
+  if (key < 0x200) Press(key);
   return TRUE;
 }
 
 void ShowQuestie() {
   if (!Core() || IsOpen()) return;
   TellJournal(true);
+  Hear();
   if (!g_catcher) g_catcher = new Catcher;
   g_catcher->SetEnableHandleEvent(TRUE);
   g_catcher->SetHandleEventTop();
@@ -300,12 +315,16 @@ void ShowQuestie() {
 #else
   if (g_paused) ogame->Pause(FALSE);
 #endif
-  if (ogame) { g_bars = ogame->GetShowPlayerStatus(); ogame->SetShowPlayerStatus(FALSE); }
+  g_bars = 0;
+  HideBars();
   // the word "pause" would look out behind the window
   if (g_paused && ogame->pause_screen) screen->RemoveItem(ogame->pause_screen);
   if (!g_mouseX) { g_mouseX = zrenderer->vid_xdim * 0.5f; g_mouseY = zrenderer->vid_ydim * 0.5f; }
   questie_mouse(g_core, g_mouseX, g_mouseY, 0, 0);
-  TellReady(g_core);
+  // what was turned while playing is not meant for the window
+  TakeWheel();
+  TellReady(g_core, true);
+  LookWhere();
   g_openedAt = GetTickCount64();
   questie_show(g_core);
 }
@@ -334,6 +353,12 @@ static void MoveMouse() {
     const float k = g_mouseSpeed * 1.7f * zrenderer->vid_ydim / 1080.0f;
     g_mouseX = std::clamp(g_mouseX + x * k, 0.0f, (float)zrenderer->vid_xdim - 1);
     g_mouseY = std::clamp(g_mouseY + y * k, 0.0f, (float)zrenderer->vid_ydim - 1);
+    if (const float notches = TakeWheel()) questie_mouse(g_core, g_mouseX, g_mouseY, zinput->GetMouseButtonPressedLeft(), notches);
+    static bool was = true;
+    const bool right = zinput->GetMouseButtonPressedRight() != 0;
+    if (right && !was) questie_key(g_core, QK_CLOSE);
+    was = right;
+    questie_hold(g_core, GetAsyncKeyState(VK_CONTROL) & 0x8000);
   }
   questie_mouse(g_core, g_mouseX, g_mouseY, g_testing ? g_testButton : zinput->GetMouseButtonPressedLeft(), 0);
 }
@@ -349,7 +374,8 @@ void __fastcall ShowJournal_h(void* self, void* edx) {
 }
 
 // ================================================================ heroes and saves
-// The game copies everything in the folder "current" into the slot, with every save. So the number is put there once, after a load.
+// The game copies everything in the folder "current" into the slot, with every save. So the number of the hero and the places where they
+// have been are put there after a load and with every new place. Each save has those of its own time.
 // Nothing has to be done while saving, where zFastSaveLoad works in a copy of the process
 static std::string HeroFile() {
   if (!ogame || !ogame->savegameManager || !zoptions) return "";
@@ -360,11 +386,41 @@ static std::string HeroFile() {
   return SystemDir() + "../" + saves + "/" + slot + "/QUESTIE.SAV";
 }
 
+// The file could not be written, for example because the game is copying it: again at the next look around
+static bool g_unkept = false;
+
 static void KeepHero() {
   const std::string file = HeroFile();
   if (file.empty()) return;
-  if (FILE* f = fopen(file.c_str(), "wb")) { fprintf(f, "%u", questie_hero(g_core)); fclose(f); }
-  else Log("!!! %s could not be written", file.c_str());
+  // Written next to it and then put in its place, so that a save never gets half of it
+  CreateDirectoryA((SystemDir() + "Questie").c_str(), nullptr);
+  const std::string half = SystemDir() + "Questie\\progress.new";
+  const char* text = questie_progress(g_core);
+  bool good = false;
+  if (FILE* f = fopen(half.c_str(), "wb")) {
+    good = fputs(text, f) >= 0;
+    good = fclose(f) == 0 && good;
+  }
+  good = good && MoveFileExA(half.c_str(), file.c_str(), MOVEFILE_REPLACE_EXISTING | MOVEFILE_COPY_ALLOWED);
+  if (!good && !g_unkept) Log("!!! %s could not be written (%u)", file.c_str(), (unsigned)GetLastError());
+  g_unkept = !good;
+}
+
+static void LookWhere() {
+  if (TellPlace(g_core) || g_unkept) KeepHero();
+}
+
+void NewHero() {
+  oCLogManager::GetLogManager().Clear();
+  questie_new_game(g_core);
+  KeepHero();
+  // the core waits for what a new game has in its journal
+  g_mark = 0;
+}
+
+unsigned CheckJournal(char* to, unsigned room) {
+  TellTopics();
+  return questie_check(g_core, to, room);
 }
 
 void __fastcall LoadSavegame_h(oCGame*, void*, int, int);
@@ -377,12 +433,19 @@ void __fastcall LoadSavegame_h(oCGame* self, void* edx, int slot, int globals) {
   Hook_LoadSavegame(self, edx, slot, globals);
   ReadSettings();
   if (!g_enabled || !Core()) return;
-  unsigned hero = 0;
-  if (FILE* f = file.empty() ? nullptr : fopen(file.c_str(), "rb")) { if (fscanf(f, "%u", &hero) != 1) hero = 0; fclose(f); }
+  std::string progress;
+  if (FILE* f = file.empty() ? nullptr : fopen(file.c_str(), "rb")) {
+    char part[512];
+    while (const size_t n = fread(part, 1, sizeof(part), f)) progress.append(part, n);
+    fclose(f);
+  }
+  const unsigned hero = strtoul(progress.c_str(), nullptr, 10);
   TellStatus();
   TellTopics();
   Ready_Reset();
-  questie_load(g_core, hero);
+  Around_Reset();
+  questie_load(g_core, progress.c_str());
+  TellPlace(g_core);
   KeepHero();
   g_mark = JournalMark();
   int topics = 0, entries = 0;
@@ -401,6 +464,7 @@ void __fastcall LoadGame_h(oCGame* self, void* edx, int slot, const zSTRING& wor
   if (!g_enabled || !Core()) return;
   TellStatus();
   Ready_Reset();
+  Around_Reset();
   questie_new_game(g_core);
   KeepHero();
   g_mark = 0;
@@ -408,7 +472,7 @@ void __fastcall LoadGame_h(oCGame* self, void* edx, int slot, const zSTRING& wor
 }
 
 // ================================================================ picture
-float g_drawTime = 0;
+float g_drawTime = 0, g_lookTime = 0;
 static zCView* g_view = nullptr;
 
 // A copy of the virtual functions of an object, to replace some of them. The entry in front of the first function says which class the
@@ -450,13 +514,14 @@ static void __fastcall Blit_h(void*, void*) {
     // somebody has just asked for hints
     static int asked = 0;
     const int asks = questie_hints(g_core);
-    if (asks && !asked) TellReady(g_core);
+    if (asks && !asked) TellReady(g_core, true);
     asked = asks;
   }
-  // a message waits until a talk is over
   const bool talking = !open && (Unseen() || !oCInformationManager::GetInformationManager().HasFinished() || (ogame && ogame->IsOnPause()));
+  TellAround(g_core, !open && !talking);
   unsigned count = 0;
-  const QuestieVertex* v = questie_frame(g_core, (float)zrenderer->vid_xdim, (float)zrenderer->vid_ydim, talking ? 0 : seconds, g_tracker && !talking, g_messages && !talking, &count);
+  const QuestieVertex* v = questie_frame(g_core, (float)zrenderer->vid_xdim, (float)zrenderer->vid_ydim, talking ? 0 : seconds, g_tracker && !talking, &count);
+  DrawChart(g_core);
   if (v && count) DrawPicture(g_core, v, count);
   char error[400];
   if (const unsigned n = questie_error(error, sizeof(error))) Log("!!! core: %.*s", (int)n, error);
@@ -481,18 +546,34 @@ void __fastcall Render_h(void* self, void* edx) {
   ReadSettings();
   if (g_enabled && screen && oCNpc::player && Core()) {
     if (!g_view) PrepareView();
+    if (IsOpen()) HideBars();
     // the last one in the list lies on top
     screen->RemoveItem(g_view);
     screen->InsertItem(g_view);
     static int frame = 0;
-    if (++frame % 30 == 0 && !IsOpen()) TellJournal(false);
-    // the hints change slowly
-    if (g_places && frame % 180 == 0 && !IsOpen() && !Unseen()) { TellReady(g_core); TellPlace(g_core); }
+    if (++frame % 30 == 0 && !IsOpen()) { TellJournal(false); Hear(); }
+    // the hints and marks change slowly
+    if (!IsOpen() && !Unseen()) {
+      if (frame % 90 == 0) LookWhere();
+      LARGE_INTEGER a, b, f;
+      QueryPerformanceCounter(&a);
+      TellReady(g_core, false);
+      if (questie_wants(g_core)) { LookForEnds(g_core); LookAround(g_core); TellChart(g_core); }
+      QueryPerformanceCounter(&b);
+      QueryPerformanceFrequency(&f);
+      g_lookTime = (b.QuadPart - a.QuadPart) * 1000.0f / f.QuadPart;
+    }
     const bool free = !IsOpen() && ogame && !ogame->IsOnPause() && oCInformationManager::GetInformationManager().HasFinished();
     static bool was = false;
     const bool down = g_key && zinput->KeyPressed(g_key);
     if (down && !was && free) ShowQuestie();
     was = down;
+    // the small map: + closer, - away, * as it was
+    static int before = 0;
+    const auto held = [](int a, int b) { return zinput->KeyPressed(a) || (b && zinput->KeyPressed(b)); };
+    const int zoom = !free || !(questie_wants(g_core) & 4) ? 0 : held(KEY_ADD, KEY_EQUALS) ? 1 : held(KEY_SUBTRACT, KEY_MINUS) ? 2 : held(KEY_MULTIPLY, 0) ? 3 : 0;
+    if (zoom && zoom != before) { questie_chart_zoom(g_core, zoom == 1 ? 1 : zoom == 2 ? -1 : 0); questie_save(g_core); }
+    before = zoom;
     Test_OnFrame();
   }
   Hook_Render(self, edx);

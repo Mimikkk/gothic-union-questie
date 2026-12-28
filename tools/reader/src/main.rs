@@ -4,9 +4,11 @@
 //!     cargo run --release -- why km Q205          what stops a quest
 //!     cargo run --release -- var km Q205_         values that are never reached
 //!     cargo run --release -- off km FUNCTION      where a function is cut off
+//!     cargo run --release -- jobs g1              jobs below a quest, see jobs.rs
 mod dat;
 mod export;
 mod fast;
+mod jobs;
 mod model;
 mod places;
 mod report;
@@ -25,7 +27,7 @@ use threads::*;
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let (Some(what), Some(g)) = (a.first(), a.get(1)) else {
-        eprintln!("report|why|var|off  g1|g2|km  [name]");
+        eprintln!("report|why|var|off|jobs  g1|g2|km  [name]");
         return;
     };
     let t = Instant::now();
@@ -36,6 +38,12 @@ fn main() {
     println!("== {g}: {} dialogs, {} quests, read in {:.1?}", m.dialogs.len(), m.quests.len(), t.elapsed());
     if what == "report" {
         return whole(g, &m, game);
+    }
+    if what == "jobs" {
+        for j in jobs::jobs(&m) {
+            println!("{} {:?}", m.d.sym[j.var].name, j.dialogs.iter().map(|&i| &m.d.sym[i].name).collect::<Vec<_>>());
+        }
+        return;
     }
     let name = a.get(2).expect("a name").to_uppercase();
     let t = Instant::now();

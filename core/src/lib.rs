@@ -7,6 +7,7 @@ mod page;
 pub mod tex;
 pub mod ui;
 mod views;
+mod world;
 
 use atlas::Atlas;
 use draw::Vertex;
@@ -60,9 +61,8 @@ impl Core {
 
     pub fn journal(&mut self, topics: Vec<Topic>) {
         self.game.journal(topics);
-        if let Some((q, text)) = self.game.fresh.take() {
-            let title = self.game.web.quests[q].title.clone();
-            self.ui.news(q, title, text);
+        if let Some((q, _)) = self.game.fresh.take() {
+            self.ui.news(q);
         }
     }
 
@@ -72,7 +72,7 @@ impl Core {
         self.ui.open(&self.game);
     }
 
-    pub fn frame(&mut self, w: f32, h: f32, dt: f32, tracker: bool, messages: bool) -> &[Vertex] {
+    pub fn frame(&mut self, w: f32, h: f32, dt: f32, tracker: bool) -> &[Vertex] {
         // Another resolution needs letters of another size
         if (scale(h) - self.atlas.scale).abs() > 0.001 {
             self.atlas = Atlas::new(&self.name, scale(h), &self.files);
@@ -89,7 +89,7 @@ impl Core {
             }
             out
         } else {
-            self.ui.overlay(&self.game, &self.atlas, w, h, dt, tracker, messages, out)
+            self.ui.overlay(&self.game, &self.atlas, w, h, dt, tracker, out)
         };
         &self.out
     }

@@ -1,0 +1,83 @@
+// The wheel of the mouse.
+//
+// The engine reads all that the mouse has done since the last picture, piece by piece, but it writes the wheel down with "=" and not
+// with "+=": of several notches in one picture only the last one is left. So this one instruction is replaced by a call that also adds.
+//
+// How much one notch is depends on the dinput.dll next to the game. DirectInput says 120. GRawInput says how many lines Windows
+// would scroll, mostly 3.
+
+#include <Windows.h>
+#include <Union/Hook.h>
+#include <ZenGin/zGothicAPI.h>
+#include "Questie.h"
+#include <cstring>
+
+namespace ENGINE {
+
+static int* const g_engineWheel = (int*)At(0x0086CCB4, 0x008D1664);
+static int g_sum = 0;
+static bool g_adds = false;
+
+// in place of "mov [g_engineWheel], eax". Nothing else may change, also not the flags
+static __declspec(naked) void AddWheel() {
+  __asm {
+    pushfd
+    push ecx
+    mov ecx, g_engineWheel
+    mov [ecx], eax
+    add g_sum, eax
+    pop ecx
+    popfd
+    ret
+  }
+}
+
+static void Prepare() {
+  static bool done = false;
+  if (done) return;
+  done = true;
+  unsigned char* at = (unsigned char*)At(0x004C8003, 0x004D3E6A);
+  unsigned char was[5] = { 0xA3 }, now[5] = { 0xE8 };
+  memcpy(was + 1, &g_engineWheel, 4);
+  // Somebody else has changed it: then the last notch of each picture has to do
+  if (memcmp(at, was, 5)) { Log("!!! the wheel is read by another plugin"); return; }
+  const int way = (int)((char*)&AddWheel - (char*)at) - 5;
+  memcpy(now + 1, &way, 4);
+  DWORD old = 0;
+  if (!VirtualProtect(at, 5, PAGE_EXECUTE_READWRITE, &old)) return;
+  memcpy(at, now, 5);
+  VirtualProtect(at, 5, old, &old);
+  FlushInstructionCache(GetCurrentProcess(), at, 5);
+  g_adds = true;
+}
+
+static float Notch() {
+  static float notch = 0;
+  if (notch) return notch;
+  notch = 120;
+  const HMODULE input = GetModuleHandleA("dinput.dll");
+  if (input && GetProcAddress(input, "DInputToRawInput")) {
+    // -1 = a whole page: then it says 1. 0 = nothing is scrolled, and nothing is said
+    UINT lines = 3;
+    SystemParametersInfoA(SPI_GETWHEELSCROLLLINES, 0, &lines, 0);
+    notch = lines == WHEEL_PAGESCROLL || !lines ? 1.0f : (float)lines;
+  }
+  Log("one notch of the wheel is %.0f", notch);
+  return notch;
+}
+
+float TakeWheel() {
+  Prepare();
+  const int sum = g_adds ? g_sum : *g_engineWheel;
+  g_sum = 0;
+  return sum / Notch();
+}
+
+void TestWheel(int notches) {
+  Prepare();
+  const int one = (int)(notches < 0 ? -Notch() : Notch());
+  // one by one, as the engine reads them
+  for (int i = 0; i < abs(notches); i++) { *g_engineWheel = one; g_sum += one; }
+}
+
+} // namespace ENGINE

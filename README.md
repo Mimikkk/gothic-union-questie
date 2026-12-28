@@ -1,48 +1,55 @@
 # gothic-union-questie
 
-A Union plugin for *Gothic II: Night of the Raven*, *Gothic I* and *The Chronicles of Myrtana: Archolos*. It shows your quests as a web, as a grid of places and chapters, and as a journal. Not released yet.
+A new quest log for *Gothic I*, *Gothic II: Night of the Raven* and *The Chronicles of Myrtana: Archolos*. A Union plugin.
 
-It opens instead of the journal of the game and stops the game meanwhile.
+[![Questie in Gothic I](docs/demo.webp)](docs/demo.mp4)
+
+- **Four views:** a web of quests that belong together, a grid of places and chapters, a journal, and the people who give quests
+- **No spoilers** unless you want them: only what you know, hints, or everything
+- **While playing**, each off until you switch it on: a compass, a small map, "!" and "?" above people, sounds
+- One quest can be pinned to the screen
+
+## Install
+
+Close the game and unpack the package from the [latest release](https://github.com/Mimikkk/gothic-union-questie/releases/latest) into its folder.
+
+| Game | Package |
+|---|---|
+| Archolos | `-Gothic2-Archolos.zip` |
+| Gothic II: Night of the Raven 2.6 with [Union](https://worldofplayers.ru/threads/40376/) | `-Gothic2-Archolos.zip` |
+| Gothic I 1.08k_mod with Union | `-Gothic1.zip` |
+
+To uninstall, delete `System\Autorun\zQuestie.dll`. The files of your saves stay as they are.
+
+## Keys
 
 | | |
 |---|---|
 | Key of the journal, or J | open, close |
 | Shift and the key of the journal | the old journal |
-| Mouse | drag the web, zoom with the wheel, choose a quest |
-| Arrows, Enter, Tab | next quest, track it on the screen, next view |
+| 1 to 4, or Tab | change the view |
+| Mouse | drag, zoom with the wheel, choose a quest |
+| Arrows, Enter | next quest, pin it to the screen |
+| + and -, * (number pad) | small map: closer, away, as it was |
 
-**Spoilers** has three levels. *None* shows what you know. *Hints* also says in which places you can begin something now, without names, and how many quests are left for each faction. *Full* shows everything.
+| Mark | |
+|---|---|
+| gold "!" | has a quest for you. Only after you have seen the person |
+| silver "?" | you have taken their quest |
+| gold "?" | you can finish a quest here |
 
-**Heroes:** each playthrough is kept apart and can be looked at later. All of them are in `System\Questie\heroes.json`. A save only gets the number of its hero, in `QUESTIE.SAV`. The files of the game stay as they are.
+## Good to know
 
-## Settings
-
-`System\Gothic.ini`, section `[QUESTIE]`, after the first start:
-
-| Entry | Default | |
-|---|---|---|
-| `Enabled` | `1` | `0` = off |
-| `ReplaceJournal` | `1` | `0` = only the second key opens Questie |
-| `Key` | `J` | the second key, one letter or digit |
-| `Messages` | `1` | a short message about each new entry |
-| `PlaceHints` | `1` | a message in places where something can begin, only with *Hints* |
-| `Tracker` | `1` | the tracked quest on the screen |
-| `MouseSpeed` | `1.0` | |
-
-A gamepad was not tested.
+- First version, tested on one PC. A gamepad was not tested.
+- `System\Gothic.ini`, section `[QUESTIE]`: `ReplaceJournal=0` keeps the journal of the game, `Key` is the second key, `Tracker=0` hides the pinned quest.
+- Own sounds: `quest-accept.wav` and `quest-complete.wav` in `System\Questie`.
+- Something looks wrong? Open an issue with `System\zQuestie.log`.
 
 ## Development
 
-| Folder | |
-|---|---|
-| `core/` | Rust: everything except the engine. State, layout, drawing as triangles |
-| `src/` | C++: hooks, input, drawing, and what can begin now |
-| `tools/reader/` | Rust: reads quests, places, chapters, factions and threads from the scripts of a game |
-| `data/` | names of places, corrections by hand |
-| `docs/SPEC.md` | what it should do, and what is still open |
+The window is written in Rust (`core/`), everything in the engine in C++ (`src/`). `tools/reader` makes the lists of quests from the scripts of a game. [Specification](docs/SPEC.md)
 
 - Build: `tools/b.sh` for Gothic II and Archolos, `tools/b.sh g1` for Gothic I
 - Tests without a game: `cd core; cargo test --release`
 - Pictures without a game: `cargo run --release --example sim -- <folder> 1920 1080 shot=web`
 - Tests in a copy of a game: `tools/t.sh`, steps in `src/Test.cpp`
-- New lists from the scripts: `cd tools/reader; cargo run --release -- report g2`

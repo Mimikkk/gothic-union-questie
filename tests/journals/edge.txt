@@ -1,0 +1,50 @@
+# Made by core/examples/journals.rs. code|state|entry
+Zadanie spoza skryptów|active|Pierwszy wpis.
+Zadanie spoza skryptów|done|Drugi wpis.
+Drugie obce zadanie|fail|ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż „cudzysłów” – myślnik… 100% %s %d \ / & < > " '
+Długi wpis|active|Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca, Bardzo długie zdanie bez końca
+Długi wpis|active|xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
+To samo tutaj|active|Ten sam wpis.
+To samo gdzie indziej|done|Ten sam wpis.
+Bardzo długi tytuł zadania, który na pewno nie zmieści się w jednej linii żadnego okna|active|Krótko.
+Notatka|note|a|b|c
+Wiele wpisów|active|Wpis numer 0.
+Wiele wpisów|active|Wpis numer 1.
+Wiele wpisów|active|Wpis numer 2.
+Wiele wpisów|active|Wpis numer 3.
+Wiele wpisów|active|Wpis numer 4.
+Wiele wpisów|active|Wpis numer 5.
+Wiele wpisów|active|Wpis numer 6.
+Wiele wpisów|active|Wpis numer 7.
+Wiele wpisów|active|Wpis numer 8.
+Wiele wpisów|active|Wpis numer 9.
+Wiele wpisów|active|Wpis numer 10.
+Wiele wpisów|active|Wpis numer 11.
+Wiele wpisów|active|Wpis numer 12.
+Wiele wpisów|active|Wpis numer 13.
+Wiele wpisów|active|Wpis numer 14.
+Wiele wpisów|active|Wpis numer 15.
+Wiele wpisów|active|Wpis numer 16.
+Wiele wpisów|active|Wpis numer 17.
+Wiele wpisów|active|Wpis numer 18.
+Wiele wpisów|active|Wpis numer 19.
+Wiele wpisów|active|Wpis numer 20.
+Wiele wpisów|active|Wpis numer 21.
+Wiele wpisów|active|Wpis numer 22.
+Wiele wpisów|active|Wpis numer 23.
+Wiele wpisów|active|Wpis numer 24.
+Wiele wpisów|active|Wpis numer 25.
+Wiele wpisów|active|Wpis numer 26.
+Wiele wpisów|active|Wpis numer 27.
+Wiele wpisów|active|Wpis numer 28.
+Wiele wpisów|active|Wpis numer 29.
+Wiele wpisów|active|Wpis numer 30.
+Wiele wpisów|active|Wpis numer 31.
+Wiele wpisów|active|Wpis numer 32.
+Wiele wpisów|active|Wpis numer 33.
+Wiele wpisów|active|Wpis numer 34.
+Wiele wpisów|active|Wpis numer 35.
+Wiele wpisów|active|Wpis numer 36.
+Wiele wpisów|active|Wpis numer 37.
+Wiele wpisów|active|Wpis numer 38.
+Wiele wpisów|active|Wpis numer 39.

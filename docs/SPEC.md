@@ -53,7 +53,7 @@ It stops the game, as the journal does. The same key, `Esc` and the right mouse 
 
 - Each quest is a circle of the same size. No difference between main and side quests.
 - Color and shape of the ring show the state. Small beads above it are its thoughts, the newest one is bright.
-- Threads: solid = opens or needed, dashed = helps or together, red with a cross = excludes (the factions of 5.5), blue = made by the player.
+- Threads: solid = opens or needed, dashed = helps or together, red with a cross = excludes (the factions of 5.5), blue = made by the player. A small legend without a frame says so in the corner.
 - Failed and closed quests stay visible.
 - Dragging moves the web, the wheel zooms at the cursor, *Whole* fits everything that is visible.
 - Selecting a quest dims all others except those that a thread leads to.
@@ -69,11 +69,11 @@ Topics in the order of their newest entry: in progress, done, failed, closed, no
 
 ### 3.4 Page of a quest
 
-Title, state, place, chapter, who gave it, all thoughts from the oldest to the newest, threads as links, warnings (3.6). Buttons: track, reveal only this quest, add a thread, show in the web.
+Title, state, place, chapter, who gave it, all thoughts from the oldest to the newest, threads as links, warnings (3.6). Buttons over the whole width: pin, show in the web, and add a link of one's own when the settings allow it.
 
-### 3.5 Where was I?
+### 3.5 Lately
 
-The last five thoughts across all quests, and what is in progress. The web shows only those. The game does not store when an entry was made, so the plugin writes it down itself (6.2). Entries from before the plugin was installed have no time and are left out.
+The four quests with the newest thoughts, in the left column of every view, with day and hour. A click opens one and brings it into the middle. The game does not store when an entry was made, so the plugin writes it down itself (6.2). Entries from before the plugin was installed have no time and are left out.
 
 ### 3.6 Warnings
 
@@ -97,11 +97,22 @@ Only *opens* and *needed* give a warning. *Helps* and *together* never do.
 
 By state, and by text in titles and thoughts. Search never says that something hidden was found.
 
-### 3.9 Heroes
+### 3.9 While playing
 
-Everybody who was played is in a list: name, guild, chapter, time played, last day. Choosing one shows their web, grid and journal as they were in their last save. It is only for looking, and a mark says so.
+- **Compass:** a strip at the top with the directions and the marks of people up to 60 m away. It lies below the bar of life of an enemy and is hidden in talks. The bars of the game do not matter, because other plugins switch them off. The log says once where it is, or what hides it.
+- **Sounds** when a quest is taken and when one is done, made by the plugin (`src/Tones.cpp`). The core compares each journal with the one before (`Game::listen`): a new quest that goes on, or one that has become a success. Several at once are one sound, success first. A load, the beginning of a new game, a note, a new entry and a failed or closed quest are silent. A thread of its own plays them.
+- **"!"** above somebody who has a quest for the hero now. Only when the player sees them, at most 30 m away and with no wall between. It says neither the name nor what it is about. The compass keeps those who were seen once.
+- **Silver "?"** above somebody whose quest the hero has taken and that still goes on. **"!?"** when there is a new quest and one to finish.
+- **Gold "?"** above somebody with whom a quest from the journal can be finished now. For this the dialog is followed step by step, with its answers, and nothing is changed. When something in it is not known there is no mark.
 
-A hero gets the name of the guild and a number. It can be changed.
+- **Small map:** a square in the upper right corner, north is up, the hero is an arrow in its middle. All marks of the world are on it, but a "!" only for people who were seen once. Who is further away has an arrow at the edge, with the sign beside it; several in one direction are one, the most useful and nearest first. Its edge is 16 m away below a roof, 30 m among people (six within 40 m, until fewer than three are left), 60 m elsewhere. `+` and `-` change that by a quarter, `*` on the number pad resets it. It stays in `heroes.json`.
+- **Signs** are drawn after the letters of the game, which are only 20 pixels high, and baked in five sizes, so that they are never enlarged.
+
+- **In the focus** a mark stands above the name, and above the bar of life with its number when another plugin draws that over the head.
+
+Compass, marks, small map and sounds have a switch each. All are off at first, whatever the level of spoilers: the player turns on what they want.
+
+There is no list of heroes: whose journal it is follows from the save (6.2).
 
 ### 3.10 Look
 
@@ -118,7 +129,7 @@ Frames, lines, buttons, parchment and letters are those of the running game, rea
 | How to start, what follows | no | step by step (4.1) | yes |
 
 - Full spoilers ask once for each start of the game.
-- *Reveal only this quest* shows one quest completely. It stays revealed.
+- The level is in the settings of the window. It never moves or zooms the web, a hint is only a diamond on it and a line in the list on the left. Both can be clicked.
 - *Whole* fits the known quests, so that empty space does not hint at anything.
 - What another hero knows does not count for this one.
 
@@ -132,17 +143,20 @@ Frames, lines, buttons, parchment and letters are those of the running game, rea
 |---|---|
 | Web | A blue diamond for each place, with the number |
 | Grid | The number below the name of the place |
-| While playing | A short message when the hero comes into the place, once for each number. Can be switched off |
+
+Nothing comes up while playing: the player did not want a message for it.
 
 The place is as exact as a part of a city or one farm, never a house or a person. A quest with an unknown place counts for the region, for example "somewhere in Khorinis".
+
+**First the hero has to go there.** A place where they have never been is only a "?" in the web, without a name and a number, and it is neither in the grid nor in the list on the left. It is found, without a word, when the waypoint next to the hero belongs to it, also while hints are off. Twelve quests of Archolos have no known place: together they stay one "?".
 
 Each quest behind the number has its own steps. The player decides after each one:
 
 1. A quest can begin here
 2. Who to talk to
 3. What it is called
-4. How it begins
-5. Everything, as with *reveal*
+
+All of it stays on the paper. A hint never adds a quest to a view, never chooses another one and never moves the web: a quest comes there with the journal, or with *Everything*.
 
 ### 4.2 Counts by faction
 
@@ -156,7 +170,7 @@ These numbers are calculated from the state of the hero at this moment. A quest 
 
 `oCLogManager::GetLogManager()` exists in both engines (`0x0072E540`, `0x00663370`). It has all topics with title, section, status and entries, for the vanilla scripts and for Archolos.
 
-`oCLogTopic::AddEntry` (`0x0072EA60`, `0x00663870`) is hooked to see new thoughts.
+New thoughts are found by looking at the journal some times in a second. Nothing on the screen speaks of them: the player did not want it.
 
 ### 5.2 From the scripts
 
@@ -231,6 +245,10 @@ No quest is left that nobody can begin. In Gothic I nearly everything begins bef
 
 Not exact: quests that begin with an item come out too early when the item lies in a place that opens later. The table of places corrects those by title. In Archolos the number in the name of the topic counts as well.
 
+**A mark above a person** follows the talks of the same person (`src/Script.cpp`, without the engine): a dialog that begins a quest may need others with the same person first, up to eight. Answers in between are not followed. What a dialog sets counts for the next one.
+
+**Jobs:** some work lies inside a quest that is already in the journal, like the sword for Whistler. The reader finds the variables that one dialog sets to *running* and another one to *success*, and writes them down as `J` rows in `core/web`: 21 in Gothic I, 37 in Gothic II, 2 in Archolos. They get the same marks and sounds, but are neither in the window nor in any count.
+
 ### 5.6 Places
 
 A person belongs to the place where the daily routine puts them for most hours. Somebody who waits outside of the map gets the first later routine that is on it. The names of waypoints begin with the place (`NW_CITY_HABOUR_`, `PARTM5_CITYHALL_`, `SLUMS_`). `data/places-*.txt` turns them into names for people. The districts of Archolos have the names that the game itself uses in its books and for its city guides.
@@ -240,6 +258,14 @@ A person belongs to the place where the daily routine puts them for most hours. 
 | Archolos | 186 of 198 |
 | Gothic II | 198 of 198, 8 of them by hand |
 | Gothic I | 46 of 46, 1 by hand |
+
+### 5.7 The small map
+
+`src/Relief.cpp`, without the engine, and `src/Chart.cpp`:
+
+- **Outside:** the whole world from above, drawn once after a load from its polygons (2048 x 2048, 2 MB, 0.2 to 0.3 s).
+- **Below a roof** (eight of nine rays to the sky end at something, until fewer than six do): 72 m around the hero, 512 x 512. From the floor of the hero it goes on wherever somebody can walk: steps up to 55 cm, 1.6 m of room, not through walls. So a door or stairs lead on, and what lies above is left out. Collecting the polygons is spread over 25 pictures, the rest runs in a thread of its own. A new one comes when the hero is 9 m from its middle or on another floor.
+- Known limits: a room that only a closed part of the world leads to stays dark until the hero is in it. Doors are open for the map. Under the sky only what lies highest is seen, also below a bridge.
 
 ## 6. Files
 
@@ -252,8 +278,6 @@ A person belongs to the place where the daily routine puts them for most hours. 
 | `Enabled` | `1` | |
 | `ReplaceJournal` | `1` | the key of the journal opens Questie |
 | `Key` | `J` | a second key, empty = none |
-| `Messages` | `1` | the message about a new thought |
-| `PlaceHints` | `1` | the message about quests in a place, only with hints |
 | `Tracker` | `1` | the tracked quest on the screen |
 | `MouseSpeed` | `1.0` | |
 
@@ -263,8 +287,8 @@ The language is that of the scripts: Polish or English.
 
 **Files of the game are never changed.**
 
-- `System\Questie\heroes.json`: **all heroes in one file.** For each one: name, guild, chapter, time played, the journal with the time of each thought, own threads, revealed quests, the tracked quest.
-- `QUESTIE.SAV` in the folder of each save: only the number of the hero. The plugin writes it once after a load into the folder of the running game (`current`), and the game copies it into each save. So nothing has to be done while saving, which also suits the background saving of zFastSaveLoad.
+- `System\Questie\heroes.json`: **all heroes in one file.** For each one: name, guild, chapter, time played, the journal with the time of each thought, own threads, how much was told about a quest, the tracked quest.
+- `QUESTIE.SAV` in the folder of each save: the number of the hero, then a line `places` and the places where they have been. The plugin writes it into the folder of the running game (`current`), after a load and with every new place, and the game copies it into each save. So an earlier save never has places from later. A save without that line is from an older version: then the places of the quests in the journal and the one where the hero stands are known at once. The names are the Polish ones in every language. So nothing has to be done while saving, which also suits the background saving of zFastSaveLoad.
 
 Which hero is it?
 
@@ -284,7 +308,8 @@ Without the file nothing breaks. A `heroes.json` that cannot be read is put asid
 | Open, some quests | 3 ms of each picture | 0.3 ms, with GD3D11 0.9 ms |
 | Open, all quests | 3 ms | 0.9 ms, **with GD3D11 5.7 ms**: the tested version draws nothing but single polygons |
 | Start | no stutter | 75 ms, once while loading |
-| Memory | 20 MB | about 18 MB |
+| Small map in a picture | 1.5 ms | up to 1.4 ms while it collects a room, otherwise nothing that can be measured |
+| Memory | 20 MB | about 18 MB, and 3 MB for the small map |
 | Renderers | DXVK and GD3D11 | both tested |
 | Screens | from 1280 x 720, and 21:9 | 1920 x 1080 in the game, others only in pictures |
 | Other plugins | zFastSaveLoad, zLockpick, zVisuals, zUtilities, Hedin Quick Loot, ItemMap | loading with zFastSaveLoad and zLockpick. **Saving with zFastSaveLoad not yet**: in the test copy it hangs without Questie as well |
@@ -312,9 +337,9 @@ Without the file nothing breaks. A `heroes.json` that cannot be read is put asid
 | 1. Reader | A list of all quests of the three games with place, chapter, factions and threads as a text file. **Decides whether threads, chapters and factions are good enough** |
 | 2. Window | Journal and grid in the game, mouse and keys, settings |
 | 3. Web | Places, moving, zoom, page of a quest |
-| 4. Spoilers | The three levels, hints by place, counts by faction, warnings, "Where was I?" |
-| 5. Heroes | One file for all, the list, own threads |
-| 6. Playing | Tracked quest, messages |
+| 4. Spoilers | The three levels, hints by place, counts by faction, warnings, "Lately" |
+| 5. Heroes | One file for all, own threads |
+| 6. Playing | Tracked quest |
 | 7. Tests and release 0.1 | GitHub and Nexus, after an OK |
 
 **Later:** places of quests on the map, marks above people, quests that end with the chapter, notes of the player, the web as a picture.
@@ -336,7 +361,7 @@ Without the file nothing breaks. A `heroes.json` that cannot be read is put asid
 | | |
 |---|---|
 | Journal | Questie replaces it, the old one stays within reach |
-| Heroes | One file, each hero can be looked at |
+| Heroes | One file, chosen by the save, no list |
 | Hints | Counts by chapter and faction, and by place without a name |
 | Places | A part of a city, one farm, one camp. Not a house |
 | What a hint counts | Only what can begin at this moment |

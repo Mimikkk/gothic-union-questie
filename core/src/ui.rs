@@ -18,6 +18,16 @@ pub fn set_colors(c: Colors) {
     let _ = COLORS.set(c);
 }
 
+/// Widest window and width of the paper, for a screen that is 1000 high
+const WIDE: f32 = 1500.0;
+const PAGE: f32 = 510.0;
+
+/// One notch of the wheel: how much bigger the web gets, and which part of its height a list moves
+const NOTCH_ZOOM: f32 = 1.3;
+const NOTCH_LIST: f32 = 0.2;
+/// A wheel that is turned quickly goes up to this many times further
+const FAST: f32 = 3.0;
+
 /// Dark edges and shadows
 pub const NIGHT: Color = rgb(0x0b0907);
 
@@ -49,6 +59,8 @@ pub enum Key {
     In,
     Out,
     View(u8),
+    /// The chosen quest in the middle
+    Focus,
 }
 
 #[derive(Default, Clone)]
@@ -57,6 +69,7 @@ pub struct Input {
     pub y: f32,
     pub down: bool,
     pub wheel: f32,
+    pub ctrl: bool,
     pub keys: Vec<Key>,
     pub text: String,
 }
@@ -68,24 +81,34 @@ pub enum Act {
     Note(usize),
     /// The place of this quest, which is not known itself
     Place(usize),
+    /// The same from the list, and the web goes there
+    Hint(usize),
     Filter(usize),
     Spoil(u8),
     Yes,
     No,
-    Recap,
+    /// A quest from the list of the last ones, and the view goes there
+    Recent(usize),
+    /// The bar of a part that can be scrolled
+    Bar(u8),
     Search,
     Clear,
     Track,
-    Reveal,
     Link,
+    Settings,
+    /// The player wants to draw threads, or not
+    Own,
+    Compass,
+    Marks,
+    Chart,
+    Sounds,
+    /// Earlier or later chapters in the grid
+    Chapters(i32),
     Unlink(usize),
     InWeb,
     Zoom(bool),
     Whole,
-    Hero(usize),
     More(usize),
-    Heroes,
-    Rename,
     Nothing,
 }
 
@@ -112,46 +135,108 @@ struct Press {
     moved: bool,
     web: bool,
     act: Option<Act>,
+    /// Where the bar of a list was taken: from its upper end
+    grip: f32,
+}
+
+/// Somebody with a mark: 1 = has a new quest, 2 = one can be finished there, 4 = one of theirs goes on. They can be added
+#[repr(C)]
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Mark {
+    pub kind: i32,
+    /// Direction from the hero, like the heading, and how far away, in meters
+    pub angle: f32,
+    pub far: f32,
+    /// Above their head on the screen. Size 0 = not to be seen
+    pub x: f32,
+    pub y: f32,
+    pub size: f32,
+    /// Meters without the height
+    pub flat: f32,
+}
+
+/// Where the hero stands on the picture of the ground.
+#[derive(Clone, Copy, PartialEq, Debug, Default)]
+pub struct Chart {
+    pub have: bool,
+    pub u: f32,
+    pub v: f32,
+    /// Part of the picture for one meter
+    pub meter: f32,
+    /// 0 = north, a quarter = east
+    pub facing: f32,
+    /// Meters from the hero to the edge, as this place needs it, and how many the picture has. 0 = as usual
+    pub view: f32,
+    pub most: f32,
+}
+
+/// What the plugin says about the world around the hero.
+pub struct Around {
+    pub heading: f32,
+    pub top: f32,
+    pub marks: Vec<Mark>,
+}
+
+/// A part that can be scrolled, as it was drawn
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub struct Area {
+    pub r: Rect,
+    pub id: u8,
+    /// How far it goes
+    pub most: f32,
+    /// Height of the piece in its bar
+    pub piece: f32,
 }
 
 /// Parts that can be scrolled
 pub const GRID: u8 = 1;
 pub const JOURNAL: u8 = 2;
 pub const SHEET: u8 = 3;
+pub const PEOPLE: u8 = 4;
+/// Links, grid, journal, people
+pub const VIEWS: u8 = 4;
 
 pub struct Ui {
     pub polish: bool,
     pub view: u8,
     pub spoilers: u8,
     pub chosen: Chosen,
-    pub recap: bool,
     pub look: Option<Look>,
     pub goal: Option<Look>,
     /// Show this quest in the middle
     pub center: Option<usize>,
     pub scroll: HashMap<u8, f32>,
+    /// Where the lists are going, after the wheel
+    roll: HashMap<u8, f32>,
+    /// Time, direction and speed of the last notch
+    spin: (f32, f32, f32),
     pub off: [bool; 5],
     pub find: String,
     pub searching: bool,
-    /// The new name of the hero that is shown, while it is typed
-    pub naming: Option<String>,
     pub ask: bool,
     asked: bool,
-    heroes: bool,
+    settings: bool,
+    /// First chapter in the grid, when not all have room
+    pub from: Option<i32>,
     pub linking: Option<usize>,
     press: Option<Press>,
     was_down: bool,
     pub hot: Vec<(Rect, Act)>,
-    pub areas: Vec<(Rect, u8, f32)>,
+    pub areas: Vec<Area>,
     web: Rect,
+    /// The open settings
+    panel: Rect,
     /// Seconds since the start, for things that move
     pub time: f32,
-    /// Message: title, text, seconds left
-    toast: Option<(String, String, f32)>,
-    /// Places and numbers that were announced
-    announced: Vec<(String, usize)>,
-    /// Opening shows the quest of the last message for some seconds
+    /// Opening shows the quest of the newest entry for some seconds
     pub recent: Option<(usize, f32)>,
+    /// None = neither compass nor marks now
+    pub around: Option<Around>,
+    pub chart: Chart,
+    /// The part of the small map that is drawn with the picture of the ground
+    pub ground: Vec<Vertex>,
+    /// Meters to its edge now: it comes closer and goes away smoothly
+    pub reach: f32,
     pub close: bool,
     pub written: Option<std::rc::Rc<std::cell::RefCell<Vec<String>>>>,
 }
@@ -160,31 +245,35 @@ impl Ui {
     pub fn new(polish: bool, view: u8, spoilers: u8) -> Ui {
         Ui {
             polish,
-            view: view.min(2),
+            view: view.min(VIEWS - 1),
             // Everything only after a question
-            spoilers: spoilers.min(1),
+            spoilers: if spoilers == 1 { 1 } else { 0 },
+            settings: false,
+            from: None,
             chosen: Chosen::Nothing,
-            recap: false,
             look: None,
             goal: None,
             center: None,
             scroll: HashMap::new(),
+            roll: HashMap::new(),
+            spin: (0.0, 0.0, 1.0),
+            around: None,
+            chart: Chart::default(),
+            ground: vec![],
+            reach: 0.0,
             off: [false; 5],
             find: String::new(),
             searching: false,
-            naming: None,
             ask: false,
             asked: false,
-            heroes: false,
             linking: None,
             press: None,
             was_down: true,
             hot: vec![],
             areas: vec![],
             web: Rect::default(),
+            panel: Rect::default(),
             time: 0.0,
-            toast: None,
-            announced: vec![],
             recent: None,
             close: false,
             written: None,
@@ -215,9 +304,9 @@ impl Ui {
         self.look = None;
         self.goal = None;
         self.linking = None;
-        self.drop_toast();
         self.recent = None;
-        self.recap = false;
+        self.from = None;
+        self.around = None;
     }
 
     pub fn open(&mut self, g: &Game) {
@@ -225,12 +314,10 @@ impl Ui {
         self.was_down = true;
         self.press = None;
         self.searching = false;
-        self.naming = None;
-        self.heroes = false;
-        self.toast = None;
+        self.settings = false;
+        self.roll.clear();
         if let Some((q, _)) = self.recent {
             self.chosen = Chosen::Quest(q);
-            self.recap = false;
             self.center = Some(q);
         }
         let there = |id: usize| g.quests(self.spoilers).iter().any(|q| q.id == id);
@@ -246,36 +333,25 @@ impl Ui {
         }
     }
 
-    /// A message about a place that nobody could see, because of a talk or a load, comes again.
-    fn drop_toast(&mut self) {
-        if let Some((title, _, _)) = self.toast.take() {
-            if self.announced.last().is_some_and(|a| a.0 == title) {
-                self.announced.pop();
-            }
-        }
+    fn act_place(&mut self, q: usize) {
+        self.choose(Chosen::Place(q));
+        self.center = Some(q);
     }
 
-    /// Somebody else has not seen any message yet.
-    pub fn other_hero(&mut self) {
-        self.reset();
-        self.announced.clear();
+    /// On the paper, from its beginning.
+    fn choose(&mut self, c: Chosen) {
+        self.chosen = c;
+        self.scroll_to(SHEET, 0.0);
     }
 
-    /// The hero has come to a place where something can begin.
-    pub fn arrive(&mut self, g: &Game) {
-        let Some(h) = g.hints(self.spoilers).into_iter().find(|h| h.place == g.here && !h.place.is_empty()) else { return };
-        let mark = (h.place.clone(), h.quests.len());
-        if self.announced.contains(&mark) || self.toast.is_some() {
-            return;
-        }
-        self.announced.push(mark);
-        let text = format!("{} {}", self.t("Możesz tu zacząć", "Here you can begin"), many(self.polish, h.quests.len()));
-        self.toast = Some((h.place, text, 6.0));
+    /// At once, without rolling there.
+    pub fn scroll_to(&mut self, id: u8, to: f32) {
+        self.scroll.insert(id, to);
+        self.roll.remove(&id);
     }
 
-    pub fn news(&mut self, quest: usize, title: String, text: String) {
+    pub fn news(&mut self, quest: usize) {
         self.recent = Some((quest, 10.0));
-        self.toast = Some((title, text, 6.0));
     }
 
     // ------------------------------------------------------------------ input
@@ -295,63 +371,53 @@ impl Ui {
                     }
                     return;
                 }
-                self.chosen = Chosen::Quest(q);
-                self.recap = false;
-                self.scroll.insert(SHEET, 0.0);
+                self.choose(Chosen::Quest(q));
             }
-            Act::Note(n) => {
-                self.chosen = Chosen::Note(n);
-                self.recap = false;
-                self.scroll.insert(SHEET, 0.0);
+            Act::Note(n) => self.choose(Chosen::Note(n)),
+            Act::Place(q) => self.choose(Chosen::Place(q)),
+            Act::Hint(q) => self.act_place(q),
+            Act::Recent(q) => {
+                self.choose(Chosen::Quest(q));
+                self.center = Some(q);
             }
-            Act::Place(q) => {
-                self.chosen = Chosen::Place(q);
-                self.recap = false;
-                self.scroll.insert(SHEET, 0.0);
+            Act::Compass => g.all.compass = !g.all.compass,
+            Act::Marks => g.all.marks = !g.all.marks,
+            Act::Chart => g.all.chart = !g.all.chart,
+            Act::Sounds => g.all.sounds = !g.all.sounds,
+            Act::Settings => self.settings = !self.settings,
+            Act::Own => {
+                g.all.own = !g.all.own;
+                self.linking = None;
             }
+            Act::Chapters(n) => self.from = Some(n),
             Act::More(q) => {
                 let title = g.web.quests[q].title.clone();
-                let told = g.me_mut().told.entry(title.clone()).or_insert(0);
-                *told += 1;
-                if *told >= 3 {
-                    g.me_mut().revealed.push(title);
-                    self.chosen = Chosen::Quest(q);
-                }
+                let told = g.me_mut().told.entry(title).or_insert(0);
+                *told = (*told + 1).min(2);
             }
             Act::Filter(i) => self.off[i] = !self.off[i],
             Act::Spoil(2) if !self.asked => self.ask = true,
             Act::Spoil(n) => {
                 self.spoilers = n;
                 g.all.spoilers = n;
-                self.look = None;
             }
             Act::Yes => {
                 self.asked = true;
                 self.ask = false;
                 self.spoilers = 2;
-                self.look = None;
             }
             Act::No => self.ask = false,
-            Act::Recap => {
-                self.recap = !self.recap;
-                self.scroll.insert(SHEET, 0.0);
-            }
             Act::Search => self.searching = true,
             Act::Clear => self.find.clear(),
             Act::Track => {
-                if let (Chosen::Quest(q), None) = (self.chosen, g.peek) {
+                if let Chosen::Quest(q) = self.chosen {
                     let title = g.web.quests[q].title.clone();
                     let running = g.quests(0).iter().any(|x| x.id == q && x.state == State::Active);
                     let t = &mut g.me_mut().tracked;
                     *t = Some(title).filter(|n| running && t.as_ref() != Some(n));
                 }
             }
-            Act::Reveal => {
-                if let Chosen::Quest(q) = self.chosen {
-                    let title = g.web.quests[q].title.clone();
-                    g.me_mut().revealed.push(title);
-                }
-            }
+
             Act::Link => {
                 self.linking = match (self.linking, self.chosen) {
                     (None, Chosen::Quest(q)) => Some(q),
@@ -378,20 +444,7 @@ impl Ui {
                 self.look = None;
                 self.goal = None;
             }
-            Act::Heroes => self.heroes = !self.heroes,
-            Act::Rename => {
-                self.searching = false;
-                self.naming = Some(g.me().name.clone());
-            }
-            Act::Hero(h) => {
-                self.naming = None;
-                self.heroes = false;
-                g.look_at(h);
-                self.chosen = Chosen::Nothing;
-                self.look = None;
-                self.goal = None;
-            }
-            Act::Nothing => {}
+            Act::Bar(_) | Act::Nothing => {}
         }
     }
 
@@ -415,13 +468,22 @@ impl Ui {
         if pressed {
             let act = hit(&self.hot);
             let web = self.view == 0 && self.web.has(i.x, i.y) && matches!(act, None | Some(Act::Quest(_)));
-            self.press = Some(Press { x: i.x, y: i.y, moved: false, web, act });
+            let mut grip = 0.0;
+            if let Some(Act::Bar(id)) = act {
+                if let Some(a) = self.areas.iter().find(|a| a.id == id) {
+                    // The piece where it was taken. Next to it: its middle comes there
+                    let from = i.y - a.r.y - self.scroll.get(&id).unwrap_or(&0.0) / a.most * (a.r.h - a.piece);
+                    grip = if (0.0..a.piece).contains(&from) { from } else { a.piece / 2.0 };
+                }
+            }
+            self.press = Some(Press { x: i.x, y: i.y, moved: false, web, act, grip });
             if act != Some(Act::Search) {
                 self.searching = false;
             }
-            if !matches!(act, Some(Act::Heroes | Act::Hero(_) | Act::Rename)) {
-                self.naming = None;
-                self.heroes = false;
+
+            // The question about all quests comes from there
+            if !self.ask && !matches!(act, Some(Act::Settings | Act::Spoil(_) | Act::Own | Act::Compass | Act::Marks | Act::Chart | Act::Sounds)) && !self.panel.has(i.x, i.y) {
+                self.settings = false;
             }
         }
         if let Some(p) = &mut self.press {
@@ -436,6 +498,12 @@ impl Ui {
                 }
             }
         }
+        if let Some((Act::Bar(id), grip)) = self.press.as_ref().filter(|_| i.down).and_then(|p| Some((p.act?, p.grip))) {
+            if let Some(a) = self.areas.iter().find(|a| a.id == id).copied() {
+                let v = (i.y - grip - a.r.y) / (a.r.h - a.piece).max(1.0) * a.most;
+                self.scroll_to(id, v.clamp(0.0, a.most));
+            }
+        }
         if released {
             if let Some(p) = self.press.take().filter(|p| !(p.moved && p.web)) {
                 if let Some(a) = p.act.filter(|a| hit(&self.hot) == Some(*a)) {
@@ -445,35 +513,40 @@ impl Ui {
         }
         if i.wheel != 0.0 && !self.ask {
             if self.view == 0 && self.web.has(i.x, i.y) {
-                self.zoom(1.18f32.powf(i.wheel), Some((i.x, i.y)));
-            } else if let Some(a) = self.areas.iter().rev().find(|a| a.0.has(i.x, i.y)) {
-                let v = self.scroll.entry(a.1).or_insert(0.0);
-                *v = (*v - i.wheel * a.0.h * 0.12).clamp(0.0, a.2);
+                match self.chosen {
+                    // With Ctrl the chosen quest comes into the middle and stays there
+                    Chosen::Quest(q) | Chosen::Place(q) if i.ctrl => {
+                        self.zoom(NOTCH_ZOOM.powf(i.wheel), None);
+                        if let Some(l) = &mut self.goal {
+                            (l.x, l.y) = (g.web.quests[q].x, g.web.quests[q].y + 20.0);
+                        }
+                    }
+                    _ => self.zoom(NOTCH_ZOOM.powf(i.wheel), Some((i.x, i.y))),
+                }
+            } else if let Some(a) = self.areas.iter().rev().find(|a| a.r.has(i.x, i.y)).copied() {
+                // Slowly line by line, quickly through a long list
+                let (then, way, speed) = self.spin;
+                let on = self.time - then < 0.16 && way == i.wheel.signum();
+                let speed = if on { (speed + 0.35 * i.wheel.abs()).min(FAST) } else { 1.0 };
+                self.spin = (self.time, i.wheel.signum(), speed);
+                let now = self.scroll.get(&a.id).copied().unwrap_or(0.0);
+                let to = self.roll.get(&a.id).copied().unwrap_or(now) - i.wheel * a.r.h * NOTCH_LIST * speed;
+                self.roll.insert(a.id, to.clamp(0.0, a.most));
             }
         }
-        if let Some(n) = &mut self.naming {
-            n.extend(i.text.chars().filter(|c| !c.is_control()));
-            *n = n.chars().take(24).collect();
-        } else if self.searching {
+        if self.searching {
             self.find.extend(i.text.chars().filter(|c| !c.is_control()));
         }
         for &k in &i.keys {
             match k {
                 Key::Close if self.ask => self.ask = false,
-                Key::Close if self.naming.is_some() => self.naming = None,
-                Key::Back if self.naming.is_some() => {
-                    self.naming.as_mut().map(String::pop);
-                }
-                Key::Enter if self.naming.is_some() => {
-                    let name = self.naming.take().unwrap_or_default();
-                    g.rename(name.trim());
-                }
-                _ if self.naming.is_some() => {}
+
                 Key::Close if self.linking.is_some() => self.linking = None,
                 Key::Close if self.searching => {
                     self.searching = false;
                     self.find.clear();
                 }
+                Key::Close if self.settings => self.settings = false,
                 Key::Close => self.close = true,
                 Key::Back if self.searching => {
                     self.find.pop();
@@ -481,9 +554,14 @@ impl Ui {
                 Key::Enter if self.ask => self.act(Act::Yes, g),
                 Key::Enter if self.searching => self.searching = false,
                 Key::Enter => self.act(Act::Track, g),
-                Key::View(_) | Key::In | Key::Out if self.searching => {}
+                Key::View(_) | Key::In | Key::Out | Key::Focus if self.searching => {}
+                Key::Focus => {
+                    if let (Chosen::Quest(q) | Chosen::Place(q), 0) = (self.chosen, self.view) {
+                        self.center = Some(q);
+                    }
+                }
                 Key::View(v) => self.act(Act::View(v), g),
-                Key::Tab => self.act(Act::View((self.view + 1) % 3), g),
+                Key::Tab => self.act(Act::View((self.view + 1) % VIEWS), g),
                 Key::In => self.zoom(1.35, None),
                 Key::Out => self.zoom(1.0 / 1.35, None),
                 Key::Up | Key::Down | Key::Left | Key::Right => self.step(k, g),
@@ -514,17 +592,30 @@ impl Ui {
             };
             list.iter().filter_map(|q| Some((far(q)?, q.id))).min_by(|a, b| a.0.total_cmp(&b.0)).map(|x| x.1)
         } else {
-            let order = ordered(&list);
+            let order = if self.view == 3 { people(&list).iter().flat_map(|p| p.1.iter().map(|q| q.id)).collect() } else { ordered(&list) };
             let at = order.iter().position(|&i| i == now).unwrap_or(0);
             let to = if matches!(k, Key::Up | Key::Left) { at.checked_sub(1) } else { Some(at + 1) };
             to.and_then(|t| order.get(t)).copied()
         };
         if let Some(n) = next {
-            self.chosen = Chosen::Quest(n);
-            self.recap = false;
+            self.choose(Chosen::Quest(n));
             self.center = Some(n);
-            self.scroll.insert(SHEET, 0.0);
         }
+    }
+
+    /// The lists come to where the wheel has sent them.
+    fn move_lists(&mut self, dt: f32) {
+        let k = 1.0 - (-dt * 22.0).exp();
+        let scroll = &mut self.scroll;
+        self.roll.retain(|id, to| {
+            let v = scroll.entry(*id).or_insert(0.0);
+            *v += (*to - *v) * k;
+            let going = (*to - *v).abs() > 0.5;
+            if !going {
+                *v = *to;
+            }
+            going
+        });
     }
 
     /// The quests that all views show.
@@ -533,7 +624,7 @@ impl Ui {
         let mut l = g.quests(self.spoilers);
         l.retain(|q| {
             let on = !self.off[STATES.iter().position(|s| *s == q.state).unwrap()];
-            on && (find.is_empty() || q.quest.title.to_lowercase().contains(&find) || q.thoughts.iter().any(|t| t.text.to_lowercase().contains(&find)))
+            on && (find.is_empty() || q.quest.title.to_lowercase().contains(&find) || q.quest.who.to_lowercase().contains(&find) || q.thoughts.iter().any(|t| t.text.to_lowercase().contains(&find)))
         });
         l
     }
@@ -544,6 +635,7 @@ impl Ui {
     pub fn frame(&mut self, g: &mut Game, atlas: &Atlas, w: f32, h: f32, dt: f32, i: &Input, out: Vec<Vertex>) -> Vec<Vertex> {
         self.time += dt;
         self.input(i, g);
+        self.move_lists(dt);
         let s = atlas.scale;
         let screen = Rect::new(0.0, 0.0, w, h);
         let written = std::mem::take(&mut self.written);
@@ -553,15 +645,18 @@ impl Ui {
 
         // The frame of the game, and what is inside of it
         d.rect(screen, pal().night);
+        // Not wider than the eyes can follow: on a wide screen it lies in the middle
         let outer = screen.inset((h * 0.018).round());
+        let wide = outer.w.min((WIDE * s).round());
+        let outer = Rect::new(((w - wide) / 2.0).round(), outer.y, wide, outer.h);
         let (corner, scale, tiled) = atlas.framing();
         let band = (atlas.look.band * atlas.look.scale * s).round();
         let all = outer.inset(band);
         d.rect(outer.inset(band * 0.6), if atlas.frame.w < 1.0 { rgb(0x17150f) } else { pal().ground });
         d.slices(outer, atlas.frame, corner, scale, tiled, rgb(0xffffff));
 
-        let tabs = Rect::new(all.x, all.y, (212.0 * s).round(), all.h);
-        let page_w = (400.0 * s).round();
+        let tabs = Rect::new(all.x, all.y, (232.0 * s).round(), all.h);
+        let page_w = (PAGE * s).round();
         let head = Rect::new(tabs.right(), all.y, all.w - tabs.w, (62.0 * s).round());
         let gap = (5.0 * s).round();
         let main = Rect::new(tabs.right() + gap, head.bottom() + gap, all.w - tabs.w - page_w - gap, all.h - head.h - gap);
@@ -572,7 +667,8 @@ impl Ui {
         match self.view {
             0 => self.draw_web(&mut d, g, &list, main, dt, i),
             1 => self.draw_grid(&mut d, g, &list, main, i),
-            _ => self.draw_journal(&mut d, g, &list, main, i),
+            2 => self.draw_journal(&mut d, g, &list, main, i),
+            _ => self.draw_people(&mut d, &list, main, i),
         }
         d.clip = screen;
         d.down(tabs.right(), all.y, all.h);
@@ -615,33 +711,30 @@ impl Ui {
         r.right()
     }
 
+    /// The same with a width of its own. Gives its lower end.
+    #[allow(clippy::too_many_arguments)]
+    pub fn wide_button(&mut self, d: &mut Draw, x: f32, y: f32, w: f32, text: &str, on: bool, act: Act, i: &Input) -> f32 {
+        let r = Rect::new(x.round(), y.round(), w.round(), (36.0 * d.atlas.scale).round());
+        let text = d.cut(Font::Text, r.w - 2.0 * self.button_end(d, r.h), text);
+        self.plate(d, r, &text, on, self.over(r.and(d.clip), i));
+        self.hot.push((r.and(d.clip), act));
+        r.bottom()
+    }
+
     pub fn button_width(&self, d: &Draw, text: &str) -> f32 {
         let s = d.atlas.scale;
         (d.width(Font::Text, text) + 14.0 * s + 2.0 * self.button_end(d, 34.0 * s).max(8.0 * s)).max(38.0 * s).round()
     }
 
     /// Width of the end of a button on the screen.
-    fn button_end(&self, d: &Draw, height: f32) -> f32 {
+    pub fn button_end(&self, d: &Draw, height: f32) -> f32 {
         let b = d.atlas.button;
         if b.w > 0.0 { d.atlas.ends().0 * b.w / 128.0 * height / b.h } else { 0.0 }
     }
 
     fn plate(&self, d: &mut Draw, r: Rect, text: &str, on: bool, hover: bool) {
         let s = d.atlas.scale;
-        let b = d.atlas.button;
-        d.rect(r.inset(2.0 * s), rgb(0x0e0d0c));
-        if b.w > 0.0 {
-            // Only the ends keep their form
-            let (end, _) = d.atlas.ends();
-            let end = end * b.w / 128.0;
-            let e = (end * r.h / b.h).min(r.w / 2.0).round();
-            let c = if on || hover { rgb(0xffffff) } else { rgb(0xb8b4ac) };
-            d.picture(Rect::new(r.x, r.y, e, r.h), b.part(0.0, 0.0, end, b.h), c);
-            d.picture(Rect::new(r.x + e, r.y, r.w - 2.0 * e, r.h), b.part(end, 0.0, b.w - 2.0 * end, b.h), c);
-            d.picture(Rect::new(r.right() - e, r.y, e, r.h), b.part(b.w - end, 0.0, end, b.h), c);
-        } else {
-            d.frame(r, 1.0, pal().metal);
-        }
+        d.bar(r, if on || hover { rgb(0xffffff) } else { rgb(0xb8b4ac) });
         if on {
             d.light(r.inset(3.0 * s), faded(pal().active, 0.42));
         }
@@ -664,17 +757,15 @@ impl Ui {
             d.text(mid - w / 2.0, y, font, c, text);
         };
         let mut y = r.y + 58.0 * s;
-        center(d, y, Font::Name, pal().text, "Questie");
+        center(d, y, Font::Name, pal().text, self.t("Zadania", "Quests"));
         y += 28.0 * s;
         let now = g.now;
         center(d, y, Font::Small, pal().weak, &format!("{} {}", self.t("Rozdział", "Chapter"), g.chapter()));
-        if g.peek.is_none() {
-            y += 20.0 * s;
-            center(d, y, Font::Small, pal().weak, &format!("{} {}, {}:{:02}", self.t("Dzień", "Day"), now.day + 1, now.hour, now.minute));
-        }
+        y += 20.0 * s;
+        center(d, y, Font::Small, pal().weak, &format!("{} {}, {}:{:02}", self.t("Dzień", "Day"), now.day + 1, now.hour, now.minute));
         y += 26.0 * s;
         let white = rgb(0xffffff);
-        let names = [self.t("Sieć", "Web"), self.t("Siatka", "Grid"), self.t("Dziennik", "Journal")];
+        let names = [self.t("Powiązania", "Links"), self.t("Siatka", "Grid"), self.t("Dziennik", "Journal"), self.t("Postaci", "People")];
         for (v, name) in names.iter().enumerate() {
             let t = Rect::new(r.x, y.round(), r.w, (46.0 * s).round());
             let on = self.view == v as u8;
@@ -715,23 +806,88 @@ impl Ui {
             self.hot.push((t, Act::Filter(k)));
             y += t.h;
         }
-        let help = [self.t("Strzałki: następne", "Arrows: next"), self.t("Enter: śledź", "Enter: track"), self.t("Tab: widok", "Tab: view"), self.t("Esc: zamknij", "Esc: close")];
-        let mut y = r.bottom() - 34.0 * s - 21.0 * s * (help.len() - 1) as f32;
+        let mut help = vec![self.t("Strzałki: następne", "Arrows: next"), self.t("Enter: przypnij", "Enter: pin"), self.t("Tab: widok", "Tab: view"), self.t("Esc: zamknij", "Esc: close")];
+        if self.view == 0 {
+            help.insert(0, self.t("Ctrl: do zadania", "Ctrl: to the quest"));
+            help.insert(0, self.t("Kółko: przybliż", "Wheel: zoom"));
+        }
+        let end = r.bottom() - 34.0 * s - 21.0 * s * (help.len() - 1) as f32;
+        // Up to four places where something can begin get their room first
+        let places = g.hints(self.spoilers).iter().filter(|h| h.found).count().min(4);
+        let kept = if places > 0 { 47.0 * s + (29.0 * s).round() * places as f32 } else { 0.0 };
+        y = self.draw_recent(d, &all, Rect::new(r.x, y, r.w, end - 26.0 * s - y - kept), i);
+        self.draw_hints(d, g, Rect::new(r.x, y, r.w, end - 26.0 * s - y), i);
+        let mut y = end;
         for l in help {
             center(d, y, Font::Small, faded(pal().weak, 0.75), l);
             y += 21.0 * s;
         }
     }
 
-    /// What a hero is called: the side and a number, or the name that the player has given.
-    fn hero_name(&self, g: &Game, h: usize) -> String {
-        let x = &g.all.heroes[h];
-        if !x.name.is_empty() {
-            return x.name.clone();
+    /// Where the player was: the quests with the newest thoughts, below the states. Gives where it ends.
+    fn draw_recent(&mut self, d: &mut Draw, all: &[Seen], r: Rect, i: &Input) -> f32 {
+        let s = d.atlas.scale;
+        let row = (45.0 * s).round();
+        let room = ((r.h - 46.0 * s) / row).floor().max(0.0) as usize;
+        let mut last = latest(all);
+        last.truncate(room);
+        if last.is_empty() {
+            return r.y;
         }
-        let side = g.web.sides.iter().find(|s| s.1.contains(&x.guild)).map(|s| capital(&s.0));
-        format!("{} {}", side.unwrap_or_else(|| self.t("Bez frakcji", "No faction").into()), h + 1)
+        let mut y = r.y + 34.0 * s;
+        d.text(r.x + 20.0 * s, y, Font::Text, pal().active, self.t("Ostatnio", "Lately"));
+        y += 10.0 * s;
+        for (q, when) in last {
+            let t = Rect::new(r.x, y.round(), r.w, row);
+            let on = self.chosen == Chosen::Quest(q.id);
+            let hover = self.over(t, i);
+            if on || hover {
+                d.light(t, if on { faded(pal().active, 0.3) } else { pal().hover });
+            }
+            let title = d.cut(Font::Small, r.w - 36.0 * s, &q.quest.title);
+            d.text(t.x + 20.0 * s, t.y + 18.0 * s, Font::Small, if on || hover { rgb(0xffffff) } else { pal().text }, &title);
+            let time = format!("{} {}, {}:00", self.t("dzień", "day"), when.day + 1, when.hour);
+            d.text(t.x + 20.0 * s, t.y + 37.0 * s, Font::Small, faded(pal().weak, 0.8), &time);
+            self.hot.push((t, Act::Recent(q.id)));
+            y += row;
+        }
+        y
     }
+
+    /// Where something can begin now, below the states: each place can be clicked. The web looks the same with and without them.
+    fn draw_hints(&mut self, d: &mut Draw, g: &Game, r: Rect, i: &Input) {
+        let s = d.atlas.scale;
+        let mut hints = g.hints(self.spoilers);
+        hints.retain(|h| h.found);
+        let row = (29.0 * s).round();
+        let room = ((r.h - 46.0 * s) / row).floor();
+        if hints.is_empty() || room < 1.0 {
+            return;
+        }
+        let mut y = r.y + 34.0 * s;
+        d.text(r.x + 20.0 * s, y, Font::Text, pal().mine, self.t("Możesz zacząć", "You can begin"));
+        y += 10.0 * s;
+        let most = if hints.len() > room as usize { room as usize - 1 } else { hints.len() };
+        for h in &hints[..most] {
+            let t = Rect::new(r.x, y.round(), r.w, row);
+            let on = matches!(self.chosen, Chosen::Place(q) if g.web.quests[q].place == h.place);
+            let hover = self.over(t, i);
+            if on || hover {
+                d.light(t, if on { faded(pal().mine, 0.3) } else { pal().hover });
+            }
+            let n = h.quests.len().to_string();
+            let w = d.width(Font::Text, &n);
+            let name = d.cut(Font::Small, r.w - 48.0 * s - w, &h.place);
+            d.text(t.x + 20.0 * s, t.y + 19.0 * s, Font::Small, if on || hover { pal().text } else { pal().weak }, &name);
+            d.text(t.right() - 20.0 * s - w, t.y + 20.0 * s, Font::Text, pal().mine, &n);
+            self.hot.push((t, Act::Hint(h.quests[0])));
+            y += row;
+        }
+        if most < hints.len() {
+            d.text(r.x + 20.0 * s, y + 20.0 * s, Font::Small, pal().weak, &format!("{} {}", self.t("i miejsc:", "more places:"), hints.len() - most));
+        }
+    }
+
 
     fn draw_head(&mut self, d: &mut Draw, g: &Game, r: Rect, i: &Input) {
         let s = d.atlas.scale;
@@ -742,85 +898,77 @@ impl Ui {
 
         // Search
         let f = Rect::new((r.x + 24.0 * s).round(), y, (216.0 * s).round(), h);
-        d.rect(f, 0xB0_000000);
-        d.frame(f, 1.0, if self.searching { pal().active } else { pal().metal });
+        d.bar(f, if self.searching || self.over(f, i) { rgb(0xffffff) } else { rgb(0xb8b4ac) });
+        let pad = self.button_end(d, h).max(8.0 * s) + 6.0 * s;
         let base = y + h / 2.0 + 6.0 * s;
         if self.find.is_empty() && !self.searching {
-            d.text(f.x + 12.0 * s, base, Font::Text, faded(pal().weak, 0.7), self.t("Szukaj", "Search"));
+            d.text(f.x + pad, base, Font::Text, faded(pal().weak, 0.8), self.t("Szukaj", "Search"));
         } else {
             let old = d.clip;
-            d.clip = f.inset(4.0 * s);
-            let over = (d.width(Font::Text, &self.find) - f.w + 30.0 * s).max(0.0);
-            let end = d.text(f.x + 12.0 * s - over, base, Font::Text, pal().text, &self.find);
+            d.clip = Rect::new(f.x + pad - 2.0, f.y, f.w - 2.0 * pad + 4.0, f.h);
+            let over = (d.width(Font::Text, &self.find) - f.w + 2.0 * pad + 4.0 * s).max(0.0);
+            let end = d.text(f.x + pad - over, base, Font::Text, pal().text, &self.find);
             if self.searching && self.time.fract() < 0.6 {
                 d.rect(Rect::new(end + 1.0, y + 8.0 * s, s.max(1.0), h - 16.0 * s), pal().text);
             }
             d.clip = old;
         }
         self.hot.push((f, Act::Search));
-        let mut x = f.right() + 10.0 * s;
         if !self.find.is_empty() {
-            x = self.button(d, x, y, "x", false, Act::Clear, i) + 10.0 * s;
+            self.button(d, f.right() + 10.0 * s, y, "x", false, Act::Clear, i);
         }
 
-        // Spoilers, from the right
-        let names = [self.t("Brak", "None"), self.t("Podpowiedzi", "Hints"), self.t("Pełne", "Full")];
-        let widths: Vec<f32> = names.iter().map(|n| self.button_width(d, n)).collect();
-        let mut sx = (r.right() - 26.0 * s - widths.iter().sum::<f32>()).round();
-        let label = self.t("Spoilery:", "Spoilers:");
-        let w = d.width(Font::Text, label);
-        d.text(sx - 12.0 * s - w, base, Font::Text, pal().weak, label);
-        for (k, n) in names.iter().enumerate() {
-            sx = self.button(d, sx, y, n, self.spoilers == k as u8, Act::Spoil(k as u8), i);
-        }
+        // Everything that is chosen once, on the right
+        let label = self.t("Ustawienia", "Settings");
+        let sx = r.right() - 26.0 * s - self.button_width(d, label);
+        self.button(d, sx, y, label, self.settings, Act::Settings, i);
 
-        // Heroes
-        let names: Vec<String> = (0..g.all.heroes.len()).map(|h| self.hero_name(g, h)).collect();
-        let current = g.peek.unwrap_or(g.hero);
-        let from = x;
-        if !names.is_empty() {
-            x = self.button(d, x, y, &names[current], self.heroes, Act::Heroes, i) + 10.0 * s;
+        self.panel = Rect::default();
+        if self.settings {
+            self.draw_settings(d, g, r.right() - 26.0 * s, y + h + 4.0 * s, i);
         }
-        self.button(d, x, y, self.t("Na czym skończyłem?", "Where was I?"), self.recap, Act::Recap, i);
-        if !self.heroes {
-            return;
-        }
-        let w = (names.iter().map(|n| d.width(Font::Text, n)).fold(0.0, f32::max) + 190.0 * s).round();
-        let row = (34.0 * s).round();
-        let list = Rect::new(from, y + h + 4.0 * s, w, row * (names.len() + 1) as f32 + 2.0);
-        self.hot.push((list, Act::Nothing));
-        d.rect(list, rgb(0x100f0e));
-        d.frame(list, 1.0, pal().metal);
-        for (k, n) in names.iter().enumerate() {
-            let t = Rect::new(list.x + 1.0, list.y + 1.0 + row * k as f32, w - 2.0, row);
-            if self.over(t, i) {
-                d.light(t, pal().raised);
+    }
+
+    fn draw_settings(&mut self, d: &mut Draw, g: &Game, right: f32, top: f32, i: &Input) {
+        let s = d.atlas.scale;
+        let edge = d.atlas.small_band() + 12.0 * s;
+        let rows: [(&str, &str, bool, Act); 8] = [
+            (self.t("Bez podpowiedzi", "No hints"), self.t("Tylko to, co wiesz z dziennika.", "Only what the journal says."), self.spoilers == 0, Act::Spoil(0)),
+            (self.t("Podpowiedzi", "Hints"), self.t("Gdzie możesz coś zacząć. ? to miejsce nieodkryte.", "Where something can begin. ? is an unknown place."), self.spoilers == 1, Act::Spoil(1)),
+            (self.t("Wszystko", "Everything"), self.t("Wszystkie zadania w grze, z nazwami.", "All quests of the game, with names."), self.spoilers == 2, Act::Spoil(2)),
+            (self.t("Kompas", "Compass"), self.t("Pasek ze stronami świata u góry ekranu.", "A strip with the directions at the top of the screen."), g.all.compass, Act::Compass),
+            (self.t("Znaki nad postaciami", "Marks above people"), self.t("! – ma zadanie, srebrny ? – w toku, złoty ? – do oddania, !? – ma i do oddania.", "! – has a quest, silver ? – goes on, gold ? – to hand in, !? – both."), g.all.marks, Act::Marks),
+            (self.t("Minimapa", "Small map"), self.t("W prawym górnym rogu. Strzałki na brzegu prowadzą do osób ze znakiem. + i - przybliża i oddala, * przywraca.", "In the upper right corner. Arrows at its edge lead to people with a mark. + and - zoom, * resets."), g.all.chart, Act::Chart),
+            (self.t("Dźwięki zadań", "Quest sounds"), self.t("Gdy podejmujesz zadanie i gdy je kończysz.", "When you take a quest and when you finish it."), g.all.sounds, Act::Sounds),
+            (self.t("Własne powiązania", "Own links"), self.t("Przycisk na pergaminie do łączenia zadań.", "A button on the paper that connects quests."), g.all.own, Act::Own),
+        ];
+        // Before which row
+        let heads = [(0, self.t("Ile zdradzać", "How much to tell")), (3, self.t("Podczas gry", "While playing")), (7, self.t("Dodatki", "More"))];
+        let (row, head) = ((50.0 * s).round(), (34.0 * s).round());
+        let text = rows.iter().map(|r| d.width(Font::Text, r.0).max(d.width(Font::Small, r.1))).fold(0.0, f32::max);
+        let w = text + 34.0 * s + 2.0 * edge;
+        let r = Rect::new((right - w).round(), top.round(), w.round(), (row * rows.len() as f32 + head * heads.len() as f32 + 2.0 * edge - 8.0 * s).round());
+        self.panel = r;
+        d.panel(r, 1.0);
+        self.hot.push((r, Act::Nothing));
+        let mut y = r.y + edge;
+        for (k, (name, what, on, act)) in rows.into_iter().enumerate() {
+            if let Some((_, text)) = heads.iter().find(|h| h.0 == k) {
+                d.text(r.x + edge, y + 16.0 * s, Font::Tab, pal().active, text);
+                y += head;
             }
-            d.text(t.x + 12.0 * s, t.y + 23.0 * s, Font::Text, if k == current { pal().active } else { pal().text }, n);
-            let x = &g.all.heroes[k];
-            let note = if k == g.hero { self.t("ta gra", "this game").to_string() } else { format!("{} {}, {} {}", self.t("rozdz.", "ch."), x.chapter.max(1), self.t("dzień", "day"), x.day + 1) };
-            let nw = d.width(Font::Small, &note);
-            d.text(t.right() - 12.0 * s - nw, t.y + 23.0 * s, Font::Small, pal().weak, &note);
-            self.hot.push((t, Act::Hero(k)));
-        }
-        // The last line: another name for the one who is shown
-        let t = Rect::new(list.x + 1.0, list.y + 1.0 + row * names.len() as f32, w - 2.0, row);
-        if self.over(t, i) || self.naming.is_some() {
-            d.light(t, pal().raised);
-        }
-        let base = t.y + 23.0 * s;
-        match &self.naming {
-            Some(n) => {
-                let end = d.text(t.x + 12.0 * s, base, Font::Text, pal().active, n);
-                if self.time.fract() < 0.6 {
-                    d.rect(Rect::new(end + 1.0, t.y + 8.0 * s, s.max(1.0), row - 16.0 * s), pal().text);
-                }
+            let t = Rect::new(r.x + edge - 8.0 * s, y - 4.0 * s, r.w - 2.0 * edge + 16.0 * s, row);
+            let hover = self.over(t, i);
+            if on || hover {
+                d.light(t, if on { faded(pal().active, 0.25) } else { pal().hover });
             }
-            None => {
-                d.text(t.x + 12.0 * s, base, Font::Text, pal().weak, self.t("Zmień nazwę", "Rename"));
-            }
+            let dot = if on { d.atlas.dot } else { d.atlas.dot_open };
+            d.centered(t.x + 16.0 * s, t.y + 16.0 * s, dot, 1.0, if on { pal().active } else { pal().weak });
+            d.text(t.x + 34.0 * s, t.y + 21.0 * s, Font::Text, if on || hover { rgb(0xffffff) } else { pal().text }, name);
+            d.text(t.x + 34.0 * s, t.y + 40.0 * s, Font::Small, pal().weak, what);
+            self.hot.push((t, act));
+            y += row;
         }
-        self.hot.push((t, Act::Rename));
     }
 
     fn draw_question(&mut self, d: &mut Draw, all: Rect, i: &Input) {
@@ -856,73 +1004,44 @@ impl Ui {
         let v = self.scroll.entry(id).or_insert(0.0);
         *v = v.clamp(0.0, most);
         let v = *v;
-        self.areas.push((r, id, most));
+        let piece = (r.h * r.h / height.max(1.0)).max(30.0 * s).min(r.h).round();
+        self.areas.push(Area { r, id, most, piece });
         if most > 0.0 {
-            let w = (5.0 * s).round().max(3.0);
-            let h = (r.h * r.h / height).max(30.0 * s);
+            let w = (7.0 * s).round().max(4.0);
             d.clip = r;
-            d.rect(Rect::new(r.right() - w - 1.0, r.y, w, r.h), faded(NIGHT, 0.35));
-            d.rect(Rect::new(r.right() - w - 1.0, r.y + (r.h - h) * v / most, w, h), pal().metal);
+            d.scrollbar(Rect::new(r.right() - w - 1.0, r.y, w, r.h), (r.y + (r.h - piece) * v / most).round(), piece);
+            // Easier to hit than it is wide
+            let wide = (16.0 * s).round();
+            self.hot.push((Rect::new(r.right() - wide, r.y, wide, r.h), Act::Bar(id)));
         }
     }
 
     // ------------------------------------------------------------------ while playing
 
-    /// The tracked quest and new thoughts, when the window is closed.
+    /// The tracked quest, compass, marks and map, when the window is closed.
     #[allow(clippy::too_many_arguments)]
-    pub fn overlay(&mut self, g: &Game, atlas: &Atlas, w: f32, h: f32, dt: f32, tracker: bool, messages: bool, out: Vec<Vertex>) -> Vec<Vertex> {
+    pub fn overlay(&mut self, g: &Game, atlas: &Atlas, w: f32, h: f32, dt: f32, tracker: bool, out: Vec<Vertex>) -> Vec<Vertex> {
         self.time += dt;
         let s = atlas.scale;
         let written = std::mem::take(&mut self.written);
         let mut d = Draw { atlas, out, clip: Rect::new(0.0, 0.0, w, h), written: written.as_deref() };
-        if let Some(r) = &mut self.recent {
-            r.1 -= dt;
-            if r.1 <= 0.0 {
-                self.recent = None;
-            }
-        }
-        // With a dark edge, because the world behind can have any color
-        let text = |d: &mut Draw, x: f32, y: f32, c: Color, t: &str| {
-            let k = 18.0 / 21.0;
-            d.scaled(x, y, Font::Halo(2), k, 0xC000_0000, t);
-            d.scaled(x, y, Font::Web(2), k, c, t);
-        };
+        self.recent = self.recent.map(|r| (r.0, r.1 - dt)).filter(|r| r.1 > 0.0);
+        self.ground.clear();
+        self.draw_around(&mut d, g, w);
+        self.draw_chart(&mut d, g, w, dt);
         let tracked = g.all.heroes[g.hero].tracked.as_ref().filter(|_| tracker);
         if let Some(t) = tracked.and_then(|title| g.topics.iter().find(|t| t.title == *title)) {
             let (x, mut y) = (24.0 * s, 0.16 * h);
-            text(&mut d, x, y, pal().active, &t.title);
-            for l in d.wrap(Font::Text, 320.0 * s, t.entries.last().map_or("", |e| e)).iter().take(5) {
-                y += 22.0 * s;
-                text(&mut d, x, y, pal().text, l);
-            }
-        }
-        if let Some((title, thought, left)) = &mut self.toast {
-            *left -= dt;
-            if messages {
-                let a = left.clamp(0.0, 1.0) * ((6.0 - *left) * 4.0).clamp(0.0, 1.0);
-                let bw = 480.0 * s;
-                let mut lines = d.wrap(Font::Text, bw - 36.0 * s, thought);
-                lines.truncate(3);
-                let r = Rect::new(((w - bw) / 2.0).round(), (0.05 * h).round(), bw, (38.0 + 22.0 * lines.len() as f32) * s);
-                d.rect(r, faded(rgb(0x12110f), a * 0.92));
-                d.frame(r, 1.0, faded(pal().active, a));
-                d.text(r.x + 18.0 * s, r.y + 24.0 * s, Font::Text, faded(pal().active, a), title);
-                for (k, l) in lines.iter().enumerate() {
-                    d.text(r.x + 18.0 * s, r.y + (46.0 + 22.0 * k as f32) * s, Font::Text, faded(pal().text, a), l);
-                }
-            }
-            if *left <= 0.0 {
-                self.toast = None;
+            d.text(x, y, Font::Track, pal().active, &t.title);
+            for l in d.wrap(Font::Track, 370.0 * s, t.entries.last().map_or("", |e| e)).iter().take(5) {
+                y += 26.0 * s;
+                d.text(x, y, Font::Track, rgb(0xf4f0e6), l);
             }
         }
         d.out
     }
 }
 
-fn capital(s: &str) -> String {
-    let mut c = s.chars();
-    c.next().map_or(String::new(), |f| f.to_uppercase().collect::<String>() + c.as_str())
-}
 
 /// Newest first. Quests without a time come in the order of the chapters.
 pub fn ordered(list: &[Seen]) -> Vec<usize> {
@@ -931,12 +1050,27 @@ pub fn ordered(list: &[Seen]) -> Vec<usize> {
     l.iter().map(|q| q.id).collect()
 }
 
-/// The last five thoughts of all quests, the newest first.
-pub fn latest<'a>(list: &'a [Seen]) -> Vec<(usize, &'a str, Option<When>)> {
-    let mut l: Vec<(usize, &str, When)> = list.iter().flat_map(|q| q.thoughts.iter().filter_map(move |t| Some((q.id, t.text, t.when?)))).collect();
-    l.sort_by_key(|t| std::cmp::Reverse(t.2.number));
-    l.truncate(5);
-    l.into_iter().map(|t| (t.0, t.1, Some(t.2))).collect()
+/// Who gives quests, by name, with their quests. Whoever waits for something comes first.
+pub fn people<'a, 'b>(list: &'b [Seen<'a>]) -> Vec<(&'b str, Vec<&'b Seen<'a>>)> {
+    let mut all: std::collections::BTreeMap<String, (&str, Vec<&Seen>)> = Default::default();
+    for q in list.iter().filter(|q| !q.quest.who.is_empty()) {
+        all.entry(q.quest.who.to_lowercase()).or_insert((&q.quest.who, vec![])).1.push(q);
+    }
+    let mut all: Vec<_> = all.into_values().collect();
+    for p in &mut all {
+        p.1.sort_by_key(|q| (q.state, std::cmp::Reverse(q.last), q.quest.chapter, q.id));
+    }
+    // Stable: the names stay in their order
+    all.sort_by_key(|p| p.1[0].state != State::Active);
+    all
+}
+
+/// The four quests with the newest thoughts, and when these came. Quests from before the plugin have no time.
+pub fn latest<'a, 'b>(list: &'b [Seen<'a>]) -> Vec<(&'b Seen<'a>, When)> {
+    let mut l: Vec<(&Seen, When)> = list.iter().filter_map(|q| Some((q, q.thoughts.iter().filter_map(|t| t.when).max_by_key(|w| w.number)?))).collect();
+    l.sort_by_key(|t| std::cmp::Reverse(t.1.number));
+    l.truncate(4);
+    l
 }
 
 /// "2 zadania", "5 zadań"
