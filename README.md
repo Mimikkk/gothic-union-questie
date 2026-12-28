@@ -11,7 +11,7 @@ A new quest log for *Gothic I*, *Gothic II: Night of the Raven* and *The Chronic
 
 ## Install
 
-Close the game and unpack the package from the [latest release](https://github.com/Mimikkk/gothic-union-questie/releases/latest) into its folder.
+Close the game and unpack the package from the [latest release](https://github.com/Mimikkk/gothic-union-questie/releases/latest) or [Nexus Mods](https://www.nexusmods.com/gothic2/mods/199) into its folder.
 
 | Game | Package |
 |---|---|
