@@ -15,7 +15,7 @@
 #include <unordered_map>
 #include <vector>
 
-#define ZQ_VERSION "0.2.1"
+#define ZQ_VERSION "0.2.2"
 
 HOOKSPACE(zQuestie, GetGameVersion() == ENGINE_VERSION);
 
@@ -348,12 +348,32 @@ static void CloseNow() {
   OnClosed();
 }
 
-static void MoveMouse() {
+// How many pixels one step of the mouse is worth, like the pointer of Windows: with its speed, and with more for a quick hand if that is on there
+static float PointerSpeed(float steps, float ms) {
+  static const struct Pointer {
+    float speed = 1;
+    bool quick = true;
+    Pointer() {
+      int n = 10, more[3] = { 0, 0, 1 };
+      SystemParametersInfoA(SPI_GETMOUSESPEED, 0, &n, 0);
+      SystemParametersInfoA(SPI_GETMOUSE, 0, more, 0);
+      speed = n <= 2 ? n / 32.0f : n <= 10 ? (n - 2) / 8.0f : (n - 6) / 4.0f;
+      quick = more[2] != 0;
+    }
+  } p;
+  return p.speed * (p.quick ? (std::clamp)(0.9f + 0.6f * steps / (std::max)(ms, 1.0f), 0.9f, 3.2f) : 1.5f);
+}
+
+static void MoveMouse(float seconds) {
   if (!g_testing) {
-    float x = 0, y = 0, z = 0;
+    float x = 0, y = 0, z = 0, sx = 1, sy = 1;
     zinput->GetMousePos(x, y, z);
+    // how fast the game turns is not how fast a pointer should be
+    zinput->GetMouseSensitivity(sx, sy);
+    x /= (std::max)(sx, 0.01f);
+    y /= (std::max)(sy, 0.01f);
     // the same way for the hand in every resolution
-    const float k = g_mouseSpeed * 1.7f * zrenderer->vid_ydim / 1080.0f;
+    const float k = g_mouseSpeed * PointerSpeed(sqrtf(x * x + y * y), (std::min)(seconds * 1000, 50.0f)) * zrenderer->vid_ydim / 1080.0f;
     g_mouseX = std::clamp(g_mouseX + x * k, 0.0f, (float)zrenderer->vid_xdim - 1);
     g_mouseY = std::clamp(g_mouseY + y * k, 0.0f, (float)zrenderer->vid_ydim - 1);
     if (const float notches = TakeWheel()) questie_mouse(g_core, g_mouseX, g_mouseY, zinput->GetMouseButtonPressedLeft(), notches);
@@ -512,7 +532,7 @@ static void __fastcall Blit_h(void*, void*) {
 
   const bool open = IsOpen();
   if (open) {
-    MoveMouse();
+    MoveMouse(seconds);
     TellStatus();
     // somebody has just asked for hints
     static int asked = 0;
