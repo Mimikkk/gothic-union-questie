@@ -12,7 +12,10 @@ fn main() {
         let mut m = Pixmap::new(w as u32, h as u32).unwrap();
         for (n, b) in d[12..12 + w * h].chunks(16).enumerate() {
             let (bx, by) = (n % (w / 4) * 4, n / (w / 4) * 4);
-            let c = |i: usize| { let c = u16::from_le_bytes([b[8 + 2 * i], b[9 + 2 * i]]) as u32; [(c >> 11) * 255 / 31, (c >> 5 & 63) * 255 / 63, (c & 31) * 255 / 31] };
+            let c = |i: usize| {
+                let c = u16::from_le_bytes([b[8 + 2 * i], b[9 + 2 * i]]) as u32;
+                [(c >> 11) * 255 / 31, (c >> 5 & 63) * 255 / 63, (c & 31) * 255 / 31]
+            };
             let (p, q) = (c(0), c(1));
             let bits = u32::from_le_bytes(b[12..16].try_into().unwrap());
             for i in 0..16 {
@@ -23,8 +26,17 @@ fn main() {
             }
         }
         let k = 290.0 / w.max(h) as f32;
-        if x + w as f32 * k > 1796.0 { (x, y, row) = (4.0, y + row + 4.0, 0.0); }
-        s.draw_pixmap(0, 0, m.as_ref(), &PixmapPaint { quality: FilterQuality::Bicubic, ..Default::default() }, Transform::from_scale(k, k).post_translate(x, y), None);
+        if x + w as f32 * k > 1796.0 {
+            (x, y, row) = (4.0, y + row + 4.0, 0.0);
+        }
+        s.draw_pixmap(
+            0,
+            0,
+            m.as_ref(),
+            &PixmapPaint { quality: FilterQuality::Bicubic, ..Default::default() },
+            Transform::from_scale(k, k).post_translate(x, y),
+            None,
+        );
         (x, row) = (x + w as f32 * k + 4.0, row.max(h as f32 * k));
         println!("{f} {w}x{h}");
     }

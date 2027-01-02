@@ -16,9 +16,9 @@ mod solve;
 mod threads;
 
 use dat::*;
+use fast::*;
 use model::*;
 use solve::*;
-use fast::*;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::time::Instant;
@@ -63,7 +63,14 @@ fn main() {
         "var" => {
             for (f, writes) in m.writes.iter().enumerate() {
                 for x in writes.iter().filter(|x| m.d.sym[x.var].name.starts_with(&name) && !w.reaches(f, x.k)) {
-                    println!("{} = {:?} not reached in {} (entered {}), values {}", m.d.sym[x.var].name, x.value, m.d.sym[f].name, w.done[f], s.show(&w, x.var));
+                    println!(
+                        "{} = {:?} not reached in {} (entered {}), values {}",
+                        m.d.sym[x.var].name,
+                        x.value,
+                        m.d.sym[f].name,
+                        w.done[f],
+                        s.show(&w, x.var)
+                    );
                 }
             }
         }

@@ -67,7 +67,13 @@ impl Image {
                         _ => 0,
                     } as u8;
                     let alpha = match format {
-                        10 => if four || k != 3 { 255 } else { 0 },
+                        10 => {
+                            if four || k != 3 {
+                                255
+                            } else {
+                                0
+                            }
+                        }
                         11 | 12 => (b[p / 2] >> (4 * (p % 2)) & 15) * 17,
                         _ => 255,
                     };
@@ -87,7 +93,10 @@ impl Image {
                 5 => [b[0], b[1], b[2], 255],
                 6 => [(c >> 8 & 15) as u8 * 17, (c >> 4 & 15) as u8 * 17, (c & 15) as u8 * 17, (c >> 12) as u8 * 17],
                 7 => [(c >> 10 & 31) as u8 * 8, (c >> 5 & 31) as u8 * 8, (c & 31) as u8 * 8, if c >> 15 != 0 { 255 } else { 0 }],
-                _ => { let x = rgb565(c); [x[0] as u8, x[1] as u8, x[2] as u8, 255] }
+                _ => {
+                    let x = rgb565(c);
+                    [x[0] as u8, x[1] as u8, x[2] as u8, 255]
+                }
             };
         }
         Some(out)
@@ -180,16 +189,20 @@ impl Letters {
         let uv = fnt.get(p + 8 + 256..p + 8 + 256 + 4096)?;
         let f = |i: usize| f32::from_le_bytes(uv[i * 4..i * 4 + 4].try_into().unwrap());
         let (w, h) = (image.w as f32, image.h as f32);
-        let at: Vec<_> = (0..256).map(|c| {
-            let (x0, y0, x1, y1) = (f(c * 2) * w, f(c * 2 + 1) * h, f(512 + c * 2) * w, f(512 + c * 2 + 1) * h);
-            (x0.max(0.0), y0, x1 - x0.max(0.0), y1 - y0)
-        }).collect();
+        let at: Vec<_> = (0..256)
+            .map(|c| {
+                let (x0, y0, x1, y1) = (f(c * 2) * w, f(c * 2 + 1) * h, f(512 + c * 2) * w, f(512 + c * 2 + 1) * h);
+                (x0.max(0.0), y0, x1 - x0.max(0.0), y1 - y0)
+            })
+            .collect();
         // The H stands on the line and has the height of the capitals
         let (x, y, gw, gh) = at[b'H' as usize];
-        let solid = |r: usize| (0..gw as usize).any(|c| {
-            let q = image.p.get((y as usize + r) * image.w + x as usize + c).copied().unwrap_or_default();
-            q[3] > 140 && q[0].max(q[1]) > 110 || q[3] > 200
-        });
+        let solid = |r: usize| {
+            (0..gw as usize).any(|c| {
+                let q = image.p.get((y as usize + r) * image.w + x as usize + c).copied().unwrap_or_default();
+                q[3] > 140 && q[0].max(q[1]) > 110 || q[3] > 200
+            })
+        };
         let rows: Vec<usize> = (0..gh as usize).filter(|&r| solid(r)).collect();
         let (top, bottom) = (*rows.first()? as f32, *rows.last()? as f32 + 1.0);
         // The engine leaves one pixel between two letters. Its pixels are those of the height that the file names
@@ -233,6 +246,10 @@ impl Letters {
     /// Height of the capitals for a size of one. Narrow letters may be a bit larger.
     pub fn size(&self) -> f32 {
         let (_, _, w, _) = self.at[b'n' as usize];
-        if w / self.cap < 0.95 { 0.72 } else { 0.66 }
+        if w / self.cap < 0.95 {
+            0.72
+        } else {
+            0.66
+        }
     }
 }

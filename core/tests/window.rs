@@ -1,6 +1,6 @@
 //! What the player does in the window: wheel, Ctrl, hints, settings.
-use questie_core::game::*;
 use questie_core::draw::Vertex;
+use questie_core::game::*;
 use questie_core::ui::*;
 use questie_core::*;
 use std::collections::HashMap;
@@ -129,7 +129,9 @@ fn the_wheel_and_the_bars() {
         c.ui.scroll_to(id, 0.0);
         c.frame(1920.0, 1080.0, 0.016, true);
         let x = a.r.right() - 5.0;
-        for (y, down, there) in [(a.r.y + 5.0, false, 0.0), (a.r.y + 5.0, true, 0.0), (a.r.bottom() + 60.0, true, a.most), (a.r.y + 5.0, true, 0.0), (a.r.y + 5.0, false, 0.0)] {
+        for (y, down, there) in
+            [(a.r.y + 5.0, false, 0.0), (a.r.y + 5.0, true, 0.0), (a.r.bottom() + 60.0, true, a.most), (a.r.y + 5.0, true, 0.0), (a.r.y + 5.0, false, 0.0)]
+        {
             (c.input().x, c.input().y, c.input().down) = (x, y, down);
             c.frame(1920.0, 1080.0, 0.016, true);
             assert!((at(&c) - there).abs() < 1.0, "{} instead of {there}", at(&c));
@@ -248,7 +250,8 @@ fn a_save_has_the_places_of_its_time() {
     c.game.new_hero();
     c.game.journal(vec![]);
     let empty = c.game.progress();
-    let j = vec![Topic { title: c.game.web.quests[0].title.clone(), code: c.game.web.quests[0].code.clone(), note: false, status: 1, entries: vec!["x".into()] }];
+    let j =
+        vec![Topic { title: c.game.web.quests[0].title.clone(), code: c.game.web.quests[0].code.clone(), note: false, status: 1, entries: vec!["x".into()] }];
     c.game.load(&empty, &j);
     assert!(!c.game.has_found(&c.game.web.quests[0].place.clone()));
     // A save from before: the places of the journal, with a number and without
@@ -292,7 +295,11 @@ fn found_places_have_room_in_the_list() {
 #[test]
 fn every_place_can_be_found() {
     // By any waypoint of the table, in all games
-    for (game, table) in [("g1", include_str!("../../data/places-g1.txt")), ("g2", include_str!("../../data/places-g2.txt")), ("archolos", include_str!("../../data/places-archolos.txt"))] {
+    for (game, table) in [
+        ("g1", include_str!("../../data/places-g1.txt")),
+        ("g2", include_str!("../../data/places-g2.txt")),
+        ("archolos", include_str!("../../data/places-archolos.txt")),
+    ] {
         let icons = Core::new("g2", true, 1080.0, None, HashMap::new()).atlas.icons;
         let mut g = Game::new(web(game, &icons), None);
         for l in table.lines().filter(|l| !l.starts_with(['#', '@'])) {
@@ -340,7 +347,8 @@ fn the_actions_stay_where_they_are() {
     let before = at(&c);
     // A long text, scrolled to its end
     let mut j = c.game.topics.clone();
-    j.iter_mut().find(|t| t.title == title).unwrap().entries = (0..60).map(|n| format!("Wpis {n}, ktory ma troche wiecej slow niz jedna linia pergaminu.")).collect();
+    j.iter_mut().find(|t| t.title == title).unwrap().entries =
+        (0..60).map(|n| format!("Wpis {n}, ktory ma troche wiecej slow niz jedna linia pergaminu.")).collect();
     c.game.journal(j);
     still(&mut c);
     let sheet = *c.ui.areas.iter().find(|a| a.id == SHEET).unwrap();
@@ -486,7 +494,12 @@ fn the_small_map() {
     let (nobody, _) = show(&mut c, vec![]);
     assert_eq!(c.ui.ground.len(), 6);
     let edge = |f: fn(f32, f32) -> f32, g: fn(&Vertex) -> f32, v: &[Vertex]| v.iter().map(g).reduce(f).unwrap();
-    let (left, right, top, bottom) = (edge(f32::min, |v| v.x, &c.ui.ground), edge(f32::max, |v| v.x, &c.ui.ground), edge(f32::min, |v| v.y, &c.ui.ground), edge(f32::max, |v| v.y, &c.ui.ground));
+    let (left, right, top, bottom) = (
+        edge(f32::min, |v| v.x, &c.ui.ground),
+        edge(f32::max, |v| v.x, &c.ui.ground),
+        edge(f32::min, |v| v.y, &c.ui.ground),
+        edge(f32::max, |v| v.y, &c.ui.ground),
+    );
     assert!(left > 1600.0 && right < 1920.0 && top > 0.0 && bottom < 300.0 && ((right - left) - (bottom - top)).abs() < 0.01);
     // The hero is in the middle of the ground
     let mid = |g: fn(&Vertex) -> f32| c.ui.ground.iter().map(g).sum::<f32>() / 6.0;
@@ -497,12 +510,17 @@ fn the_small_map() {
         let (far, b) = show(&mut c, vec![mark(4, degrees as f32, 700.0)]);
         assert_eq!((a, b), (1, 1));
         assert_eq!(far.len(), near.len() + 12, "{degrees}");
-        let (ground, new) = (&c.ui.ground, |v: &[Vertex]| v.iter().filter(|p| !nobody.iter().any(|o| (o.x, o.y, o.u, o.v, o.color) == (p.x, p.y, p.u, p.v, p.color))).copied().collect::<Vec<_>>());
+        let (ground, new) = (&c.ui.ground, |v: &[Vertex]| {
+            v.iter().filter(|p| !nobody.iter().any(|o| (o.x, o.y, o.u, o.v, o.color) == (p.x, p.y, p.u, p.v, p.color))).copied().collect::<Vec<_>>()
+        });
         assert_eq!(ground.len(), 6);
         for (v, off) in [(new(&near), 15.0 / 45.0), (new(&far), 0.75)] {
             assert!(v.iter().all(|p| p.x >= left - 1.0 && p.x <= right + 1.0 && p.y >= top - 1.0 && p.y <= bottom + 1.0), "{degrees}");
             // and in the right direction
-            let (x, y) = (v.iter().map(|p| p.x).sum::<f32>() / v.len() as f32 - (left + right) / 2.0, v.iter().map(|p| p.y).sum::<f32>() / v.len() as f32 - (top + bottom) / 2.0);
+            let (x, y) = (
+                v.iter().map(|p| p.x).sum::<f32>() / v.len() as f32 - (left + right) / 2.0,
+                v.iter().map(|p| p.y).sum::<f32>() / v.len() as f32 - (top + bottom) / 2.0,
+            );
             let (sin, cos) = (degrees as f32).to_radians().sin_cos();
             let l = (x * x + y * y).sqrt();
             assert!(l > off * 0.6 * (right - left) / 2.0 && (x * sin - y * cos) / l > 0.95, "{degrees}: {x} {y}");
@@ -552,7 +570,10 @@ fn new_entries_say_nothing_on_the_screen() {
     let mut c = core();
     c.open = false;
     c.ui.around = None;
-    let (title, code) = { let q = &c.game.web.quests[8]; (q.title.clone(), q.code.clone()) };
+    let (title, code) = {
+        let q = &c.game.web.quests[8];
+        (q.title.clone(), q.code.clone())
+    };
     let j = |e: &[&str]| vec![Topic { title: title.clone(), code: code.clone(), note: false, status: 1, entries: e.iter().map(|x| x.to_string()).collect() }];
     c.journal(j(&["Raz"]));
     c.journal(j(&["Raz", "Dwa"]));

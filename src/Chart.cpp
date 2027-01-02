@@ -65,8 +65,10 @@ static void DrawGround(zCBspTree* tree) {
   EachGround(tree, [&](const zCPolygon* p) {
     for (int k = 0; k < p->polyNumVert; k++) {
       const zVEC3& v = p->vertex[k]->position;
-      x0 = (std::min)(x0, v[0]); x1 = (std::max)(x1, v[0]);
-      z0 = (std::min)(z0, v[2]); z1 = (std::max)(z1, v[2]);
+      x0 = (std::min)(x0, v[0]);
+      x1 = (std::max)(x1, v[0]);
+      z0 = (std::min)(z0, v[2]);
+      z1 = (std::max)(z1, v[2]);
     }
   });
   if (x0 >= x1 || z0 >= z1) return;
@@ -74,10 +76,14 @@ static void DrawGround(zCBspTree* tree) {
   auto map = std::make_unique<Relief::Map>(x0, z0, x1, z1, size);
   EachGround(tree, [&](const zCPolygon* p) {
     float c[3 * 255];
-    for (int k = 0; k < p->polyNumVert; k++) for (int i = 0; i < 3; i++) c[3 * k + i] = p->vertex[k]->position[i];
+    for (int k = 0; k < p->polyNumVert; k++)
+      for (int i = 0; i < 3; i++) c[3 * k + i] = p->vertex[k]->position[i];
     map->Add(c, p->polyNumVert, GroundOf(p));
   });
-  zCTexture* texture = MakeTexture(size, zRND_TEX_FORMAT_DXT1, [&](unsigned char* to) { const auto all = map->Pack(); memcpy(to, all.data(), all.size()); });
+  zCTexture* texture = MakeTexture(size, zRND_TEX_FORMAT_DXT1, [&](unsigned char* to) {
+    const auto all = map->Pack();
+    memcpy(to, all.data(), all.size());
+  });
   if (!texture) return;
   texture->hasAlpha = FALSE;
   g_ground = texture;
@@ -85,11 +91,16 @@ static void DrawGround(zCBspTree* tree) {
   g_map = std::make_unique<Relief::Map>(x0, z0, x1, z1, 1);
   QueryPerformanceCounter(&b);
   QueryPerformanceFrequency(&f);
-  Log("small map: %d x %d for %.0f x %.0f m, %d polygons, %.0f ms", size, size, (x1 - x0) / 100, (z1 - z0) / 100, tree->numPolys, (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart);
+  Log("small map: %d x %d for %.0f x %.0f m, %d polygons, %.0f ms", size, size, (x1 - x0) / 100, (z1 - z0) / 100, tree->numPolys,
+      (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart);
 }
 
 static double Now() {
-  static const double k = [] { LARGE_INTEGER f; QueryPerformanceFrequency(&f); return 1.0 / f.QuadPart; }();
+  static const double k = [] {
+    LARGE_INTEGER f;
+    QueryPerformanceFrequency(&f);
+    return 1.0 / f.QuadPart;
+  }();
   LARGE_INTEGER n;
   QueryPerformanceCounter(&n);
   return n.QuadPart * k;
@@ -98,7 +109,10 @@ static double Now() {
 static void ForgetRooms() {
   g_making.reset();
   g_shown.reset();
-  if (g_rooms) { g_rooms->Release(); g_rooms = nullptr; }
+  if (g_rooms) {
+    g_rooms->Release();
+    g_rooms = nullptr;
+  }
   g_below = false;
 }
 
@@ -107,7 +121,9 @@ static int Covered(const zVEC3& head) {
   int n = 0;
   for (int i = 0; i < 9; i++) {
     const float a = i * 0.7854f, wide = i ? 2200.0f : 0.0f;
-    if (ogame->GetGameWorld()->TraceRayFirstHit(head, zVEC3(cosf(a) * wide, 5000, sinf(a) * wide), (zCVob*)nullptr, zTRACERAY_VOB_IGNORE_NO_CD_DYN | zTRACERAY_VOB_IGNORE_CHARACTER | zTRACERAY_POLY_IGNORE_TRANSP)) n++;
+    if (ogame->GetGameWorld()->TraceRayFirstHit(head, zVEC3(cosf(a) * wide, 5000, sinf(a) * wide), (zCVob*)nullptr,
+                                                zTRACERAY_VOB_IGNORE_NO_CD_DYN | zTRACERAY_VOB_IGNORE_CHARACTER | zTRACERAY_POLY_IGNORE_TRANSP))
+      n++;
   }
   return n;
 }
@@ -131,7 +147,8 @@ static void Collect(Making& m, zCBspTree* tree) {
     // leaves, grass and light: nothing that somebody walks on or into
     if (g != Relief::WATER && p->material && p->material->noCollDet) continue;
     float c[3 * 255];
-    for (int k = 0; k < p->polyNumVert; k++) for (int j = 0; j < 3; j++) c[3 * k + j] = p->vertex[k]->position[j];
+    for (int k = 0; k < p->polyNumVert; k++)
+      for (int j = 0; j < 3; j++) c[3 * k + j] = p->vertex[k]->position[j];
     m.in.Add(c, p->polyNumVert, g);
   }
   zCArray<zCVob*> vobs;
@@ -149,7 +166,11 @@ static void Collect(Making& m, zCBspTree* tree) {
       const auto& sub = mesh->subMeshList[s];
       if (sub.material && sub.material->noCollDet) continue;
       Relief::Ground g = Relief::WOOD;
-      if (sub.material) g = sub.material->matGroup == zMAT_GROUP_STONE ? Relief::STONE : sub.material->matGroup == zMAT_GROUP_METAL ? Relief::METAL : sub.material->matGroup == zMAT_GROUP_EARTH ? Relief::EARTH : Relief::WOOD;
+      if (sub.material)
+        g = sub.material->matGroup == zMAT_GROUP_STONE   ? Relief::STONE
+            : sub.material->matGroup == zMAT_GROUP_METAL ? Relief::METAL
+            : sub.material->matGroup == zMAT_GROUP_EARTH ? Relief::EARTH
+                                                         : Relief::WOOD;
       for (int t = 0; t < sub.triList.numInArray; t++) {
         float c[9];
         for (int k = 0; k < 3; k++) {
@@ -194,7 +215,11 @@ static void TellRooms(zCBspTree* tree) {
     // not for every gate and every tree
     const bool other = g_below ? n < 6 : n >= 8;
     if (!other) changed = now;
-    else if (now - changed > 0.4) { g_below = !g_below; changed = now; Log("small map: %s, %d of 9", g_below ? "below a roof" : "under the sky", n); }
+    else if (now - changed > 0.4) {
+      g_below = !g_below;
+      changed = now;
+      Log("small map: %s, %d of 9", g_below ? "below a roof" : "under the sky", n);
+    }
   }
   if (g_making && !g_making->done) {
     if (g_making->tile < kTiles * kTiles) {
@@ -224,7 +249,9 @@ static void TellRooms(zCBspTree* tree) {
     failed = m->meters <= 3;
     if (!failed) t = MakeTexture(kPixels, zRND_TEX_FORMAT_DXT1, [&](unsigned char* to) { memcpy(to, m->packed.data(), m->packed.size()); });
     static int told = 0;
-    if (told++ < 200) Log("small map below a roof: %u polygons, %.0f square meters, at most %.2f ms in a picture, %.0f ms beside the game, %.2f ms for the texture", (unsigned)m->in.Count(), m->meters, longest * 1000, m->ms, (Now() - a) * 1000);
+    if (told++ < 200)
+      Log("small map below a roof: %u polygons, %.0f square meters, at most %.2f ms in a picture, %.0f ms beside the game, %.2f ms for the texture",
+          (unsigned)m->in.Count(), m->meters, longest * 1000, m->ms, (Now() - a) * 1000);
     longest = 0;
     std::vector<unsigned char>().swap(m->packed);
     if (t) {
@@ -265,7 +292,10 @@ void TellChart(QuestieCore* core) {
     if (now != last || (!g_ground && failed < 100)) {
       if (now != last) failed = 0;
       last = now;
-      if (g_ground) { g_ground->Release(); g_ground = nullptr; }
+      if (g_ground) {
+        g_ground->Release();
+        g_ground = nullptr;
+      }
       g_map.reset();
       ForgetRooms();
       DrawGround(tree);
@@ -276,10 +306,14 @@ void TellChart(QuestieCore* core) {
   const float facing = atan2f(look[0], look[2]);
   if (tree && tree->bspRoot) TellRooms(tree);
   // Not beyond its picture, for example after a jump to somewhere else
-  const bool rooms = g_below && g_rooms && g_shown && fabsf(at[0] - g_shown->middle[0]) < kSide / 2 && fabsf(at[2] - g_shown->middle[2]) < kSide / 2 && fabsf(at[1] - g_shown->middle[1]) < 1500;
+  const bool rooms = g_below && g_rooms && g_shown && fabsf(at[0] - g_shown->middle[0]) < kSide / 2 && fabsf(at[2] - g_shown->middle[2]) < kSide / 2 &&
+                     fabsf(at[1] - g_shown->middle[1]) < 1500;
   const float view = rooms ? kRoom : Town() ? kTown : kWild;
   g_inside = rooms;
-  if (rooms) { questie_chart(core, 1, g_shown->in.U(at[0]), g_shown->in.V(at[2]), 100 / g_shown->in.Span(), facing, view, 27); return; }
+  if (rooms) {
+    questie_chart(core, 1, g_shown->in.U(at[0]), g_shown->in.V(at[2]), 100 / g_shown->in.Span(), facing, view, 27);
+    return;
+  }
   if (g_ground && g_map) questie_chart(core, 1, g_map->U(at[0]), g_map->V(at[2]), 100 / g_map->Span(), facing, view, 150);
   else questie_chart(core, 0, 0, 0, 0, facing, view, 150);
 }
@@ -291,4 +325,4 @@ void DrawChart(QuestieCore* core) {
   if (t && v && count) DrawTriangles(t, v, count);
 }
 
-} // namespace ENGINE
+}  // namespace ENGINE

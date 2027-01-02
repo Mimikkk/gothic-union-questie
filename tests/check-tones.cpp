@@ -8,17 +8,40 @@
 #include <random>
 
 static int g_bad = 0;
-#define CHECK(x) do { if (!(x)) { printf("WRONG line %d: %s\n", __LINE__, #x); g_bad++; } } while (0)
+#define CHECK(x)                                   \
+  do {                                             \
+    if (!(x)) {                                    \
+      printf("WRONG line %d: %s\n", __LINE__, #x); \
+      g_bad++;                                     \
+    }                                              \
+  } while (0)
 
-static void Put(std::vector<unsigned char>& b, unsigned v, int n) { for (int i = 0; i < n; i++) b.push_back((unsigned char)(v >> (8 * i))); }
+static void Put(std::vector<unsigned char>& b, unsigned v, int n) {
+  for (int i = 0; i < n; i++) b.push_back((unsigned char)(v >> (8 * i)));
+}
 
-static std::vector<unsigned char> File(unsigned kind, unsigned channels, unsigned rate, unsigned bits, const std::vector<unsigned char>& data, bool extra = false) {
+static std::vector<unsigned char> File(unsigned kind, unsigned channels, unsigned rate, unsigned bits, const std::vector<unsigned char>& data,
+                                       bool extra = false) {
   std::vector<unsigned char> b;
   auto text = [&](const char* t) { b.insert(b.end(), t, t + 4); };
-  text("RIFF"); Put(b, 0, 4); text("WAVE");
-  if (extra) { text("LIST"); Put(b, 3, 4); Put(b, 0, 4); }
-  text("fmt "); Put(b, 16, 4); Put(b, kind, 2); Put(b, channels, 2); Put(b, rate, 4); Put(b, rate * channels * bits / 8, 4); Put(b, channels * bits / 8, 2); Put(b, bits, 2);
-  text("data"); Put(b, (unsigned)data.size(), 4);
+  text("RIFF");
+  Put(b, 0, 4);
+  text("WAVE");
+  if (extra) {
+    text("LIST");
+    Put(b, 3, 4);
+    Put(b, 0, 4);
+  }
+  text("fmt ");
+  Put(b, 16, 4);
+  Put(b, kind, 2);
+  Put(b, channels, 2);
+  Put(b, rate, 4);
+  Put(b, rate * channels * bits / 8, 4);
+  Put(b, channels * bits / 8, 2);
+  Put(b, bits, 2);
+  text("data");
+  Put(b, (unsigned)data.size(), 4);
   b.insert(b.end(), data.begin(), data.end());
   return b;
 }
@@ -27,7 +50,10 @@ static std::vector<unsigned char> File(unsigned kind, unsigned channels, unsigne
 static float Part(const Wave& w, float from, float to, float hz) {
   double a = 0, b = 0;
   const size_t i0 = (size_t)(from * w.rate), i1 = (size_t)(to * w.rate);
-  for (size_t i = i0; i < i1 && i < w.samples.size(); i++) { a += w.samples[i] * cos(6.2831853 * hz * i / w.rate); b += w.samples[i] * sin(6.2831853 * hz * i / w.rate); }
+  for (size_t i = i0; i < i1 && i < w.samples.size(); i++) {
+    a += w.samples[i] * cos(6.2831853 * hz * i / w.rate);
+    b += w.samples[i] * sin(6.2831853 * hz * i / w.rate);
+  }
   return (float)(sqrt(a * a + b * b) / (i1 - i0));
 }
 
@@ -35,7 +61,10 @@ int main(int count, char** args) {
   for (Tone t : { TONE_ACCEPT, TONE_COMPLETE }) {
     const Wave w = MakeTone(t);
     int most = 0, step = 0;
-    for (size_t i = 0; i < w.samples.size(); i++) { most = std::max(most, abs(w.samples[i])); if (i) step = std::max(step, abs(w.samples[i] - w.samples[i - 1])); }
+    for (size_t i = 0; i < w.samples.size(); i++) {
+      most = std::max(most, abs(w.samples[i]));
+      if (i) step = std::max(step, abs(w.samples[i] - w.samples[i - 1]));
+    }
     printf("tone %d: %.2f s, loudest %d, largest step %d, first %d, last %d\n", t, w.Seconds(), most, step, w.samples[0], w.samples.back());
     CHECK(w.Seconds() >= 1 && w.Seconds() <= 2);
     CHECK(most > 12000 && most < 20000);
@@ -46,7 +75,11 @@ int main(int count, char** args) {
     Wave again;
     std::string why;
     CHECK(ReadWave(file, again, why) && again.samples == w.samples);
-    if (count > 1) if (FILE* f = fopen((std::string(args[1]) + (t == TONE_ACCEPT ? "/quest-accept.wav" : "/quest-complete.wav")).c_str(), "wb")) { fwrite(file.data(), 1, file.size(), f); fclose(f); }
+    if (count > 1)
+      if (FILE* f = fopen((std::string(args[1]) + (t == TONE_ACCEPT ? "/quest-accept.wav" : "/quest-complete.wav")).c_str(), "wb")) {
+        fwrite(file.data(), 1, file.size(), f);
+        fclose(f);
+      }
   }
   // the call rises: C, E, G
   const Wave w = MakeTone(TONE_COMPLETE);
@@ -68,7 +101,9 @@ int main(int count, char** args) {
   CHECK(ReadWave(File(3, 1, 8000, 32, { fl[0], fl[1], fl[2], fl[3] }), r, why) && r.samples[0] == 16383);
   CHECK(ReadWave(File(1, 2, 48000, 16, { 1, 0, 2, 0, 3 }, true), r, why) && r.channels == 2 && r.samples.size() == 2);
   const std::vector<unsigned char> some(400, 7);
-  for (const auto& f : { std::vector<unsigned char>{}, some, File(85, 2, 44100, 16, some), File(1, 6, 44100, 16, some), File(1, 1, 0, 16, some), File(1, 1, 44100, 12, some), File(1, 1, 44100, 16, {}), File(1, 0, 44100, 16, some), File(1, 1, 4000, 8, std::vector<unsigned char>(70000, 128)) }) {
+  for (const auto& f :
+       { std::vector<unsigned char>{}, some, File(85, 2, 44100, 16, some), File(1, 6, 44100, 16, some), File(1, 1, 0, 16, some), File(1, 1, 44100, 12, some),
+         File(1, 1, 44100, 16, {}), File(1, 0, 44100, 16, some), File(1, 1, 4000, 8, std::vector<unsigned char>(70000, 128)) }) {
     why.clear();
     CHECK(!ReadWave(f, r, why) && !why.empty());
     printf("refused: %s\n", why.c_str());

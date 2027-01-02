@@ -90,7 +90,12 @@ impl Ui {
                 if place.is_empty() {
                     p.text(d, Font::Ink, INK.weak, self.t("Coś możesz już zacząć, ale nie wiadomo gdzie.", "Something can begin, but nobody knows where."));
                 } else if !found {
-                    p.text(d, Font::Ink, INK.weak, self.t("Coś możesz tu zacząć. Wejdź tam, a dowiesz się więcej.", "Something can begin here. Go there to learn more."));
+                    p.text(
+                        d,
+                        Font::Ink,
+                        INK.weak,
+                        self.t("Coś możesz tu zacząć. Wejdź tam, a dowiesz się więcej.", "Something can begin here. Go there to learn more."),
+                    );
                 } else if quests.is_empty() {
                     p.text(d, Font::Ink, INK.weak, self.t("Nic więcej nie możesz tu teraz zacząć.", "Nothing else can begin here now."));
                 } else {
@@ -133,7 +138,15 @@ impl Ui {
                 self.chosen = Chosen::Nothing;
                 p.text(d, Font::InkTitle, INK.text, self.t("Wybierz zadanie", "Choose a quest"));
                 p.gap(6.0);
-                p.text(d, Font::Ink, INK.weak, self.t("Kliknij kółko. Małe kulki nad nim to wpisy z dziennika.", "Click a circle. The small beads above it are the entries of the journal."));
+                p.text(
+                    d,
+                    Font::Ink,
+                    INK.weak,
+                    self.t(
+                        "Kliknij kółko. Małe kulki nad nim to wpisy z dziennika.",
+                        "Click a circle. The small beads above it are the entries of the journal.",
+                    ),
+                );
                 if self.spoilers == 1 {
                     p.gap(10.0);
                     p.text(d, Font::Ink, INK.weak, self.t("Romb z liczbą mówi, ile zadań możesz teraz zacząć w tym miejscu. Kliknij go albo nazwę miejsca po lewej, a zdradzi tyle, o ile poprosisz. Znak ? to miejsce, w którym cię jeszcze nie było.", "A diamond says how many quests can begin in that place now. Click it, or the name of the place on the left, and it tells as much as you ask for. A ? is a place where you have not been yet."));
@@ -156,10 +169,20 @@ impl Ui {
             let on = g.me().tracked.as_ref() == Some(&q.quest.title);
             all.push((0, if on { self.t("Odepnij", "Unpin") } else { self.t("Przypnij", "Pin") }, on, Act::Track));
         }
-        all.push((1, if self.view == 0 { self.t("Na środek", "Into the middle") } else { self.t("Pokaż w powiązaniach", "Show in the links") }, false, Act::InWeb));
+        all.push((
+            1,
+            if self.view == 0 { self.t("Na środek", "Into the middle") } else { self.t("Pokaż w powiązaniach", "Show in the links") },
+            false,
+            Act::InWeb,
+        ));
         let linking = self.linking.is_some();
         if g.all.own || linking {
-            all.push((if linking { 3 } else { 2 }, if linking { self.t("Anuluj łączenie", "Cancel") } else { self.t("Połącz z innym", "Link to another") }, linking, Act::Link));
+            all.push((
+                if linking { 3 } else { 2 },
+                if linking { self.t("Anuluj łączenie", "Cancel") } else { self.t("Połącz z innym", "Link to another") },
+                linking,
+                Act::Link,
+            ));
         }
         d.rect(Rect::new(r.x, r.y.round(), r.w, s.round().max(1.0)), INK.line);
         let mut x = r.x;
@@ -170,7 +193,13 @@ impl Ui {
             if on || hover {
                 d.rect(t, if on { INK.raised } else { INK.hover });
             }
-            let c = if on { INK.active } else if hover { INK.text } else { INK.weak };
+            let c = if on {
+                INK.active
+            } else if hover {
+                INK.text
+            } else {
+                INK.weak
+            };
             d.centered(t.x + t.w / 2.0, t.y + t.h / 2.0, d.atlas.tools[tool], 1.0, c);
             if hover {
                 says = Some(text);
@@ -210,7 +239,11 @@ impl Ui {
         }
         p.gap(12.0);
         if q.thoughts.is_empty() {
-            let how = if q.quest.who.is_empty() { self.t("Zaczyna się od przedmiotu albo wydarzenia.", "It begins with an item or an event.").into() } else { format!("{} {}.", self.t("Aby zacząć, porozmawiaj z postacią", "To begin, talk to"), q.quest.who) };
+            let how = if q.quest.who.is_empty() {
+                self.t("Zaczyna się od przedmiotu albo wydarzenia.", "It begins with an item or an event.").into()
+            } else {
+                format!("{} {}.", self.t("Aby zacząć, porozmawiaj z postacią", "To begin, talk to"), q.quest.who)
+            };
             p.text(d, Font::Ink, INK.text, &how);
         }
         for t in &q.thoughts {
@@ -227,7 +260,16 @@ impl Ui {
         let s = p.s;
         let own = g.side();
         p.gap(22.0);
-        p.text(d, Font::Ink, INK.text, if self.spoilers == 2 { self.t("Jeszcze do odkrycia", "Still to find") } else { self.t("Nieznane do tego rozdziału", "Unknown until this chapter") });
+        p.text(
+            d,
+            Font::Ink,
+            INK.text,
+            if self.spoilers == 2 {
+                self.t("Jeszcze do odkrycia", "Still to find")
+            } else {
+                self.t("Nieznane do tego rozdziału", "Unknown until this chapter")
+            },
+        );
         for (k, (name, n)) in g.left(self.spoilers).iter().enumerate() {
             p.gap(23.0);
             if !p.seen() {

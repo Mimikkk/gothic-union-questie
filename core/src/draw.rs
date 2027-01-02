@@ -145,7 +145,11 @@ impl Draw<'_> {
         let half = width * 0.5 + 1.0;
         let (nx, ny) = (-dy / l * half, dx / l * half);
         let s = self.atlas.line;
-        self.four([(a.0 + nx, a.1 + ny), (b.0 + nx, b.1 + ny), (b.0 - nx, b.1 - ny), (a.0 - nx, a.1 - ny)], [(s.u0, s.v0), (s.u1, s.v0), (s.u1, s.v1), (s.u0, s.v1)], [c; 4]);
+        self.four(
+            [(a.0 + nx, a.1 + ny), (b.0 + nx, b.1 + ny), (b.0 - nx, b.1 - ny), (a.0 - nx, a.1 - ny)],
+            [(s.u0, s.v0), (s.u1, s.v0), (s.u1, s.v1), (s.u0, s.v1)],
+            [c; 4],
+        );
     }
 
     /// A picture whose corners keep their size: corner in its pixels, and size of one of them on the screen.

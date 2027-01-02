@@ -28,7 +28,6 @@ private:
   std::vector<unsigned char> what;
 };
 
-
 // Rooms and caves: only what can be reached on foot from where the hero stands, through doors and over stairs. Whatever lies above it is
 // left out, walls are dark lines. First everything is added, then all the rest may run in another thread
 class Inside {

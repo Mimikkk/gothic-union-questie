@@ -25,7 +25,10 @@ add_library(zQuestie SHARED src/Plugin.cpp src/Picture.cpp src/Ready.cpp src/Scr
 add_dependencies(zQuestie core)
 target_link_libraries(zQuestie PRIVATE gothic_api union_api_lib ${CORE_LIB} ntdll userenv ws2_32 bcrypt synchronization winmm)
 set_property(SOURCE src/Plugin.cpp APPEND PROPERTY OBJECT_DEPENDS ${CORE_LIB})
-target_compile_options(zQuestie PRIVATE /bigobj /W3 /wd4005 /wd4996 /utf-8)
+# The same warnings in all plugins, and none about the headers of Union (4740: their assembler). 4456 to 4459: a short name may hide another one.
+# cargo xtask build --strict makes errors of them
+option(STRICT "warnings are errors" OFF)
+target_compile_options(zQuestie PRIVATE /bigobj /W4 /wd4996 /wd4740 /wd4456 /wd4457 /wd4458 /wd4459 /utf-8 /external:I${CMAKE_CURRENT_SOURCE_DIR}/deps /external:W0 $<$<BOOL:${STRICT}>:/WX>)
 
 # the sounds alone, without the game: tones <folder> checks them and writes them down
 add_executable(tones EXCLUDE_FROM_ALL tests/check-tones.cpp src/Tones.cpp)

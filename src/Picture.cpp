@@ -35,7 +35,12 @@ zCTexture* MakeTexture(int size, int format, const std::function<void(unsigned c
   texture->cacheState = zRES_CACHED_IN;
   fine = fine && zCTextureExchange::CopyContents(memory, texture);
   delete memory;
-  if (!fine) { static bool said = false; if (!said) Log("!!! the renderer does not take the picture"); said = true; return nullptr; }
+  if (!fine) {
+    static bool said = false;
+    if (!said) Log("!!! the renderer does not take the picture");
+    said = true;
+    return nullptr;
+  }
   return texture;
 }
 
@@ -53,7 +58,8 @@ static zCTexture* MakeAtlas(QuestieCore* core) {
 static bool OnlyFans() {
   static const bool only = [] {
     HMODULE m = GetModuleHandleA("ddraw.dll");
-    const bool gd = (m && GetProcAddress(m, "GDX_SetFogColor")) || GetModuleHandleA("g2a.dll") || GetModuleHandleA("g2a_avx2.dll") || GetModuleHandleA("g1.dll") || GetModuleHandleA("g1_avx.dll") || GetModuleHandleA("g2a_avx.dll");
+    const bool gd = (m && GetProcAddress(m, "GDX_SetFogColor")) || GetModuleHandleA("g2a.dll") || GetModuleHandleA("g2a_avx2.dll") ||
+                    GetModuleHandleA("g1.dll") || GetModuleHandleA("g1_avx.dll") || GetModuleHandleA("g2a_avx.dll");
     if (gd) Log("GD3D11: every polygon is drawn by itself");
     return gd;
   }();
@@ -68,7 +74,10 @@ bool DrawPicture(QuestieCore* core, const QuestieVertex* v, unsigned count) {
     if (g_atlas) g_atlas->Release();
     g_scale = questie_scale(core);
     g_atlas = MakeAtlas(core);
-    if (!g_atlas) { failed++; return false; }
+    if (!g_atlas) {
+      failed++;
+      return false;
+    }
   }
   return DrawTriangles(g_atlas, v, count);
 }
@@ -87,19 +96,44 @@ bool DrawTriangles(zCTexture* texture, const QuestieVertex* v, unsigned count) {
   // Every state is set in here, with the functions of the engine, so that it knows about them. Nothing is left from a polygon of
   // the engine: newer versions of GD3D11 draw those in a way of their own
   zCRnd_D3D* d3d = (zCRnd_D3D*)zrenderer;
-  const struct { D3DRENDERSTATETYPE state; unsigned long value; } states[] = {
-    { D3DRENDERSTATE_ALPHABLENDENABLE, TRUE }, { D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA }, { D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA },
-    { D3DRENDERSTATE_ALPHATESTENABLE, FALSE }, { D3DRENDERSTATE_ZENABLE, TRUE }, { D3DRENDERSTATE_ZWRITEENABLE, FALSE }, { D3DRENDERSTATE_ZFUNC, D3DCMP_ALWAYS },
-    { D3DRENDERSTATE_CULLMODE, D3DCULL_NONE }, { D3DRENDERSTATE_FOGENABLE, FALSE }, { D3DRENDERSTATE_SPECULARENABLE, FALSE }, { D3DRENDERSTATE_LIGHTING, FALSE },
+  const struct {
+    D3DRENDERSTATETYPE state;
+    unsigned long value;
+  } states[] = {
+    { D3DRENDERSTATE_ALPHABLENDENABLE, TRUE },
+    { D3DRENDERSTATE_SRCBLEND, D3DBLEND_SRCALPHA },
+    { D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA },
+    { D3DRENDERSTATE_ALPHATESTENABLE, FALSE },
+    { D3DRENDERSTATE_ZENABLE, TRUE },
+    { D3DRENDERSTATE_ZWRITEENABLE, FALSE },
+    { D3DRENDERSTATE_ZFUNC, D3DCMP_ALWAYS },
+    { D3DRENDERSTATE_CULLMODE, D3DCULL_NONE },
+    { D3DRENDERSTATE_FOGENABLE, FALSE },
+    { D3DRENDERSTATE_SPECULARENABLE, FALSE },
+    { D3DRENDERSTATE_LIGHTING, FALSE },
   };
   constexpr int kStates = sizeof(states) / sizeof(states[0]);
   unsigned long before[kStates];
-  for (int i = 0; i < kStates; i++) { before[i] = d3d->xd3d_actRenderState[states[i].state]; d3d->XD3D_SetRenderState(states[i].state, states[i].value); }
-  const struct { D3DTEXTURESTAGESTATETYPE state; unsigned long value; } stages[] = {
-    { D3DTSS_COLOROP, D3DTOP_MODULATE }, { D3DTSS_COLORARG1, D3DTA_TEXTURE }, { D3DTSS_COLORARG2, D3DTA_DIFFUSE },
-    { D3DTSS_ALPHAOP, D3DTOP_MODULATE }, { D3DTSS_ALPHAARG1, D3DTA_TEXTURE }, { D3DTSS_ALPHAARG2, D3DTA_DIFFUSE },
-    { D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP }, { D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP }, { D3DTSS_MINFILTER, D3DTFN_LINEAR }, { D3DTSS_MAGFILTER, D3DTFG_LINEAR },
-    { D3DTSS_TEXCOORDINDEX, 0 }, { D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE },
+  for (int i = 0; i < kStates; i++) {
+    before[i] = d3d->xd3d_actRenderState[states[i].state];
+    d3d->XD3D_SetRenderState(states[i].state, states[i].value);
+  }
+  const struct {
+    D3DTEXTURESTAGESTATETYPE state;
+    unsigned long value;
+  } stages[] = {
+    { D3DTSS_COLOROP, D3DTOP_MODULATE },
+    { D3DTSS_COLORARG1, D3DTA_TEXTURE },
+    { D3DTSS_COLORARG2, D3DTA_DIFFUSE },
+    { D3DTSS_ALPHAOP, D3DTOP_MODULATE },
+    { D3DTSS_ALPHAARG1, D3DTA_TEXTURE },
+    { D3DTSS_ALPHAARG2, D3DTA_DIFFUSE },
+    { D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP },
+    { D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP },
+    { D3DTSS_MINFILTER, D3DTFN_LINEAR },
+    { D3DTSS_MAGFILTER, D3DTFG_LINEAR },
+    { D3DTSS_TEXCOORDINDEX, 0 },
+    { D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE },
   };
   constexpr int kStages = sizeof(stages) / sizeof(stages[0]);
   unsigned long stageBefore[kStages], secondBefore[2] = {};
@@ -180,17 +214,22 @@ static bool SaveBuffer(const char* path) {
 // A picture of the window of the game and of nothing else, for tests. The buffers of the engine are empty with some renderers
 bool SavePicture(const char* path) {
   HWND window = nullptr;
-  EnumWindows([](HWND w, LPARAM to) -> BOOL {
-    DWORD process = 0;
-    GetWindowThreadProcessId(w, &process);
-    if (process != GetCurrentProcessId() || !IsWindowVisible(w)) return TRUE;
-    RECT r{};
-    GetClientRect(w, &r);
-    if (r.right >= 640 && !*(HWND*)to) *(HWND*)to = w;
-    return TRUE;
-  }, (LPARAM)&window);
+  EnumWindows(
+      [](HWND w, LPARAM to) -> BOOL {
+        DWORD process = 0;
+        GetWindowThreadProcessId(w, &process);
+        if (process != GetCurrentProcessId() || !IsWindowVisible(w)) return TRUE;
+        RECT r{};
+        GetClientRect(w, &r);
+        if (r.right >= 640 && !*(HWND*)to) *(HWND*)to = w;
+        return TRUE;
+      },
+      (LPARAM)&window);
   RECT r{};
-  if (!window || !GetClientRect(window, &r)) { Log("!!! no window"); return false; }
+  if (!window || !GetClientRect(window, &r)) {
+    Log("!!! no window");
+    return false;
+  }
   const int w = r.right, h = r.bottom;
   BITMAPINFO info{};
   info.bmiHeader.biSize = sizeof(info.bmiHeader);
@@ -217,4 +256,4 @@ bool SavePicture(const char* path) {
   return wrote;
 }
 
-} // namespace ENGINE
+}  // namespace ENGINE

@@ -16,7 +16,28 @@ const PICTURES: &[(&str, &[&str])] = &[
     ("book", &["księg", "książk", "almanach", "bibliotek", "tablic", "dokument", "zapisk", "klasztor", "magow", "mapa"]),
     ("letter", &["list", "wiadomoś", "wieśc", "dowod", "posłan", "raport", "zlecen"]),
     ("herb", &["ziel", "ziół", "zioł", "roślin", "aloes", "grzyb", "przepis", "receptur", "mikstur"]),
-    ("claw", &["zębacz", "polowan", "bestie", "wilk", "brzytw", "węż", "szczur", "pazur", "pełzacz", "wilcz", "zwierz", "szpon", "róg", "rogi", "cieniostwor", "owiec", "trol"]),
+    (
+        "claw",
+        &[
+            "zębacz",
+            "polowan",
+            "bestie",
+            "wilk",
+            "brzytw",
+            "węż",
+            "szczur",
+            "pazur",
+            "pełzacz",
+            "wilcz",
+            "zwierz",
+            "szpon",
+            "róg",
+            "rogi",
+            "cieniostwor",
+            "owiec",
+            "trol",
+        ],
+    ),
     ("sword", &["miecz", "broń", "bronią", "wojownik", "wyzwanie", "ork", "stal", "trening", "zabój", "morder", "bandyt", "walk", "kusz", "ostrz"]),
     ("bow", &["łuk", "futr", "myśliw", "skór", "strzał"]),
     ("ring", &["pierścień", "amulet", "kamie", "klejnot", "skarb"]),
@@ -172,13 +193,17 @@ fn layout(places: &[Placed], links: &BTreeMap<(usize, usize), Link>) -> Vec<(f32
         let other = (islands[b].x, islands[b].y);
         let cost = |is: &[Island], a: usize| {
             let i = &is[a];
-            let mut sum = 1.1 * (i.x - wish[a]).abs() + 1.4 * (i.y.abs() + i.h / 2.0 - high / 2.0).max(0.0) * 3.0 + 1.4 * (i.x.abs() + i.w / 2.0 - wide / 2.0).max(0.0) * 3.0;
+            let mut sum = 1.1 * (i.x - wish[a]).abs()
+                + 1.4 * (i.y.abs() + i.h / 2.0 - high / 2.0).max(0.0) * 3.0
+                + 1.4 * (i.x.abs() + i.w / 2.0 - wide / 2.0).max(0.0) * 3.0;
             for (o, p) in pull[a].iter().enumerate() {
                 if o == a {
                     continue;
                 }
                 let (dx, dy) = over(i, &is[o]);
-                sum += p * ((i.x - is[o].x).powi(2) + (i.y - is[o].y).powi(2)).sqrt() * 0.6 + dx.min(dy) * (3.0 + 40.0 * (1.0 - t)) + if dx > 0.0 { 200.0 } else { 0.0 };
+                sum += p * ((i.x - is[o].x).powi(2) + (i.y - is[o].y).powi(2)).sqrt() * 0.6
+                    + dx.min(dy) * (3.0 + 40.0 * (1.0 - t))
+                    + if dx > 0.0 { 200.0 } else { 0.0 };
             }
             sum
         };
@@ -245,7 +270,13 @@ fn layout(places: &[Placed], links: &BTreeMap<(usize, usize), Link>) -> Vec<(f32
         let cost = |cell: &[usize]| {
             let one = |q: usize| {
                 let p = islands[home[q]].at(cell[q]);
-                let threads: f32 = near[q].iter().map(|&x| { let t = islands[home[x]].at(cell[x]); ((p.0 - t.0).powi(2) + (p.1 - t.1).powi(2)).sqrt() }).sum();
+                let threads: f32 = near[q]
+                    .iter()
+                    .map(|&x| {
+                        let t = islands[home[x]].at(cell[x]);
+                        ((p.0 - t.0).powi(2) + (p.1 - t.1).powi(2)).sqrt()
+                    })
+                    .sum();
                 threads + 0.25 * cell[q] as f32 * (7 - places[q].chapter) as f32
             };
             one(q) + if o == q { 0.0 } else { one(o) }
@@ -269,7 +300,16 @@ fn layout(places: &[Placed], links: &BTreeMap<(usize, usize), Link>) -> Vec<(f32
 
 pub fn write(root: &Path, g: &str, m: &Model, game: &Game, facts: &Facts, starts: &[Option<Start>], places: &[Placed]) {
     let mut out = String::from("# Made by tools/reader. G sides | Q code, title, place, chapter, sides, person, picture, x, y | T from, to, kind | D quest, dialogs that begin it | J variable of a job, dialogs that begin it\n");
-    writeln!(out, "G\t{}", game.sides.iter().map(|s| format!("{}={}", s.name, s.guilds.iter().map(|g| g.to_string()).collect::<Vec<_>>().join("+"))).collect::<Vec<_>>().join("\t")).unwrap();
+    writeln!(
+        out,
+        "G\t{}",
+        game.sides
+            .iter()
+            .map(|s| format!("{}={}", s.name, s.guilds.iter().map(|g| g.to_string()).collect::<Vec<_>>().join("+")))
+            .collect::<Vec<_>>()
+            .join("\t")
+    )
+    .unwrap();
     let at = layout(places, &facts.links);
     for (i, q) in m.quests.iter().enumerate() {
         let sides: u32 = facts.first[i].iter().enumerate().map(|(s, c)| (c.is_some() as u32) << s).sum();
@@ -285,7 +325,8 @@ pub fn write(root: &Path, g: &str, m: &Model, game: &Game, facts: &Facts, starts
     }
     // The dialogs that begin each quest: the plugin looks at their conditions while playing
     for (i, q) in m.quests.iter().enumerate() {
-        let all: std::collections::BTreeSet<&str> = q.events.iter().filter(|e| e.kind == Kind::Create).flat_map(|e| m.dialogs_of(e.f)).map(|d| m.d.sym[d].name.as_str()).collect();
+        let all: std::collections::BTreeSet<&str> =
+            q.events.iter().filter(|e| e.kind == Kind::Create).flat_map(|e| m.dialogs_of(e.f)).map(|d| m.d.sym[d].name.as_str()).collect();
         if !all.is_empty() {
             writeln!(out, "D\t{i}\t{}", all.into_iter().collect::<Vec<_>>().join("\t")).unwrap();
         }

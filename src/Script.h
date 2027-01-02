@@ -35,7 +35,10 @@ struct Game {
   virtual bool Ask(Question what, void* person, int n, int& to) = 0;
 };
 
-struct Dialog { int instance, npc, conditions, information; bool permanent; };
+struct Dialog {
+  int instance, npc, conditions, information;
+  bool permanent;
+};
 
 struct Value {
   enum Kind { UNKNOWN, NUMBER, VARIABLE, PERSON, ADDRESS } kind = UNKNOWN;
@@ -71,7 +74,9 @@ struct Run {
   bool found = false;
 };
 
-struct Begin { bool ready = false, unknown = false, begins = false, gave = false; };
+struct Begin {
+  bool ready = false, unknown = false, begins = false, gave = false;
+};
 
 class Reader {
 public:

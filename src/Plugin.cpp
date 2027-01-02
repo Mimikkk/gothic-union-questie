@@ -137,12 +137,16 @@ static void GiveFiles(const char* game) {
     for (const char* dir : { "/_WORK/DATA/TEXTURES/_COMPILED/", "/_WORK/DATA/TEXTURES/FONTS/", "/_WORK/DATA/TEXTURES/FONTS/NOMIP/" }) {
       std::string path = std::string(dir) + name;
       // the engine wants backslashes
-      for (char& c : path) if (c == '/') c = 92;
+      for (char& c : path)
+        if (c == '/') c = 92;
       zFILE* f = zfactory->CreateZFile(zSTRING(path.c_str()));
       if (!f) continue;
       if (f->Exists() && f->Open(false) == 0) {
         std::vector<unsigned char> bytes((size_t)(std::max)(0L, f->Size()));
-        if (!bytes.empty() && f->Read(bytes.data(), (long)bytes.size()) == (long)bytes.size()) { questie_file(name, bytes.data(), (unsigned)bytes.size()); found = true; }
+        if (!bytes.empty() && f->Read(bytes.data(), (long)bytes.size()) == (long)bytes.size()) {
+          questie_file(name, bytes.data(), (unsigned)bytes.size());
+          found = true;
+        }
         f->Close();
       }
       delete f;
@@ -171,8 +175,11 @@ QuestieCore* Core() {
   QueryPerformanceCounter(&b);
   QueryPerformanceFrequency(&f);
   Log("core for '%s' in %.0f ms", *game ? game : "another mod", (b.QuadPart - a.QuadPart) * 1000.0 / f.QuadPart);
-  if (!g_core) { Log("!!! the core did not start"); g_enabled = false; }
-  else for (auto& t : g_codes) questie_title(g_core, t.second.c_str(), t.first.c_str());
+  if (!g_core) {
+    Log("!!! the core did not start");
+    g_enabled = false;
+  } else
+    for (auto& t : g_codes) questie_title(g_core, t.second.c_str(), t.first.c_str());
   return g_core;
 }
 
@@ -188,10 +195,12 @@ static void TellStatus() {
 }
 
 template <class F> static void EachTopic(F f) {
-  for (auto* n = oCLogManager::GetLogManager().m_lstTopics.GetNextInList(); n; n = n->GetNextInList()) if (n->GetData()) f(*n->GetData());
+  for (auto* n = oCLogManager::GetLogManager().m_lstTopics.GetNextInList(); n; n = n->GetNextInList())
+    if (n->GetData()) f(*n->GetData());
 }
 template <class F> static void EachEntry(oCLogTopic& t, F f) {
-  for (auto* n = t.m_lstEntries.GetNextInList(); n; n = n->GetNextInList()) if (n->GetData()) f(*n->GetData());
+  for (auto* n = t.m_lstEntries.GetNextInList(); n; n = n->GetNextInList())
+    if (n->GetData()) f(*n->GetData());
 }
 
 static void TellTopics() {
@@ -271,8 +280,10 @@ void Press(int key) {
   if (!IsOpen()) return;
   const bool typing = questie_is_typing(g_core) != 0;
   switch (key) {
-    case KEY_ESCAPE: case MOUSE_BUTTONRIGHT: questie_key(g_core, QK_CLOSE); return;
-    case KEY_RETURN: case KEY_NUMPADENTER: questie_key(g_core, QK_ENTER); return;
+    case KEY_ESCAPE:
+    case MOUSE_BUTTONRIGHT: questie_key(g_core, QK_CLOSE); return;
+    case KEY_RETURN:
+    case KEY_NUMPADENTER: questie_key(g_core, QK_ENTER); return;
     case KEY_TAB: questie_key(g_core, QK_TAB); return;
     case KEY_UPARROW: questie_key(g_core, QK_UP); return;
     case KEY_DOWNARROW: questie_key(g_core, QK_DOWN); return;
@@ -282,11 +293,17 @@ void Press(int key) {
     case KEY_PRIOR: questie_key(g_core, QK_PAGEUP); return;
     case KEY_NEXT: questie_key(g_core, QK_PAGEDOWN); return;
 
-    case KEY_LCONTROL: case KEY_RCONTROL: if (!typing) questie_key(g_core, QK_FOCUS); return;
+    case KEY_LCONTROL:
+    case KEY_RCONTROL:
+      if (!typing) questie_key(g_core, QK_FOCUS);
+      return;
     default: break;
   }
   if (key >= MOUSE_DX) return;
-  if (typing) { Type(key); return; }
+  if (typing) {
+    Type(key);
+    return;
+  }
   // The key that opens it closes it as well, but not with the same press
   if ((g_key && key == g_key) || zinput->IsBinded(GAME_SCREEN_LOG, (unsigned short)key)) {
     if (GetTickCount64() - g_openedAt > 250) questie_key(g_core, QK_SHUT);
@@ -322,7 +339,10 @@ void ShowQuestie() {
   HideBars();
   // the word "pause" would look out behind the window
   if (g_paused && ogame->pause_screen) screen->RemoveItem(ogame->pause_screen);
-  if (!g_mouseX) { g_mouseX = zrenderer->vid_xdim * 0.5f; g_mouseY = zrenderer->vid_ydim * 0.5f; }
+  if (!g_mouseX) {
+    g_mouseX = zrenderer->vid_xdim * 0.5f;
+    g_mouseY = zrenderer->vid_ydim * 0.5f;
+  }
   questie_mouse(g_core, g_mouseX, g_mouseY, 0, 0);
   // what was turned while playing is not meant for the window
   TakeWheel();
@@ -472,7 +492,10 @@ void __fastcall LoadSavegame_h(oCGame* self, void* edx, int slot, int globals) {
   KeepHero();
   g_mark = JournalMark();
   int topics = 0, entries = 0;
-  EachTopic([&](oCLogTopic& t) { topics++; EachEntry(t, [&](oCLogEntry&) { entries++; }); });
+  EachTopic([&](oCLogTopic& t) {
+    topics++;
+    EachEntry(t, [&](oCLogEntry&) { entries++; });
+  });
   Log("load of slot %d: hero %u in the save, %d topics with %d entries", slot, hero, topics, entries);
 }
 
@@ -574,14 +597,21 @@ void __fastcall Render_h(void* self, void* edx) {
     screen->RemoveItem(g_view);
     screen->InsertItem(g_view);
     static int frame = 0;
-    if (++frame % 30 == 0 && !IsOpen()) { TellJournal(false); Hear(); }
+    if (++frame % 30 == 0 && !IsOpen()) {
+      TellJournal(false);
+      Hear();
+    }
     // the hints and marks change slowly
     if (!IsOpen() && !Unseen()) {
       if (frame % 90 == 0) LookWhere();
       LARGE_INTEGER a, b, f;
       QueryPerformanceCounter(&a);
       TellReady(g_core, false);
-      if (questie_wants(g_core)) { LookForEnds(g_core); LookAround(g_core); TellChart(g_core); }
+      if (questie_wants(g_core)) {
+        LookForEnds(g_core);
+        LookAround(g_core);
+        TellChart(g_core);
+      }
       QueryPerformanceCounter(&b);
       QueryPerformanceFrequency(&f);
       g_lookTime = (b.QuadPart - a.QuadPart) * 1000.0f / f.QuadPart;
@@ -594,15 +624,22 @@ void __fastcall Render_h(void* self, void* edx) {
     // the small map: + closer, - away, * as it was
     static int before = 0;
     const auto held = [](int a, int b) { return zinput->KeyPressed(a) || (b && zinput->KeyPressed(b)); };
-    const int zoom = !free || !(questie_wants(g_core) & 4) ? 0 : held(KEY_ADD, KEY_EQUALS) ? 1 : held(KEY_SUBTRACT, KEY_MINUS) ? 2 : held(KEY_MULTIPLY, 0) ? 3 : 0;
-    if (zoom && zoom != before) { questie_chart_zoom(g_core, zoom == 1 ? 1 : zoom == 2 ? -1 : 0); questie_save(g_core); }
+    const int zoom = !free || !(questie_wants(g_core) & 4) ? 0
+                     : held(KEY_ADD, KEY_EQUALS)           ? 1
+                     : held(KEY_SUBTRACT, KEY_MINUS)       ? 2
+                     : held(KEY_MULTIPLY, 0)               ? 3
+                                                           : 0;
+    if (zoom && zoom != before) {
+      questie_chart_zoom(g_core, zoom == 1 ? 1 : zoom == 2 ? -1 : 0);
+      questie_save(g_core);
+    }
     before = zoom;
     Test_OnFrame();
   }
   Hook_Render(self, edx);
 }
 
-} // namespace ENGINE
+}  // namespace ENGINE
 
 BOOL WINAPI DllMain(HMODULE, DWORD reason, LPVOID) {
   if (reason == DLL_PROCESS_ATTACH && GetGameVersion() != ENGINE_VERSION) return FALSE;

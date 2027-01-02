@@ -33,17 +33,31 @@ struct World : Game {
   std::map<int, int> items;
   int guild = 0, day = 0;
 
-  int Find(const char* name) override { const auto f = by.find(name); return f == by.end() ? -1 : f->second; }
-  bool Number(int s, int i, int& to) override { if (i < 0 || i >= (int)numbers[s].size()) return false; to = numbers[s][i]; return true; }
+  int Find(const char* name) override {
+    const auto f = by.find(name);
+    return f == by.end() ? -1 : f->second;
+  }
+  bool Number(int s, int i, int& to) override {
+    if (i < 0 || i >= (int)numbers[s].size()) return false;
+    to = numbers[s][i];
+    return true;
+  }
   const char* Text(int s, int i) override { return i >= 0 && i < (int)texts[s].size() ? texts[s][i].c_str() : nullptr; }
   static void* Of(int symbol) { return (void*)(size_t)(symbol + 1); }
   void* Hero() override { return (void*)(size_t)-1; }
   void* Person(int s) override { return Of(s); }
-  bool Member(void* p, int s, int, int& to) override { to = p == Hero() && names[s] == "C_NPC.GUILD" ? guild : 0; return true; }
+  bool Member(void* p, int s, int, int& to) override {
+    to = p == Hero() && names[s] == "C_NPC.GUILD" ? guild : 0;
+    return true;
+  }
   bool Ask(Question what, void* p, int n, int& to) override {
     switch (what) {
       case ASK_TOLD: to = told.count(n) != 0; return true;
-      case ASK_ITEMS: { const auto f = items.find(n); to = p == Hero() && f != items.end() ? f->second : 0; return true; }
+      case ASK_ITEMS: {
+        const auto f = items.find(n);
+        to = p == Hero() && f != items.end() ? f->second : 0;
+        return true;
+      }
       case ASK_GUILD: to = p == Hero() ? guild : 0; return true;
       case ASK_DEAD: to = dead.count((int)(size_t)p - 1) != 0; return true;
       case ASK_TALENT: to = 0; return true;
@@ -52,15 +66,33 @@ struct World : Game {
     return false;
   }
 
-  void Set(const char* name, int to) { const int i = Find(name); if (i >= 0 && !numbers[i].empty()) numbers[i][0] = to; else Check(false, std::string(name) + " is not there"); }
-  void Tell(const char* name) { const int i = Find(name); if (i >= 0) told.insert(i); else Check(false, std::string(name) + " is not there"); }
+  void Set(const char* name, int to) {
+    const int i = Find(name);
+    if (i >= 0 && !numbers[i].empty()) numbers[i][0] = to;
+    else Check(false, std::string(name) + " is not there");
+  }
+  void Tell(const char* name) {
+    const int i = Find(name);
+    if (i >= 0) told.insert(i);
+    else Check(false, std::string(name) + " is not there");
+  }
 
   bool Load(const char* path) {
     std::ifstream f(path, std::ios::binary);
     const std::vector<unsigned char> d((std::istreambuf_iterator<char>(f)), {});
     size_t p = 1;
-    auto number = [&] { unsigned v = 0; if (p + 4 <= d.size()) memcpy(&v, &d[p], 4); p += 4; return v; };
-    auto line = [&] { std::string s; while (p < d.size() && d[p] != '\n') s += (char)d[p++]; p++; return s; };
+    auto number = [&] {
+      unsigned v = 0;
+      if (p + 4 <= d.size()) memcpy(&v, &d[p], 4);
+      p += 4;
+      return v;
+    };
+    auto line = [&] {
+      std::string s;
+      while (p < d.size() && d[p] != '\n') s += (char)d[p++];
+      p++;
+      return s;
+    };
     if (d.size() < 100) return false;
     const unsigned n = number();
     p += 4 * n;
@@ -82,8 +114,10 @@ struct World : Game {
       std::vector<std::string> strings;
       if (!s.member) {
         if (type == 1) p += 4 * s.count;
-        else if (type == 2) for (int k = 0; k < s.count; k++) ints.push_back((int)number());
-        else if (type == 3) for (int k = 0; k < s.count; k++) strings.push_back(line());
+        else if (type == 2)
+          for (int k = 0; k < s.count; k++) ints.push_back((int)number());
+        else if (type == 3)
+          for (int k = 0; k < s.count; k++) strings.push_back(line());
         else if (type >= 4 && type <= 7) {
           const int at = (int)number();
           if ((type == 5 && flags & 1 && !s.external) || type == 7) ints.push_back(at);
@@ -116,9 +150,21 @@ struct World : Game {
         const unsigned char op = code[at++];
         int v = 0;
         const bool more = op == 61 || op == 62 || op == 64 || op == 65 || op == 67 || op == 75 || op == 76 || op == 80 || op == 245;
-        if (more) { if (at + 4 > code.size()) break; memcpy(&v, &code[at], 4); at += op == 245 ? 5 : 4; }
-        if (op == 64 || op == 67) { a = b; b = v; continue; }
-        if (op == 65) { a = b; b = v >= 0 && v < (int)symbols.size() && !symbols[v].member && symbols[v].kind == Symbol::NUMBER && !numbers[v].empty() ? numbers[v][0] : v; continue; }
+        if (more) {
+          if (at + 4 > code.size()) break;
+          memcpy(&v, &code[at], 4);
+          at += op == 245 ? 5 : 4;
+        }
+        if (op == 64 || op == 67) {
+          a = b;
+          b = v;
+          continue;
+        }
+        if (op == 65) {
+          a = b;
+          b = v >= 0 && v < (int)symbols.size() && !symbols[v].member && symbols[v].kind == Symbol::NUMBER && !numbers[v].empty() ? numbers[v][0] : v;
+          continue;
+        }
         if (op == 9 || op == 72) {
           if (b == npc) d.npc = a;
           if (b == cond) d.conditions = a, is = true;
@@ -134,7 +180,10 @@ struct World : Game {
 
 struct Web {
   std::vector<std::string> codes, titles;
-  struct Begins { int quest; std::string dialog; };
+  struct Begins {
+    int quest;
+    std::string dialog;
+  };
   std::vector<Begins> begins;
   std::vector<std::vector<std::string>> jobs;
   explicit Web(const char* path) {
@@ -145,8 +194,12 @@ struct Web {
       std::stringstream s(l);
       for (std::string x; std::getline(s, x, '\t');) p.push_back(x);
       if (p.empty()) continue;
-      if (p[0] == "Q") { codes.push_back(p[1]); titles.push_back(p[2]); }
-      if (p[0] == "D") for (size_t i = 2; i < p.size(); i++) begins.push_back({ atoi(p[1].c_str()), p[i] });
+      if (p[0] == "Q") {
+        codes.push_back(p[1]);
+        titles.push_back(p[2]);
+      }
+      if (p[0] == "D")
+        for (size_t i = 2; i < p.size(); i++) begins.push_back({ atoi(p[1].c_str()), p[i] });
       if (p[0] == "J") jobs.emplace_back(p.begin() + 1, p.end());
     }
   }
@@ -169,7 +222,8 @@ struct Marks {
   void UseJobs() {
     for (auto& j : web.jobs) {
       std::vector<int> all;
-      for (size_t i = 1; i < j.size(); i++) if (const int d = w.Find(j[i].c_str()); d >= 0) all.push_back(d);
+      for (size_t i = 1; i < j.size(); i++)
+        if (const int d = w.Find(j[i].c_str()); d >= 0) all.push_back(d);
       if (const int v = w.Find(j[0].c_str()); v >= 0) reader.Job(v, all);
     }
   }
@@ -190,20 +244,34 @@ struct Marks {
       if (b.ready && ready && quest >= 0) ready->insert(quest);
     };
     for (auto& b : web.begins) one(b.quest, b.dialog);
-    for (auto& j : web.jobs) for (size_t i = 1; i < j.size(); i++) one(-1, j[i]);
+    for (auto& j : web.jobs)
+      for (size_t i = 1; i < j.size(); i++) one(-1, j[i]);
     Going going;
-    for (size_t q = 0; q < web.codes.size(); q++) if (const auto t = journal.find(web.codes[q]); t != journal.end() && t->second == RUNNING) going.titles.insert(web.titles[q]);
+    for (size_t q = 0; q < web.codes.size(); q++)
+      if (const auto t = journal.find(web.codes[q]); t != journal.end() && t->second == RUNNING) going.titles.insert(web.titles[q]);
     std::unordered_set<int> jobs;
-    for (auto& j : web.jobs) if (const int v = w.Find(j[0].c_str()); v >= 0) { jobs.insert(v); if (w.numbers[v][0] == RUNNING) going.jobs.insert(v); }
-    if (!closed) { closers = reader.Closers(jobs); closed = true; }
+    for (auto& j : web.jobs)
+      if (const int v = w.Find(j[0].c_str()); v >= 0) {
+        jobs.insert(v);
+        if (w.numbers[v][0] == RUNNING) going.jobs.insert(v);
+      }
+    if (!closed) {
+      closers = reader.Closers(jobs);
+      closed = true;
+    }
     int steps = 0;
     for (int d : closers) {
       const int npc = reader.Dialogs()[d].npc;
-      if (npc >= 0 && npc < (int)w.names.size() && !w.dead.count(npc) && !going.empty() && reader.Ends(d, World::Of(npc), going, steps)) out[w.names[npc]] |= GOLD;
+      if (npc >= 0 && npc < (int)w.names.size() && !w.dead.count(npc) && !going.empty() && reader.Ends(d, World::Of(npc), going, steps))
+        out[w.names[npc]] |= GOLD;
     }
     return out;
   }
-  int Of(const char* who) { const auto all = Look(); const auto f = all.find(who); return f == all.end() ? SILENT : f->second; }
+  int Of(const char* who) {
+    const auto all = Look();
+    const auto f = all.find(who);
+    return f == all.end() ? SILENT : f->second;
+  }
   bool closed = false;
   std::vector<int> closers;
 };
@@ -211,14 +279,18 @@ struct Marks {
 static std::string Say(int m) {
   std::string s;
   if (m & NEW) s += "!";
-  if (m & GOLD) s += "gold ?"; else if (m & SILVER) s += "silver ?";
+  if (m & GOLD) s += "gold ?";
+  else if (m & SILVER) s += "silver ?";
   return s.empty() ? "nothing" : s;
 }
 
 static void Whistler(World& w, Web& web) {
   Marks m(w, web);
   const char* who = "STT_309_WHISTLER";
-  auto want = [&](int mark, const char* when) { const int is = m.Of(who); Check((is & GOLD ? is & ~SILVER : is) == mark, std::string("Whistler, ") + when + ": " + Say(is)); };
+  auto want = [&](int mark, const char* when) {
+    const int is = m.Of(who);
+    Check((is & GOLD ? is & ~SILVER : is) == mark, std::string("Whistler, ") + when + ": " + Say(is));
+  };
   const World fresh = w;
   want(NEW, "nothing told, empty journal");
   m.journal["CH1_JOINOC"] = RUNNING;
@@ -244,7 +316,10 @@ static void Whistler(World& w, Web& web) {
   w.Set("WHISTLER_BUYMYSWORD", SUCCESS);
   w.Tell("DIA_WHISTLER_MYSWORD_SUCCESS");
   want(SILENT, "handed in, the way into the camp still goes on");
-  for (int state : { 3, 4 }) { w.Set("WHISTLER_BUYMYSWORD", state); want(SILENT, state == 3 ? "failed" : "given back"); }
+  for (int state : { 3, 4 }) {
+    w.Set("WHISTLER_BUYMYSWORD", state);
+    want(SILENT, state == 3 ? "failed" : "given back");
+  }
   w = fresh;
   // Somebody of a camp is not new any more, and nobody offers anything then
   m.journal["CH1_JOINOC"] = RUNNING;
@@ -263,23 +338,41 @@ static void Small() {
       by[name] = (int)names.size();
       names.push_back(name);
       Symbol s;
-      s.kind = kind; s.count = params; s.external = external; s.returns = returns;
-      symbols.push_back(s); numbers.push_back(v); texts.push_back({});
+      s.kind = kind;
+      s.count = params;
+      s.external = external;
+      s.returns = returns;
+      symbols.push_back(s);
+      numbers.push_back(v);
+      texts.push_back({});
       return (int)names.size() - 1;
     }
     void Op(int op) { code.push_back((unsigned char)op); }
-    void Op(int op, int v) { Op(op); for (int i = 0; i < 4; i++) code.push_back((unsigned char)(v >> 8 * i)); }
-    int Function(const char* name, bool returns) { const int f = Add(name, Symbol::FUNCTION, {}, 0, false, returns); symbols[f].address = (int)code.size(); return f; }
+    void Op(int op, int v) {
+      Op(op);
+      for (int i = 0; i < 4; i++) code.push_back((unsigned char)(v >> 8 * i));
+    }
+    int Function(const char* name, bool returns) {
+      const int f = Add(name, Symbol::FUNCTION, {}, 0, false, returns);
+      symbols[f].address = (int)code.size();
+      return f;
+    }
   };
   Tiny w;
   w.code.push_back(60);
-  const int hero = w.Add("HERO", Symbol::PERSON), knows = w.Add("NPC_KNOWSINFO", Symbol::FUNCTION, {}, 2, true, true), has = w.Add("NPC_HASITEMS", Symbol::FUNCTION, {}, 2, true, true);
-  const int job = w.Add("JOB", Symbol::NUMBER, { 0 }), flag = w.Add("FLAG", Symbol::NUMBER, { 0 }), one = w.Add("ONE", Symbol::PERSON), two = w.Add("TWO", Symbol::PERSON);
+  const int hero = w.Add("HERO", Symbol::PERSON), knows = w.Add("NPC_KNOWSINFO", Symbol::FUNCTION, {}, 2, true, true),
+            has = w.Add("NPC_HASITEMS", Symbol::FUNCTION, {}, 2, true, true);
+  const int job = w.Add("JOB", Symbol::NUMBER, { 0 }), flag = w.Add("FLAG", Symbol::NUMBER, { 0 }), one = w.Add("ONE", Symbol::PERSON),
+            two = w.Add("TWO", Symbol::PERSON);
   const int random = w.Add("HLP_RANDOM", Symbol::FUNCTION, {}, 1, true, true);
   std::vector<int> d;
   for (int i = 0; i < 12; i++) d.push_back(w.Add(("D" + std::to_string(i)).c_str(), Symbol::PERSON));
   std::vector<Dialog> all;
-  auto told = [&](int i) { w.Op(67, hero); w.Op(64, d[i]); w.Op(62, knows); };
+  auto told = [&](int i) {
+    w.Op(67, hero);
+    w.Op(64, d[i]);
+    w.Op(62, knows);
+  };
   auto dialog = [&](int i, int npc, auto condition, auto say) {
     const int c = w.Function(("C" + std::to_string(i)).c_str(), true);
     condition();
@@ -289,13 +382,29 @@ static void Small() {
     w.Op(60);
     all.push_back({ d[i], npc, c, s, false });
   };
-  auto set = [&](int variable) { return [&w, variable] { w.Op(64, 1); w.Op(65, variable); w.Op(9); }; };
+  auto set = [&](int variable) {
+    return [&w, variable] {
+      w.Op(64, 1);
+      w.Op(65, variable);
+      w.Op(9);
+    };
+  };
   auto nothing = [] {};
   auto yes = [&] { w.Op(64, 1); };
   dialog(0, one, yes, nothing);
   dialog(1, one, [&] { told(0); }, set(flag));
   // 2: after 1, and only when 1 has set the flag, and not after 3
-  dialog(2, one, [&] { told(3); w.Op(32); told(1); w.Op(12); w.Op(65, flag); w.Op(12); }, set(job));
+  dialog(
+      2, one,
+      [&] {
+        told(3);
+        w.Op(32);
+        told(1);
+        w.Op(12);
+        w.Op(65, flag);
+        w.Op(12);
+      },
+      set(job));
   dialog(3, one, yes, nothing);
   // 4 and 5 wait for each other
   dialog(4, one, [&] { told(5); }, set(job));
@@ -305,9 +414,22 @@ static void Small() {
   dialog(7, two, yes, nothing);
   // 8: after a talk that needs an item
   dialog(8, one, [&] { told(9); }, set(job));
-  dialog(9, one, [&] { w.Op(67, hero); w.Op(64, 77); w.Op(62, has); }, nothing);
+  dialog(
+      9, one,
+      [&] {
+        w.Op(67, hero);
+        w.Op(64, 77);
+        w.Op(62, has);
+      },
+      nothing);
   // 10: nobody can know it
-  dialog(10, one, [&] { w.Op(64, 2); w.Op(62, random); }, set(job));
+  dialog(
+      10, one,
+      [&] {
+        w.Op(64, 2);
+        w.Op(62, random);
+      },
+      set(job));
   // 11: an entry in the journal is no job
   dialog(11, one, yes, nothing);
   Reader r(w, w.symbols, w.code.data(), (int)w.code.size());
@@ -327,15 +449,24 @@ static void Small() {
   Check(!begins(10), "nobody knows");
   Check(!begins(11), "a talk that begins no job");
   Check(w.numbers[flag][0] == 0 && w.numbers[job][0] == 0 && w.told.size() == 1, "nothing in the game has changed");
-  for (int state = 1; state <= 4; state++) { w.numbers[job][0] = state; Check(!begins(2), "the job has the state " + std::to_string(state)); }
+  for (int state = 1; state <= 4; state++) {
+    w.numbers[job][0] = state;
+    Check(!begins(2), "the job has the state " + std::to_string(state));
+  }
 }
 
 int main(int argc, char** argv) {
-  if (argc < 4) { printf("marks g1|g2|archolos GOTHIC.DAT web.tsv\n"); return 1; }
+  if (argc < 4) {
+    printf("marks g1|g2|archolos GOTHIC.DAT web.tsv\n");
+    return 1;
+  }
   const std::string game = argv[1];
   Small();
   World w;
-  if (!w.Load(argv[2])) { printf("%s cannot be read\n", argv[2]); return 1; }
+  if (!w.Load(argv[2])) {
+    printf("%s cannot be read\n", argv[2]);
+    return 1;
+  }
   Web web(argv[3]);
   if (const int k = w.Find("KAPITEL"); k >= 0) w.numbers[k][0] = 1;
   if (game == "g1") Whistler(w, web);
@@ -348,18 +479,26 @@ int main(int argc, char** argv) {
   std::set<std::string> direct;
   for (auto& b : web.begins) {
     const auto f = m.place.find(w.Find(b.dialog.c_str()));
-    if (f != m.place.end() && ready.count(b.quest) && m.reader.LookAt(f->second, World::Of(m.reader.Dialogs()[f->second].npc), false, false).ready) direct.insert(w.names[m.reader.Dialogs()[f->second].npc]);
+    if (f != m.place.end() && ready.count(b.quest) && m.reader.LookAt(f->second, World::Of(m.reader.Dialogs()[f->second].npc), false, false).ready)
+      direct.insert(w.names[m.reader.Dialogs()[f->second].npc]);
   }
   int news = 0;
   std::string more;
-  for (auto& [who, mark] : now) if (mark & NEW) { news++; if (!direct.count(who)) more += " " + who; }
+  for (auto& [who, mark] : now)
+    if (mark & NEW) {
+      news++;
+      if (!direct.count(who)) more += " " + who;
+    }
   printf("new game: %d people with a \"!\", %u of them without any talk before. Added:%s\n", news, (unsigned)direct.size(), more.c_str());
 
   // Each job alone: its topic is in the journal, everything of the person was said before it. Marks have to come and go
   for (size_t q = 0; q < web.codes.size(); q++) m.journal[web.codes[q]] = 3;
   for (auto& j : web.jobs) {
     const int v = w.Find(j[0].c_str());
-    if (v < 0) { Check(false, j[0] + " is not there"); continue; }
+    if (v < 0) {
+      Check(false, j[0] + " is not there");
+      continue;
+    }
     std::string who;
     for (size_t i = 1; i < j.size(); i++) {
       const auto f = m.place.find(w.Find(j[i].c_str()));
@@ -391,7 +530,8 @@ int main(int argc, char** argv) {
       if (f != m.place.end()) m.reader.LookAt(f->second, World::Of(m.reader.Dialogs()[f->second].npc), false, false);
     }
     const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - a).count();
-    worst = std::max(worst, ms); sum += ms;
+    worst = std::max(worst, ms);
+    sum += ms;
   }
   printf("one look at all who begin something: %.2f ms, at most %.2f ms\n", sum / kTimes, worst);
   printf(g_bad ? "%d BAD\n" : "EVERYTHING IS RIGHT\n", g_bad);

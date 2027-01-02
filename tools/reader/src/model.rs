@@ -291,7 +291,33 @@ impl Model {
         }
         let log = |i: usize| (usize::BITS - body(i).len().leading_zeros()) as u8;
         let size = (0..n).map(|i| if is_dialog[i] { cond.get(&i).map_or(0, |&c| log(c)) } else { log(i) }).collect();
-        Model { cond, info, person, dialogs_with, dialogs, is_dialog, calls, callers, writes, makes, tracked, cheat, free, branch, target, loops, quests, guild, chapter, heroes, size, role, local, spoken, d }
+        Model {
+            cond,
+            info,
+            person,
+            dialogs_with,
+            dialogs,
+            is_dialog,
+            calls,
+            callers,
+            writes,
+            makes,
+            tracked,
+            cheat,
+            free,
+            branch,
+            target,
+            loops,
+            quests,
+            guild,
+            chapter,
+            heroes,
+            size,
+            role,
+            local,
+            spoken,
+            d,
+        }
     }
 
     pub fn body(&self, i: usize) -> &[Op] {

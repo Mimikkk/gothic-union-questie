@@ -15,7 +15,15 @@ fn core(game: &str, on: usize, done: usize, w: f32, h: f32) -> Core {
 
 fn fill(c: &mut Core, on: usize, done: usize) {
     c.game.now = Now { guild: 0, chapter: 3, day: 3, hour: 12, minute: 0 };
-    let mut j: Vec<Topic> = c.game.web.quests.iter().take(on + done).enumerate().map(|(n, q)| Topic { title: q.title.clone(), code: q.code.clone(), note: false, status: if n < on { 1 } else { 2 }, entries: vec!["Wpis".into()] }).collect();
+    let mut j: Vec<Topic> = c
+        .game
+        .web
+        .quests
+        .iter()
+        .take(on + done)
+        .enumerate()
+        .map(|(n, q)| Topic { title: q.title.clone(), code: q.code.clone(), note: false, status: if n < on { 1 } else { 2 }, entries: vec!["Wpis".into()] })
+        .collect();
     j.extend((0..60).map(|n| Topic { title: format!("Notatka {n}"), code: format!("N{n}"), note: true, status: 1, entries: vec!["TRUTKA\\n-Rdest".into()] }));
     c.game.journal(vec![]);
     c.game.journal(j);
@@ -237,7 +245,11 @@ fn places_from_far_away() {
             let quests = c.game.quests(0);
             // Every quest is in one of them
             for q in &quests {
-                assert!(all.iter().any(|g| g.1 == q.id || !q.quest.place.is_empty() && c.game.web.quests[g.1].place == q.quest.place), "{game}: {}", q.quest.title);
+                assert!(
+                    all.iter().any(|g| g.1 == q.id || !q.quest.place.is_empty() && c.game.web.quests[g.1].place == q.quest.place),
+                    "{game}: {}",
+                    q.quest.title
+                );
             }
             // They do not lie on each other, and all are seen
             let r = c.ui.web();

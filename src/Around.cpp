@@ -20,7 +20,10 @@ namespace ENGINE {
 // in the units of the game, 100 = 1 meter
 static constexpr float kSee = 3000, kNear = 6000;
 
-struct Person { int kind; bool seen; };
+struct Person {
+  int kind;
+  bool seen;
+};
 static std::unordered_map<oCNpc*, Person> g_people;
 // those with a "!" who were seen, by the number of their instance
 static std::unordered_set<int> g_met;
@@ -35,7 +38,9 @@ static zVEC3 Above(oCNpc* p) {
   return zVEC3(at[0], p->bbox3D.maxs[1] + 25.0f, at[2]);
 }
 
-static float Far(const zVEC3& a, const zVEC3& b) { return sqrtf((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2])); }
+static float Far(const zVEC3& a, const zVEC3& b) {
+  return sqrtf((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+}
 
 // Where a point is on the screen. False = behind the camera
 static bool Project(const zVEC3& at, float& x, float& y, float& deep) {
@@ -96,7 +101,8 @@ void LogAround() {
     if (!kind && Far(hero, p->GetPositionWorld()) > 1500) continue;
     float x = 0, y = 0, deep = 0;
     const bool there = Project(Above(p), x, y, deep);
-    Log("TEST person %s, %.0f m, mark %d, listed %d, seen %d, on the screen %d at %.0f %.0f", p->GetName(0).ToChar(), Far(hero, p->GetPositionWorld()) / 100, kind, f != g_people.end(), f != g_people.end() && f->second.seen, there, x, y);
+    Log("TEST person %s, %.0f m, mark %d, listed %d, seen %d, on the screen %d at %.0f %.0f", p->GetName(0).ToChar(), Far(hero, p->GetPositionWorld()) / 100,
+        kind, f != g_people.end(), f != g_people.end() && f->second.seen, there, x, y);
   }
 }
 
@@ -112,7 +118,8 @@ static float AboveWords(oCNpc* p, float x, float height) {
   float top = name - line * 0.8f;
   const oCViewStatusBar* bar = ogame->focusBar;
   if (bar && bar->ondesk) {
-    const float left = bar->vposx * (float)zrenderer->vid_xdim / 8192, right = left + bar->vsizex * (float)zrenderer->vid_xdim / 8192, high = bar->vposy * height / 8192;
+    const float left = bar->vposx * (float)zrenderer->vid_xdim / 8192, right = left + bar->vsizex * (float)zrenderer->vid_xdim / 8192,
+                high = bar->vposy * height / 8192;
     // not the one at the top of the screen, which belongs to nobody's head
     if (x > left && x < right && high < name + line * 2 && high > name - line * 7) top = (std::min)(top, high - line * 1.9f);
   }
@@ -122,7 +129,12 @@ static float AboveWords(oCNpc* p, float x, float height) {
 void TellAround(QuestieCore* core, bool show) {
   const int wants = questie_wants(core);
   // The bars of the game say nothing here: other plugins switch them off and draw their own
-  const char* why = !show ? "a talk, a pause or the window" : !wants ? "the settings" : !ogame || !ogame->GetGameWorld() ? "no world" : !ogame->GetCameraVob() ? "no camera" : !oCNpc::player ? "no hero" : nullptr;
+  const char* why = !show                              ? "a talk, a pause or the window"
+                    : !wants                           ? "the settings"
+                    : !ogame || !ogame->GetGameWorld() ? "no world"
+                    : !ogame->GetCameraVob()           ? "no camera"
+                    : !oCNpc::player                   ? "no hero"
+                                                       : nullptr;
   // Once for each reason, so that the log can say why there is none
   static std::unordered_set<std::string> said;
   if (why) {
@@ -136,21 +148,24 @@ void TellAround(QuestieCore* core, bool show) {
   const float height = (float)zrenderer->vid_ydim;
   const zVEC3 hero = oCNpc::player->GetPositionWorld(), look = ogame->GetCameraVob()->GetAtVectorWorld();
   // Only those who are still in the world: the others may not exist any more
-  if (!g_people.empty()) for (auto* n = ogame->GetGameWorld()->voblist_npcs; n; n = n->GetNextInList()) {
-    oCNpc* p = n->GetData();
-    const auto found = g_people.find(p);
-    if (found == g_people.end()) continue;
-    const zVEC3 at = p->GetPositionWorld();
-    QuestieMark m{ found->second.kind, atan2f(at[0] - hero[0], at[2] - hero[2]), Far(hero, at) / 100, 0, 0, 0, hypotf(at[0] - hero[0], at[2] - hero[2]) / 100 };
-    float deep = 0;
-    if (found->second.seen && Project(Above(p), m.x, m.y, deep)) {
-      // as large as a head, but never too small to read. Higher than the name that the game writes there
-      m.size = std::clamp(height * 32 / deep, height * 0.022f, height * 0.06f);
-      m.y -= height * 0.03f;
-      if (p == focus) m.y = (std::min)(m.y, AboveWords(p, m.x, height));
+  if (!g_people.empty())
+    for (auto* n = ogame->GetGameWorld()->voblist_npcs; n; n = n->GetNextInList()) {
+      oCNpc* p = n->GetData();
+      const auto found = g_people.find(p);
+      if (found == g_people.end()) continue;
+      const zVEC3 at = p->GetPositionWorld();
+      QuestieMark m{
+        found->second.kind, atan2f(at[0] - hero[0], at[2] - hero[2]), Far(hero, at) / 100, 0, 0, 0, hypotf(at[0] - hero[0], at[2] - hero[2]) / 100
+      };
+      float deep = 0;
+      if (found->second.seen && Project(Above(p), m.x, m.y, deep)) {
+        // as large as a head, but never too small to read. Higher than the name that the game writes there
+        m.size = std::clamp(height * 32 / deep, height * 0.022f, height * 0.06f);
+        m.y -= height * 0.03f;
+        if (p == focus) m.y = (std::min)(m.y, AboveWords(p, m.x, height));
+      }
+      marks.push_back(m);
     }
-    marks.push_back(m);
-  }
   // Below the bar of life of whom the hero looks at: it lies in the middle at the top
   float top = height * 0.03f;
   if (oCViewStatusBar* bar = ogame->focusBar) {
@@ -161,4 +176,4 @@ void TellAround(QuestieCore* core, bool show) {
   questie_around(core, 1, atan2f(look[0], look[2]), top, marks.data(), (unsigned)marks.size());
 }
 
-} // namespace ENGINE
+}  // namespace ENGINE

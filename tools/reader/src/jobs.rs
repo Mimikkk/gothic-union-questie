@@ -66,7 +66,8 @@ pub fn jobs(m: &Model) -> Vec<Job> {
         }
         false
     };
-    let whole: Vec<BTreeSet<usize>> = m.quests.iter().map(|q| q.events.iter().filter(|e| e.kind == Kind::Create).flat_map(|e| m.dialogs_of(e.f)).collect()).collect();
+    let whole: Vec<BTreeSet<usize>> =
+        m.quests.iter().map(|q| q.events.iter().filter(|e| e.kind == Kind::Create).flat_map(|e| m.dialogs_of(e.f)).collect()).collect();
     running
         .into_iter()
         .filter(|(v, from)| !from.is_empty() && won.get(v).is_some_and(|w| !w.is_empty()))

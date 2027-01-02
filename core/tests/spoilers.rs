@@ -15,7 +15,15 @@ fn core(game: &str) -> Core {
 /// Every quarter of the quests is known, some are done.
 fn journal(c: &Core) -> Vec<Topic> {
     let known = c.game.web.quests.iter().enumerate().filter(|(i, _)| i % 4 == 0);
-    known.map(|(i, q)| Topic { title: q.title.clone(), code: q.code.clone(), note: false, status: 1 + (i % 3) as i32, entries: vec!["Wpis bez nazw.".into(); 1 + i % 3] }).collect()
+    known
+        .map(|(i, q)| Topic {
+            title: q.title.clone(),
+            code: q.code.clone(),
+            note: false,
+            status: 1 + (i % 3) as i32,
+            entries: vec!["Wpis bez nazw.".into(); 1 + i % 3],
+        })
+        .collect()
 }
 
 /// Draws a view and gives everything that was written, as one text without line breaks.
@@ -124,7 +132,8 @@ fn heroes_stay_apart() {
     let dir = std::env::temp_dir().join(format!("questie-test-{}", std::process::id()));
     let file = dir.join("heroes.json");
     let make = || Core::new("g2", true, 1080.0, Some(file.clone()), HashMap::new());
-    let topic = |t: &str, e: &[&str]| Topic { title: t.into(), code: String::new(), note: false, status: 1, entries: e.iter().map(|x| x.to_string()).collect() };
+    let topic =
+        |t: &str, e: &[&str]| Topic { title: t.into(), code: String::new(), note: false, status: 1, entries: e.iter().map(|x| x.to_string()).collect() };
     let (a, b) = (vec![topic("Dowody", &["a", "b"])], vec![topic("Mięso", &["x"])]);
     let mut c = make();
     c.game.journal(a.clone());
@@ -168,7 +177,6 @@ fn a_broken_file_is_kept() {
     assert!(file.exists());
     let _ = std::fs::remove_dir_all(dir);
 }
-
 
 #[test]
 fn every_place_has_an_english_name() {

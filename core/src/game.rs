@@ -69,7 +69,13 @@ impl Web {
             let f: Vec<&str> = l.split('\t').collect();
             let int = |i: usize| f.get(i).and_then(|x| x.parse::<i32>().ok()).unwrap_or(0);
             match f[0] {
-                "G" => w.sides = f[1..].iter().filter_map(|s| s.split_once('=')).map(|(n, g)| (n.into(), g.split('+').filter_map(|x| x.parse().ok()).collect())).collect(),
+                "G" => {
+                    w.sides = f[1..]
+                        .iter()
+                        .filter_map(|s| s.split_once('='))
+                        .map(|(n, g)| (n.into(), g.split('+').filter_map(|x| x.parse().ok()).collect()))
+                        .collect()
+                }
                 "Q" if f.len() > 9 => w.quests.push(Quest {
                     code: f[1].into(),
                     title: f[2].into(),
@@ -83,7 +89,9 @@ impl Web {
                 }),
                 "J" => w.jobs.push(f[1..].iter().map(|n| n.to_string()).collect()),
                 "D" => w.dialogs.extend(f[2..].iter().map(|n| (int(1) as usize, n.to_string()))),
-                "T" => w.threads.push((int(1) as usize, int(2) as usize, [Link::Opens, Link::Finishes, Link::Tells, Link::Together][int(3).clamp(0, 3) as usize])),
+                "T" => {
+                    w.threads.push((int(1) as usize, int(2) as usize, [Link::Opens, Link::Finishes, Link::Tells, Link::Together][int(3).clamp(0, 3) as usize]))
+                }
                 _ => {}
             }
         }
@@ -92,7 +100,8 @@ impl Web {
 
     /// Names of places and sides for a game that is not Polish.
     pub fn english(&mut self) {
-        let names: HashMap<&str, &str> = include_str!("../../data/names-en.txt").lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once(" = ")).collect();
+        let names: HashMap<&str, &str> =
+            include_str!("../../data/names-en.txt").lines().filter(|l| !l.starts_with('#')).filter_map(|l| l.split_once(" = ")).collect();
         let places = self.quests.iter_mut().map(|q| &mut q.place).chain(self.places.iter_mut().map(|p| &mut p.1));
         let mut keys = HashMap::new();
         for name in places.chain(self.sides.iter_mut().map(|s| &mut s.0)) {
@@ -222,7 +231,20 @@ pub enum Sound {
 
 impl Default for Heroes {
     fn default() -> Heroes {
-        Heroes { heroes: vec![], view: 0, spoilers: 0, own: false, compass: false, marks: false, chart: false, zoom: 1.0, sounds: false, paper: vec![], apart: 0, folded: 0b01110 }
+        Heroes {
+            heroes: vec![],
+            view: 0,
+            spoilers: 0,
+            own: false,
+            compass: false,
+            marks: false,
+            chart: false,
+            zoom: 1.0,
+            sounds: false,
+            paper: vec![],
+            apart: 0,
+            folded: 0b01110,
+        }
     }
 }
 
@@ -297,7 +319,24 @@ impl Game {
         let mut all: Heroes = read.unwrap_or_default();
         all.heroes.retain(|h| h.id > 0);
         let base = web.quests.len();
-        let mut g = Game { web, now: Now::default(), file, all, hero: 0, topics: vec![], link: vec![], base, fresh: None, synced: false, begins: false, sound: Sound::None, jobs: vec![], ready: vec![], here: String::new(), found: vec![] };
+        let mut g = Game {
+            web,
+            now: Now::default(),
+            file,
+            all,
+            hero: 0,
+            topics: vec![],
+            link: vec![],
+            base,
+            fresh: None,
+            synced: false,
+            begins: false,
+            sound: Sound::None,
+            jobs: vec![],
+            ready: vec![],
+            here: String::new(),
+            found: vec![],
+        };
         g.new_hero();
         g
     }
@@ -330,7 +369,11 @@ impl Game {
     /// The sound for what has changed, only once.
     pub fn take_sound(&mut self) -> Sound {
         let sound = std::mem::take(&mut self.sound);
-        if self.all.sounds { sound } else { Sound::None }
+        if self.all.sounds {
+            sound
+        } else {
+            Sound::None
+        }
     }
 
     /// Compares a journal with the one from before.
@@ -410,7 +453,11 @@ impl Game {
             let there: usize = h.topics.iter().map(|t| t.entries.len()).sum();
             let mine: usize = topics.iter().map(|t| t.entries.len()).sum();
             // The beginning or the continuation of the other
-            if here > 0 && here == there.min(mine) { here } else { 0 }
+            if here > 0 && here == there.min(mine) {
+                here
+            } else {
+                0
+            }
         };
         let found = if id > 0 {
             self.all.heroes.iter().position(|h| h.id == id)
@@ -505,7 +552,14 @@ impl Game {
                 let found = q.iter().position(|x| !t.code.is_empty() && x.code == t.code).or_else(|| q.iter().position(|x| x.title == t.title));
                 Some(found.unwrap_or_else(|| {
                     let n = q.len() - self.base;
-                    q.push(Quest { code: t.code.clone(), title: t.title.clone(), icon: n, x: (n % 16) as f32 * 215.0, y: bottom + (n / 16) as f32 * 200.0, ..Default::default() });
+                    q.push(Quest {
+                        code: t.code.clone(),
+                        title: t.title.clone(),
+                        icon: n,
+                        x: (n % 16) as f32 * 215.0,
+                        y: bottom + (n / 16) as f32 * 200.0,
+                        ..Default::default()
+                    });
                     q.len() - 1
                 }))
             })
@@ -517,7 +571,6 @@ impl Game {
             }
         }
     }
-
 
     fn thoughts<'a>(&'a self, t: &'a Topic) -> Vec<Thought<'a>> {
         let h = self.me();
@@ -591,7 +644,9 @@ impl Game {
     pub fn left(&self, spoilers: u8) -> Vec<(String, usize)> {
         let known: Vec<usize> = self.quests(0).iter().filter(|q| q.known).map(|q| q.id).collect();
         let last = if spoilers == 2 { i32::MAX } else { self.chapter() };
-        let open = |s: usize| self.web.quests[..self.base].iter().enumerate().filter(|(i, q)| q.chapter <= last && q.sides & 1 << s != 0 && !known.contains(i)).count();
+        let open = |s: usize| {
+            self.web.quests[..self.base].iter().enumerate().filter(|(i, q)| q.chapter <= last && q.sides & 1 << s != 0 && !known.contains(i)).count()
+        };
         self.web.sides.iter().enumerate().map(|(s, side)| (side.0.clone(), open(s))).collect()
     }
 

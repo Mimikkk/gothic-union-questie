@@ -12,7 +12,10 @@
 using namespace Relief;
 
 static int g_bad = 0;
-static void Check(bool good, const char* what) { printf("%s  %s\n", good ? "ok " : "BAD", what); g_bad += !good; }
+static void Check(bool good, const char* what) {
+  printf("%s  %s\n", good ? "ok " : "BAD", what);
+  g_bad += !good;
+}
 
 // a pixel of DXT1
 static unsigned At(const std::vector<unsigned char>& d, int size, int x, int y) {
@@ -29,11 +32,18 @@ static unsigned At(const std::vector<unsigned char>& d, int size, int x, int y) 
   }
   return out;
 }
-static bool Near(unsigned a, unsigned b, int by) { for (int s : { 0, 8, 16 }) if (std::abs((int)(a >> s & 255) - (int)(b >> s & 255)) > by) return false; return true; }
+static bool Near(unsigned a, unsigned b, int by) {
+  for (int s : { 0, 8, 16 })
+    if (std::abs((int)(a >> s & 255) - (int)(b >> s & 255)) > by) return false;
+  return true;
+}
 
 // A box of walls from (x0, z0) to (x1, z1), with an opening of 1 m in the middle of its south side
 static void Box(Inside& in, float x0, float z0, float x1, float z1, float y0, float y1, bool door) {
-  const auto wall = [&](float ax, float az, float bx, float bz) { const float c[] = { ax, y0, az, ax, y1, az, bx, y1, bz, bx, y0, bz }; in.Add(c, 4, STONE); };
+  const auto wall = [&](float ax, float az, float bx, float bz) {
+    const float c[] = { ax, y0, az, ax, y1, az, bx, y1, bz, bx, y0, bz };
+    in.Add(c, 4, STONE);
+  };
   wall(x0, z0, x0, z1);
   wall(x0, z1, x1, z1);
   wall(x1, z1, x1, z0);
@@ -41,7 +51,10 @@ static void Box(Inside& in, float x0, float z0, float x1, float z1, float y0, fl
   wall(x0, z0, door ? m - 50 : m, z0);
   wall(door ? m + 50 : m, z0, x1, z0);
 }
-static void Flat(Inside& in, float x0, float z0, float x1, float z1, float y, Ground g) { const float c[] = { x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0 }; in.Add(c, 4, g); }
+static void Flat(Inside& in, float x0, float z0, float x1, float z1, float y, Ground g) {
+  const float c[] = { x0, y, z0, x0, y, z1, x1, y, z1, x1, y, z0 };
+  in.Add(c, 4, g);
+}
 
 static void Below() {
   const auto world = [](float x, float y, float z) {
@@ -125,24 +138,30 @@ int main() {
   Check((lake & 255) > (lake >> 16 & 255), "water is blue");
   // small triangles leave no holes between them
   Map n(0, 0, 10000, 10000, 256);
-  for (int x = 0; x < 50; x++) for (int z = 0; z < 50; z++) {
-    const float a = x * 200.0f, b = z * 200.0f, c = a + 200, d = b + 200;
-    const float one[] = { a, 0, b, a, 0, d, c, 0, d }, two[] = { a, 0, b, c, 0, d, c, 0, b };
-    n.Add(one, 3, EARTH);
-    n.Add(two, 3, EARTH);
-  }
+  for (int x = 0; x < 50; x++)
+    for (int z = 0; z < 50; z++) {
+      const float a = x * 200.0f, b = z * 200.0f, c = a + 200, d = b + 200;
+      const float one[] = { a, 0, b, a, 0, d, c, 0, d }, two[] = { a, 0, b, c, 0, d, c, 0, b };
+      n.Add(one, 3, EARTH);
+      n.Add(two, 3, EARTH);
+    }
   const auto q = n.Paint();
   int holes = 0;
-  for (int y = 6; y < 250; y++) for (int x = 6; x < 250; x++) holes += q[(size_t)y * 256 + x] != q[128 * 256 + 128];
+  for (int y = 6; y < 250; y++)
+    for (int x = 6; x < 250; x++) holes += q[(size_t)y * 256 + x] != q[128 * 256 + 128];
   Check(!holes, "no holes between small triangles");
   const auto packed = m.Pack();
   int wrong = 0;
-  for (int y = 0; y < 256; y++) for (int x = 0; x < 256; x++) wrong += !Near(At(packed, 256, x, y), p[(size_t)y * 256 + x], 40);
+  for (int y = 0; y < 256; y++)
+    for (int x = 0; x < 256; x++) wrong += !Near(At(packed, 256, x, y), p[(size_t)y * 256 + x], 40);
   printf("     %d of 65536 pixels differ much after packing\n", wrong);
   Check(packed.size() == 32768 && wrong < 300 && Near(At(packed, 256, 128, 128), p[128 * 256 + 128], 8), "packed, it is the same picture");
   // numbers that make no sense must not write beyond the picture
   std::mt19937 r(1);
-  const float odd[] = { 0, 1e30f, -1e30f, std::numeric_limits<float>::infinity(), -std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN(), 49999, -50001, 1e-20f };
+  const float odd[] = {
+    0,     1e30f,  -1e30f, std::numeric_limits<float>::infinity(), -std::numeric_limits<float>::infinity(), std::numeric_limits<float>::quiet_NaN(),
+    49999, -50001, 1e-20f
+  };
   for (int i = 0; i < 20000; i++) {
     float c[15];
     for (float& f : c) f = r() % 3 ? odd[r() % 9] : (float)(int)(r() % 200000) - 100000;

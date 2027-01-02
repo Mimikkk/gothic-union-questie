@@ -7,15 +7,46 @@ use tiny_skia::*;
 
 /// Side of the atlas for a scale: letters for large screens need more room.
 fn side(scale: f32) -> usize {
-    if scale > 1.2 { 4096 } else { 2048 }
+    if scale > 1.2 {
+        4096
+    } else {
+        2048
+    }
 }
 
 /// Files that the look needs from the game: textures without the ending, and fonts.
 pub fn wanted(game: &str) -> &'static [&'static str] {
     match game {
-        "g1" => &["LOG_PAPER-C.TEX", "LOG_BACK-C.TEX", "LETTERS-C.TEX", "MENU_CHOICE_BACK-C.TEX", "FONT_OLD_20_WHITE_HI-C.TEX", "FONT_OLD_20_WHITE.FNT", "FONT_OLD_10_WHITE_HI-C.TEX", "FONT_OLD_10_WHITE.FNT"],
-        "archolos" => &["LOG_PAPER-C.TEX", "LOG_BACK-C.TEX", "SCROLL_NORMAL_01-C.TEX", "BAR_BACK-C.TEX", "FONT_OLD_20_WHITE_HI-C.TEX", "FONT_OLD_20_WHITE.FNT", "FONT_OLD_10_WHITE_HI-C.TEX", "FONT_OLD_10_WHITE.FNT"],
-        _ => &["MENU_INGAME-C.TEX", "LOG_BACK-C.TEX", "LETTERS-C.TEX", "MENU_CHOICE_BACK-C.TEX", "FONT_OLD_20_WHITE_HI-C.TEX", "FONT_OLD_20_WHITE.FNT", "FONT_OLD_10_WHITE_HI-C.TEX", "FONT_OLD_10_WHITE.FNT"],
+        "g1" => &[
+            "LOG_PAPER-C.TEX",
+            "LOG_BACK-C.TEX",
+            "LETTERS-C.TEX",
+            "MENU_CHOICE_BACK-C.TEX",
+            "FONT_OLD_20_WHITE_HI-C.TEX",
+            "FONT_OLD_20_WHITE.FNT",
+            "FONT_OLD_10_WHITE_HI-C.TEX",
+            "FONT_OLD_10_WHITE.FNT",
+        ],
+        "archolos" => &[
+            "LOG_PAPER-C.TEX",
+            "LOG_BACK-C.TEX",
+            "SCROLL_NORMAL_01-C.TEX",
+            "BAR_BACK-C.TEX",
+            "FONT_OLD_20_WHITE_HI-C.TEX",
+            "FONT_OLD_20_WHITE.FNT",
+            "FONT_OLD_10_WHITE_HI-C.TEX",
+            "FONT_OLD_10_WHITE.FNT",
+        ],
+        _ => &[
+            "MENU_INGAME-C.TEX",
+            "LOG_BACK-C.TEX",
+            "LETTERS-C.TEX",
+            "MENU_CHOICE_BACK-C.TEX",
+            "FONT_OLD_20_WHITE_HI-C.TEX",
+            "FONT_OLD_20_WHITE.FNT",
+            "FONT_OLD_10_WHITE_HI-C.TEX",
+            "FONT_OLD_10_WHITE.FNT",
+        ],
     }
 }
 
@@ -210,30 +241,90 @@ fn look(game: &str) -> Style {
     match game {
         "g1" => Style {
             colors: Colors {
-                text: 0xFFDCD6C8, weak: 0xFFA6A298, metal: 0xFF7E8288, line: 0x38_A8ACB4, raised: 0x34_B4BCC8, hover: 0x1C_B4BCC8,
-                night: 0xC0_000000, ground: 0, thread: 0xFF8C8E90,
-                active: 0xFFE3A544, done: 0xFF8FAE76, failed: 0xFFD0553C, closed: 0xFF74777C, mine: 0xFF86AECB,
+                text: 0xFFDCD6C8,
+                weak: 0xFFA6A298,
+                metal: 0xFF7E8288,
+                line: 0x38_A8ACB4,
+                raised: 0x34_B4BCC8,
+                hover: 0x1C_B4BCC8,
+                night: 0xC0_000000,
+                ground: 0,
+                thread: 0xFF8C8E90,
+                active: 0xFFE3A544,
+                done: 0xFF8FAE76,
+                failed: 0xFFD0553C,
+                closed: 0xFF74777C,
+                mine: 0xFF86AECB,
             },
-            corner: 92.0, scale: 1.35, band: 35.0, small: 0.34, tiled: true,
-            down: (178.0, 340.0, 14.0, 128.0), across: (24.0, 124.0, 160.0, 34.0), start: 36.0, ground: 34.0, button: 18.0, paper: 60.0,
+            corner: 92.0,
+            scale: 1.35,
+            band: 35.0,
+            small: 0.34,
+            tiled: true,
+            down: (178.0, 340.0, 14.0, 128.0),
+            across: (24.0, 124.0, 160.0, 34.0),
+            start: 36.0,
+            ground: 34.0,
+            button: 18.0,
+            paper: 60.0,
         },
         "archolos" => Style {
             colors: Colors {
-                text: 0xFFDDD0B4, weak: 0xFFA99C82, metal: 0xFF7C6A46, line: 0x40_A08A5C, raised: 0x34_B89A5C, hover: 0x1C_B89A5C,
-                night: 0xC0_000000, ground: 0, thread: 0xFF8F7D58,
-                active: 0xFFE0AE58, done: 0xFF96AE74, failed: 0xFFC2503E, closed: 0xFF726C62, mine: 0xFF86AEC0,
+                text: 0xFFDDD0B4,
+                weak: 0xFFA99C82,
+                metal: 0xFF7C6A46,
+                line: 0x40_A08A5C,
+                raised: 0x34_B89A5C,
+                hover: 0x1C_B89A5C,
+                night: 0xC0_000000,
+                ground: 0,
+                thread: 0xFF8F7D58,
+                active: 0xFFE0AE58,
+                done: 0xFF96AE74,
+                failed: 0xFFC2503E,
+                closed: 0xFF726C62,
+                mine: 0xFF86AEC0,
             },
-            corner: 112.0, scale: 1.25, band: 13.0, small: 0.4, tiled: false,
-            down: (186.0, 340.0, 6.0, 150.0), across: (12.0, 202.0, 174.0, 5.0), start: 0.0, ground: 40.0, button: 5.0, paper: 60.0,
+            corner: 112.0,
+            scale: 1.25,
+            band: 13.0,
+            small: 0.4,
+            tiled: false,
+            down: (186.0, 340.0, 6.0, 150.0),
+            across: (12.0, 202.0, 174.0, 5.0),
+            start: 0.0,
+            ground: 40.0,
+            button: 5.0,
+            paper: 60.0,
         },
         _ => Style {
             colors: Colors {
-                text: 0xFFE8DCC0, weak: 0xFFA89C84, metal: 0xFF9A7228, line: 0x40_D09028, raised: 0x34_E0A030, hover: 0x1C_E0A030,
-                night: 0x90_000000, ground: 0xF0_101218, thread: 0xFFA08244,
-                active: 0xFFF0AC34, done: 0xFF92B46C, failed: 0xFFDC5638, closed: 0xFF7A7870, mine: 0xFF86B4D0,
+                text: 0xFFE8DCC0,
+                weak: 0xFFA89C84,
+                metal: 0xFF9A7228,
+                line: 0x40_D09028,
+                raised: 0x34_E0A030,
+                hover: 0x1C_E0A030,
+                night: 0x90_000000,
+                ground: 0xF0_101218,
+                thread: 0xFFA08244,
+                active: 0xFFF0AC34,
+                done: 0xFF92B46C,
+                failed: 0xFFDC5638,
+                closed: 0xFF7A7870,
+                mine: 0xFF86B4D0,
             },
-            corner: 30.0, scale: 1.5, band: 10.0, small: 0.6, tiled: false,
-            down: (182.0, 340.0, 9.0, 150.0), across: (10.0, 202.0, 170.0, 9.0), start: 0.0, ground: 70.0, button: 5.0, paper: 60.0,
+            corner: 30.0,
+            scale: 1.5,
+            band: 10.0,
+            small: 0.6,
+            tiled: false,
+            down: (182.0, 340.0, 9.0, 150.0),
+            across: (10.0, 202.0, 170.0, 9.0),
+            start: 0.0,
+            ground: 70.0,
+            button: 5.0,
+            paper: 60.0,
         },
     }
 }
@@ -323,10 +414,12 @@ impl Atlas {
         // Across a thread: soft on both sides
         let line: Vec<u8> = (0..32).map(|i| [0, 90, 255, 255, 255, 255, 90, 0][i / 4]).collect();
         a.line = a.alpha(4, 8, &line).part(1.0, 0.0, 2.0, 8.0);
-        let soft: Vec<u8> = (0..64 * 64).map(|i| {
-            let (x, y) = ((i % 64) as f32 / 31.5 - 1.0, (i / 64) as f32 / 31.5 - 1.0);
-            ((1.0 - (x * x + y * y).sqrt()).clamp(0.0, 1.0).powf(1.4) * 255.0) as u8
-        }).collect();
+        let soft: Vec<u8> = (0..64 * 64)
+            .map(|i| {
+                let (x, y) = ((i % 64) as f32 / 31.5 - 1.0, (i / 64) as f32 / 31.5 - 1.0);
+                ((1.0 - (x * x + y * y).sqrt()).clamp(0.0, 1.0).powf(1.4) * 255.0) as u8
+            })
+            .collect();
         a.soft = a.alpha(64, 64, &soft);
         a.of_game(game, files);
         a.signs(game);
@@ -351,7 +444,8 @@ impl Atlas {
         }
         if let Some(i) = get("LOG_BACK") {
             let k = i.w as f32 / 512.0;
-            let cut = |(x, y, w, h): (f32, f32, f32, f32)| i.cut((x * k) as usize, (y * k) as usize, (w * k) as usize, (h * k) as usize).without_ground(look.ground);
+            let cut =
+                |(x, y, w, h): (f32, f32, f32, f32)| i.cut((x * k) as usize, (y * k) as usize, (w * k) as usize, (h * k) as usize).without_ground(look.ground);
             let (down, across) = (cut(look.down), cut(look.across));
             self.down = self.put(&down);
             self.across = self.put(&across);
@@ -366,11 +460,8 @@ impl Atlas {
 
     fn shapes(&mut self, game: &str) {
         let scale = self.scale;
-        let list: Vec<(String, Path)> = include_str!("../icons.txt")
-            .lines()
-            .filter_map(|l| l.split_once(" = "))
-            .filter_map(|(n, p)| Some((n.to_string(), svg(p)?)))
-            .collect();
+        let list: Vec<(String, Path)> =
+            include_str!("../icons.txt").lines().filter_map(|l| l.split_once(" = ")).filter_map(|(n, p)| Some((n.to_string(), svg(p)?))).collect();
         self.icons = list.iter().map(|l| l.0.clone()).collect();
         // From the locks of zLockpick, which are modelled on the textures of each game
         let (gold, iron): (&[u8], &[u8]) = match game {
@@ -422,10 +513,16 @@ impl Atlas {
             self.zoom.push(Pictures { disc, gold, iron, glow, dashed, diamond, icons });
         }
         let size = 28.0 * scale;
-        self.tools = TOOLS.iter().map(|t| self.shape(size, |p, _| stroke(p, &svg(t).expect("tool"), 1.9, None, Transform::from_scale(size / 25.0, size / 25.0).pre_translate(0.5, 0.5)))).collect();
+        self.tools = TOOLS
+            .iter()
+            .map(|t| {
+                self.shape(size, |p, _| stroke(p, &svg(t).expect("tool"), 1.9, None, Transform::from_scale(size / 25.0, size / 25.0).pre_translate(0.5, 0.5)))
+            })
+            .collect();
         let r = 5.5 * scale;
         self.dot = self.shape(2.0 * r, |p, t| fill(p, &circle(r, r, r - 0.5), t));
-        self.dot_open = self.shape(2.0 * r, |p, t| stroke(p, &circle(r, r, r - 1.4 * scale), 1.8 * scale, StrokeDash::new(vec![3.2 * scale, 2.4 * scale], 0.0), t));
+        self.dot_open =
+            self.shape(2.0 * r, |p, t| stroke(p, &circle(r, r, r - 1.4 * scale), 1.8 * scale, StrokeDash::new(vec![3.2 * scale, 2.4 * scale], 0.0), t));
     }
 
     /// Light letters with a cut edge and a hard shadow, like those of the game. White, so that they take the color of the vertices.
@@ -457,7 +554,17 @@ impl Atlas {
                 let stops = vec![GradientStop::new(0.0, Color::from_rgba8(255, 255, 255, 255)), GradientStop::new(1.0, Color::from_rgba8(212, 212, 212, 255))];
                 face.shader = LinearGradient::new(Point::from_xy(0.0, 0.0), Point::from_xy(0.0, 20.0), stops, SpreadMode::Pad, Transform::identity()).unwrap();
                 p.fill_path(path, &face, FillRule::Winding, at(-0.6, -0.6), Some(&inside));
-                Image { w: w as usize, h: h as usize, p: p.pixels().iter().map(|c| { let c = c.demultiply(); [c.red(), c.green(), c.blue(), c.alpha()] }).collect() }
+                Image {
+                    w: w as usize,
+                    h: h as usize,
+                    p: p.pixels()
+                        .iter()
+                        .map(|c| {
+                            let c = c.demultiply();
+                            [c.red(), c.green(), c.blue(), c.alpha()]
+                        })
+                        .collect(),
+                }
             };
             let pair = [one(&list[0]), one(&list[1])];
             let pair = pair.map(|i| self.put(&i));
@@ -519,7 +626,13 @@ impl Atlas {
                 if w == 0 || c == ' ' {
                     return glyph;
                 }
-                let sprite = if let Some(i) = whole { self.put(&i) } else if pad == 0 { self.alpha(w, h, &bits) } else { self.alpha(w + 2 * pad, h + 2 * pad, &grown(&bits, w, h, pad, edge)) };
+                let sprite = if let Some(i) = whole {
+                    self.put(&i)
+                } else if pad == 0 {
+                    self.alpha(w, h, &bits)
+                } else {
+                    self.alpha(w + 2 * pad, h + 2 * pad, &grown(&bits, w, h, pad, edge))
+                };
                 Glyph { sprite, ..glyph }
             })
             .collect();
@@ -589,7 +702,11 @@ impl Atlas {
 
     /// What the small frame covers inside, on the screen.
     pub fn small_band(&self) -> f32 {
-        if self.frame.w < 1.0 { 1.0 } else { (self.look.band * self.look.scale * self.look.small * self.scale).round() }
+        if self.frame.w < 1.0 {
+            1.0
+        } else {
+            (self.look.band * self.look.scale * self.look.small * self.scale).round()
+        }
     }
 
     pub fn small(&self) -> f32 {

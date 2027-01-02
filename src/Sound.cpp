@@ -13,7 +13,10 @@
 
 namespace ENGINE {
 
-struct Asked { Tone tone; float volume; };
+struct Asked {
+  Tone tone;
+  float volume;
+};
 static std::atomic<Asked> g_asked{ Asked{ TONE_NONE, 0 } };
 static HANDLE g_wake = nullptr;
 static std::string* g_folder = nullptr;
@@ -30,11 +33,16 @@ static Wave Get(Tone tone) {
     if (GetFileSizeEx(f, &size) && size.QuadPart <= 16 << 20) {
       std::vector<unsigned char> bytes((size_t)size.QuadPart);
       DWORD got = 0;
-      if (ReadFile(f, bytes.data(), (DWORD)bytes.size(), &got, nullptr)) { bytes.resize(got); good = ReadWave(bytes, w, why); }
-      else why = "it could not be read";
+      if (ReadFile(f, bytes.data(), (DWORD)bytes.size(), &got, nullptr)) {
+        bytes.resize(got);
+        good = ReadWave(bytes, w, why);
+      } else why = "it could not be read";
     }
     CloseHandle(f);
-    if (good) { Log("sound: %s of the player, %.1f s", name.c_str(), w.Seconds()); return w; }
+    if (good) {
+      Log("sound: %s of the player, %.1f s", name.c_str(), w.Seconds());
+      return w;
+    }
     Log("!!! sound: %s is not used, %s", name.c_str(), why.c_str());
   }
   // made once
@@ -48,7 +56,10 @@ static void Play(Wave& w) {
   WAVEFORMATEX format{ WAVE_FORMAT_PCM, (WORD)w.channels, w.rate, w.rate * w.channels * 2, (WORD)(w.channels * 2), 16, 0 };
   HWAVEOUT out = nullptr;
   const MMRESULT opened = waveOutOpen(&out, WAVE_MAPPER, &format, 0, 0, CALLBACK_NULL);
-  if (opened != MMSYSERR_NOERROR) { Log("!!! sound: Windows does not play it (%u)", opened); return; }
+  if (opened != MMSYSERR_NOERROR) {
+    Log("!!! sound: Windows does not play it (%u)", opened);
+    return;
+  }
   WAVEHDR head{};
   head.lpData = (LPSTR)w.samples.data();
   head.dwBufferLength = (DWORD)(w.samples.size() * 2);
@@ -91,11 +102,14 @@ void PlayTone(int tone) {
     g_folder = new std::string(exe.substr(0, exe.find_last_of("\\/") + 1) + "Questie\\");
     g_wake = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     HANDLE t = g_wake ? CreateThread(nullptr, 256 << 10, &Player, nullptr, STACK_SIZE_PARAM_IS_A_RESERVATION, nullptr) : nullptr;
-    if (!t) { Log("!!! sound: no thread"); return; }
+    if (!t) {
+      Log("!!! sound: no thread");
+      return;
+    }
     CloseHandle(t);
   }
   g_asked = Asked{ (Tone)tone, volume };
   SetEvent(g_wake);
 }
 
-} // namespace ENGINE
+}  // namespace ENGINE

@@ -5,12 +5,15 @@ use crate::game::*;
 use crate::ui::*;
 use std::collections::{BTreeMap, HashMap};
 
-
 impl Ui {
     fn empty(&self, d: &mut Draw, r: Rect) {
         let s = d.atlas.scale;
         let filtered = !self.find.is_empty() || self.off.iter().any(|o| *o);
-        let text = if filtered { self.t("Nic nie pasuje do filtrów.", "Nothing fits the filters.") } else { self.t("Dziennik jest jeszcze pusty.", "The journal is still empty.") };
+        let text = if filtered {
+            self.t("Nic nie pasuje do filtrów.", "Nothing fits the filters.")
+        } else {
+            self.t("Dziennik jest jeszcze pusty.", "The journal is still empty.")
+        };
         let w = d.width(Font::Head, text);
         d.text(r.x + (r.w - w) / 2.0, r.y + r.h / 2.0 + 8.0 * s, Font::Head, pal().weak, text);
     }
@@ -20,7 +23,8 @@ impl Ui {
     /// Moves the look towards its goal and gives where everything has to be drawn.
     fn move_look(&mut self, g: &Game, list: &[Seen], spots: &[(f32, f32)], r: Rect, s: f32, dt: f32) -> Look {
         // The quests alone decide what is seen at first, so that hints change nothing. But one can go to them
-        let around = |all: &[(f32, f32)]| all.iter().fold((f32::MAX, f32::MAX, f32::MIN, f32::MIN), |a, p| (a.0.min(p.0), a.1.min(p.1), a.2.max(p.0), a.3.max(p.1)));
+        let around =
+            |all: &[(f32, f32)]| all.iter().fold((f32::MAX, f32::MAX, f32::MIN, f32::MIN), |a, p| (a.0.min(p.0), a.1.min(p.1), a.2.max(p.0), a.3.max(p.1)));
         let quests: Vec<(f32, f32)> = list.iter().map(|q| (q.quest.x, q.quest.y)).collect();
         let (x0, y0, x1, y1) = around(if quests.is_empty() { spots } else { &quests });
         let reach = around(&[&quests[..], spots].concat());
@@ -160,9 +164,30 @@ impl Ui {
             let wide = lines.iter().map(|l| d.width(Font::Head, l) * k).fold(0.0, f32::max);
             let low = y - (RADIUS + 24.0) * z - 2.0 * s;
             // From far away the places are closer together than their names are high: then a little higher or lower, and without room not at all
-            let steps = [(0.0, 0.0), (0.0, -0.5), (0.0, 0.5), (0.0, -1.0), (0.0, 1.0), (-0.3, 0.0), (0.3, 0.0), (0.0, -1.5), (0.0, 1.5), (-0.3, -1.0), (0.3, -1.0), (-0.3, 1.0), (0.3, 1.0), (0.0, -2.0), (0.0, 2.0)];
+            let steps = [
+                (0.0, 0.0),
+                (0.0, -0.5),
+                (0.0, 0.5),
+                (0.0, -1.0),
+                (0.0, 1.0),
+                (-0.3, 0.0),
+                (0.3, 0.0),
+                (0.0, -1.5),
+                (0.0, 1.5),
+                (-0.3, -1.0),
+                (0.3, -1.0),
+                (-0.3, 1.0),
+                (0.3, 1.0),
+                (0.0, -2.0),
+                (0.0, 2.0),
+            ];
             let place = |(dx, dy): (f32, f32)| Rect::new(x - wide / 2.0 + dx * wide, low - high + dy * 25.0 * k * s, wide, high);
-            let clear = |t: &Rect, of: &[Rect]| !of.iter().any(|o| { let o = o.and(t.inset(-2.0 * s)); o.w > 0.0 && o.h > 0.0 });
+            let clear = |t: &Rect, of: &[Rect]| {
+                !of.iter().any(|o| {
+                    let o = o.and(t.inset(-2.0 * s));
+                    o.w > 0.0 && o.h > 0.0
+                })
+            };
             // At best it hides no quest either
             let best = steps.into_iter().map(place).find(|t| clear(t, &taken) && clear(t, &circles));
             let Some(block) = best.or_else(|| steps.into_iter().map(place).find(|t| clear(t, &taken))) else { continue };
@@ -259,7 +284,10 @@ impl Ui {
             if crowded {
                 let t = title_size(d, tz, &q.quest.title);
                 let t = Rect::new(x - t.0 / 2.0 - 3.0 * s, y - 15.0 * tz, t.0 + 6.0 * s, t.1);
-                let hits = taken.iter().any(|o| { let o = o.and(t); o.w > 0.0 && o.h > 0.0 });
+                let hits = taken.iter().any(|o| {
+                    let o = o.and(t);
+                    o.w > 0.0 && o.h > 0.0
+                });
                 if hits && !on {
                     continue;
                 }
@@ -307,7 +335,18 @@ impl Ui {
 
     /// The web from far away: each place is one circle with the number of its quests, and one line for all threads between two places.
     #[allow(clippy::too_many_arguments)]
-    fn draw_groups(&mut self, d: &mut Draw, g: &Game, list: &[Seen], names: &std::collections::BTreeSet<&str>, hints: &[Hint], r: Rect, mut look: Look, fresh: bool, i: &Input) {
+    fn draw_groups(
+        &mut self,
+        d: &mut Draw,
+        g: &Game,
+        list: &[Seen],
+        names: &std::collections::BTreeSet<&str>,
+        hints: &[Hint],
+        r: Rect,
+        mut look: Look,
+        fresh: bool,
+        i: &Input,
+    ) {
         if fresh {
             // All of it is meant to be seen: as large as it fits, and in the middle
             for unit in [1.0, 0.9, 0.8, 0.7] {
@@ -388,7 +427,13 @@ impl Ui {
             }
             // Gold while something goes on there
             let going = a.quests.iter().any(|q| q.state == State::Active);
-            let (ring, tint) = if going { (p.gold, 0xffffff) } else if a.quests.iter().all(|q| q.state == State::Unknown) { (p.dashed, pal().weak & 0xffffff) } else { (p.iron, 0xb4d89c) };
+            let (ring, tint) = if going {
+                (p.gold, 0xffffff)
+            } else if a.quests.iter().all(|q| q.state == State::Unknown) {
+                (p.dashed, pal().weak & 0xffffff)
+            } else {
+                (p.iron, 0xb4d89c)
+            };
             d.centered(a.x, a.y, ring, kz, rgb(tint));
             let c = if on || going { pal().text } else { pal().weak };
             if a.quests[0].quest.place.is_empty() {
@@ -566,7 +611,11 @@ impl Ui {
             self.button(d, x + 8.0 * s, y, ">", false, Act::Chapters((from + 1).min(columns - shown + 1)), i);
         }
         for c in from..from + shown {
-            let text = if width > d.width(Font::Head, self.t("Rozdział 0", "Chapter 0")) + 24.0 * s { format!("{} {c}", self.t("Rozdział", "Chapter")) } else { c.to_string() };
+            let text = if width > d.width(Font::Head, self.t("Rozdział 0", "Chapter 0")) + 24.0 * s {
+                format!("{} {c}", self.t("Rozdział", "Chapter"))
+            } else {
+                c.to_string()
+            };
             let now = if c == g.chapter() { pal().active } else { pal().text };
             d.text(r.x + side + (c - from) as f32 * width + 12.0 * s, r.y + 30.0 * s, Font::Head, now, &text);
         }
@@ -577,7 +626,16 @@ impl Ui {
         let on = self.chosen == Chosen::Quest(q.id);
         let hover = self.over(t, i) && body.has(i.x, i.y);
         let hidden = q.state == State::Unknown;
-        d.bar(t, if on || hover { rgb(0xffffff) } else if hidden { rgb(0x6c6964) } else { rgb(0xa8a49c) });
+        d.bar(
+            t,
+            if on || hover {
+                rgb(0xffffff)
+            } else if hidden {
+                rgb(0x6c6964)
+            } else {
+                rgb(0xa8a49c)
+            },
+        );
         if on {
             d.light(t.inset(3.0 * s), faded(pal().active, 0.42));
         }
@@ -626,7 +684,13 @@ impl Ui {
             let folded = self.folded(g, state);
             let t = Rect::new(r.x, y.round(), r.w - 18.0 * s, head);
             let hover = self.over(t, i) && r.has(i.x, i.y);
-            let c = if hover { pal().active } else if folded { pal().weak } else { pal().text };
+            let c = if hover {
+                pal().active
+            } else if folded {
+                pal().weak
+            } else {
+                pal().text
+            };
             fold(d, r.x + 25.0 * s, y + 25.0 * s, !folded, c);
             d.text(r.x + 44.0 * s, y + 32.0 * s, Font::Head, c, &format!("{name} ({})", part.len()));
             self.hot.push((t.and(r), Act::Fold(k)));
@@ -657,7 +721,11 @@ impl Ui {
         let notes = g.notes();
         let found = self.found_notes(g);
         if found.is_empty() {
-            let text = if notes.is_empty() { self.t("Nie masz jeszcze notatek.", "There are no notes yet.") } else { self.t("Nic nie pasuje do filtrów.", "Nothing fits the filters.") };
+            let text = if notes.is_empty() {
+                self.t("Nie masz jeszcze notatek.", "There are no notes yet.")
+            } else {
+                self.t("Nic nie pasuje do filtrów.", "Nothing fits the filters.")
+            };
             let w = d.width(Font::Head, text);
             d.text(r.x + (r.w - w) / 2.0, r.y + r.h / 2.0 + 8.0 * s, Font::Head, pal().weak, text);
             return;

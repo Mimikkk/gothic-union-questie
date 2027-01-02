@@ -24,7 +24,8 @@ static ERROR: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
 
 /// Code page 1250: letters of Central Europe. The scripts of the western games only use the letters that both pages have in common.
 fn text(p: *const c_char) -> String {
-    const HIGH: &str = "€?‚?„…†‡?‰Š‹ŚŤŽŹ?‘’“”•–—?™š›śťžź\u{a0}ˇ˘Ł¤Ą¦§¨©Ş«¬\u{ad}®Ż°±˛ł´µ¶·¸ąş»Ľ˝ľżŔÁÂĂÄĹĆÇČÉĘËĚÍÎĎĐŃŇÓÔŐÖ×ŘŮÚŰÜÝŢßŕáâăäĺćçčéęëěíîďđńňóôőö÷řůúűüýţ˙";
+    const HIGH: &str =
+        "€?‚?„…†‡?‰Š‹ŚŤŽŹ?‘’“”•–—?™š›śťžź\u{a0}ˇ˘Ł¤Ą¦§¨©Ş«¬\u{ad}®Ż°±˛ł´µ¶·¸ąş»Ľ˝ľżŔÁÂĂÄĹĆÇČÉĘËĚÍÎĎĐŃŇÓÔŐÖ×ŘŮÚŰÜÝŢßŕáâăäĺćçčéęëěíîďđńňóôőö÷řůúűüýţ˙";
     if p.is_null() {
         return String::new();
     }
@@ -204,7 +205,27 @@ pub extern "C" fn questie_hold(c: &mut Core, ctrl: i32) {
 /// up and down, 17 close whatever is open, 18 the fifth view
 #[no_mangle]
 pub extern "C" fn questie_key(c: &mut Core, key: i32) {
-    const KEYS: [Key; 19] = [Key::Close, Key::Tab, Key::Enter, Key::Up, Key::Down, Key::Left, Key::Right, Key::Back, Key::In, Key::Out, Key::View(0), Key::View(1), Key::View(2), Key::View(3), Key::Focus, Key::PageUp, Key::PageDown, Key::Shut, Key::View(4)];
+    const KEYS: [Key; 19] = [
+        Key::Close,
+        Key::Tab,
+        Key::Enter,
+        Key::Up,
+        Key::Down,
+        Key::Left,
+        Key::Right,
+        Key::Back,
+        Key::In,
+        Key::Out,
+        Key::View(0),
+        Key::View(1),
+        Key::View(2),
+        Key::View(3),
+        Key::Focus,
+        Key::PageUp,
+        Key::PageDown,
+        Key::Shut,
+        Key::View(4),
+    ];
     if let Some(k) = KEYS.get(key as usize) {
         c.input().keys.push(*k);
     }

@@ -16,7 +16,11 @@ fn files(path: &str) -> Vec<(String, u64, usize)> {
     let mut table = vec![0u8; word(&head, 0) * 80];
     f.seek(SeekFrom::Start(word(&head, 4) as u64)).unwrap();
     f.read_exact(&mut table).unwrap();
-    table.chunks(80).filter(|e| word(&e[64..], 2) & 0x8000_0000 == 0).map(|e| (String::from_utf8_lossy(&e[..64]).trim().to_uppercase(), word(&e[64..], 0) as u64, word(&e[64..], 1))).collect()
+    table
+        .chunks(80)
+        .filter(|e| word(&e[64..], 2) & 0x8000_0000 == 0)
+        .map(|e| (String::from_utf8_lossy(&e[..64]).trim().to_uppercase(), word(&e[64..], 0) as u64, word(&e[64..], 1)))
+        .collect()
 }
 
 fn rgb565(c: u16) -> [u32; 3] {
@@ -50,7 +54,15 @@ fn decode(d: &[u8]) -> Option<(u32, u32, Vec<[u8; 4]>)> {
                     _ if format > 10 || c0 > c1 => (a[i] + 2 * z[i]) / 3,
                     _ => 0,
                 } as u8;
-                let alpha = if format == 10 { if c0 <= c1 && k == 3 { 0 } else { 255 } } else { (b[p / 2] >> (4 * (p % 2)) & 15) * 17 };
+                let alpha = if format == 10 {
+                    if c0 <= c1 && k == 3 {
+                        0
+                    } else {
+                        255
+                    }
+                } else {
+                    (b[p / 2] >> (4 * (p % 2)) & 15) * 17
+                };
                 out[(by + p / 4) * w + bx + p % 4] = [mix(0), mix(1), mix(2), alpha];
             }
         }

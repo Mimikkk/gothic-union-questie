@@ -15,7 +15,9 @@
 
 namespace ENGINE {
 
-struct Step { std::string op, rest; };
+struct Step {
+  std::string op, rest;
+};
 
 static std::vector<Step>& Steps() {
   static std::vector<Step> steps = [] {
@@ -23,7 +25,10 @@ static std::vector<Step>& Steps() {
     char path[MAX_PATH] = {}, line[600];
     if (!GetEnvironmentVariableA("ZQUESTIE_TEST", path, sizeof(path))) return all;
     FILE* f = fopen(path, "rb");
-    if (!f) { Log("TEST !!! no file %s", path); return all; }
+    if (!f) {
+      Log("TEST !!! no file %s", path);
+      return all;
+    }
     while (fgets(line, sizeof(line), f)) {
       std::string s = line;
       while (!s.empty() && (s.back() == '\n' || s.back() == '\r')) s.pop_back();
@@ -62,7 +67,11 @@ static void Move(const std::string& s) {
 }
 
 // ================================================================ journals from files: code|active, done, fail or note|entry
-struct Line { zSTRING title, entry; bool note; int status; };
+struct Line {
+  zSTRING title, entry;
+  bool note;
+  int status;
+};
 
 static std::string NumberAndFile(const std::string& s, int& n) {
   const size_t gap = s.find(' ');
@@ -73,7 +82,10 @@ static std::string NumberAndFile(const std::string& s, int& n) {
 static std::vector<Line> ReadJournal(const std::string& path) {
   std::vector<Line> all;
   FILE* f = fopen(path.c_str(), "rb");
-  if (!f) { Log("TEST !!! no file %s", path.c_str()); return all; }
+  if (!f) {
+    Log("TEST !!! no file %s", path.c_str());
+    return all;
+  }
   std::string bytes;
   char part[4096];
   while (const size_t n = fread(part, 1, sizeof(part), f)) bytes.append(part, n);
@@ -103,7 +115,8 @@ static std::vector<Line> ReadJournal(const std::string& path) {
 }
 
 static oCLogTopic* FindTopic(const zSTRING& title) {
-  for (auto* i = oCLogManager::GetLogManager().m_lstTopics.GetNextInList(); i; i = i->GetNextInList()) if (i->GetData() && i->GetData()->m_strDescription == title) return i->GetData();
+  for (auto* i = oCLogManager::GetLogManager().m_lstTopics.GetNextInList(); i; i = i->GetNextInList())
+    if (i->GetData() && i->GetData()->m_strDescription == title) return i->GetData();
   return nullptr;
 }
 
@@ -120,7 +133,12 @@ static void AddLine(const Line& l) {
 }
 
 static void Expect(const std::vector<Line>& lines, int most) {
-  struct Topic { zSTRING title; bool note; int status; std::vector<zSTRING> entries; };
+  struct Topic {
+    zSTRING title;
+    bool note;
+    int status;
+    std::vector<zSTRING> entries;
+  };
   std::vector<Topic> topics;
   for (size_t i = 0; i < lines.size() && (int)i < most; i++) {
     const Line& l = lines[i];
@@ -133,15 +151,30 @@ static void Expect(const std::vector<Line>& lines, int most) {
   int bad = 0, count = 0, entries = 0;
   for (auto& t : topics) {
     oCLogTopic* g = FindTopic(t.title);
-    if (!g) { bad++; Log("TEST !!! the game has no '%s'", t.title.ToChar()); continue; }
+    if (!g) {
+      bad++;
+      Log("TEST !!! the game has no '%s'", t.title.ToChar());
+      continue;
+    }
     size_t k = 0;
     bool same = (int)g->m_enuStatus == t.status && (g->m_enuSection == oCLogTopic::zELogSection_Notes) == t.note;
-    for (auto* e = g->m_lstEntries.GetNextInList(); e; e = e->GetNextInList()) if (e->GetData()) { same = same && k < t.entries.size() && e->GetData()->m_strDescription == t.entries[k]; k++; }
-    if (!same || k != t.entries.size()) { bad++; Log("TEST !!! the game has another '%s': status %d, %u entries, not %d, %u", t.title.ToChar(), (int)g->m_enuStatus, (unsigned)k, t.status, (unsigned)t.entries.size()); }
+    for (auto* e = g->m_lstEntries.GetNextInList(); e; e = e->GetNextInList())
+      if (e->GetData()) {
+        same = same && k < t.entries.size() && e->GetData()->m_strDescription == t.entries[k];
+        k++;
+      }
+    if (!same || k != t.entries.size()) {
+      bad++;
+      Log("TEST !!! the game has another '%s': status %d, %u entries, not %d, %u", t.title.ToChar(), (int)g->m_enuStatus, (unsigned)k, t.status,
+          (unsigned)t.entries.size());
+    }
     entries += (int)k;
   }
   for (auto* i = oCLogManager::GetLogManager().m_lstTopics.GetNextInList(); i; i = i->GetNextInList()) count += i->GetData() != nullptr;
-  if (topics.empty() || count != (int)topics.size()) { bad++; Log("TEST !!! %d topics in the game, %u in the file", count, (unsigned)topics.size()); }
+  if (topics.empty() || count != (int)topics.size()) {
+    bad++;
+    Log("TEST !!! %d topics in the game, %u in the file", count, (unsigned)topics.size());
+  }
   char text[900] = {};
   const unsigned other = CheckJournal(text, sizeof(text));
   if (other) Log("TEST !!! Questie differs in %u: %s", other, text);
@@ -154,14 +187,16 @@ static volatile LONG g_tabs = 0;
 static bool g_minimize = false;
 static HWND GameWindow() {
   HWND w = nullptr;
-  EnumWindows([](HWND w, LPARAM to) -> BOOL {
-    DWORD process = 0;
-    GetWindowThreadProcessId(w, &process);
-    RECT r{};
-    GetClientRect(w, &r);
-    if (process == GetCurrentProcessId() && IsWindowVisible(w) && r.right >= 640 && !*(HWND*)to) *(HWND*)to = w;
-    return TRUE;
-  }, (LPARAM)&w);
+  EnumWindows(
+      [](HWND w, LPARAM to) -> BOOL {
+        DWORD process = 0;
+        GetWindowThreadProcessId(w, &process);
+        RECT r{};
+        GetClientRect(w, &r);
+        if (process == GetCurrentProcessId() && IsWindowVisible(w) && r.right >= 640 && !*(HWND*)to) *(HWND*)to = w;
+        return TRUE;
+      },
+      (LPARAM)&w);
   return w;
 }
 
@@ -169,7 +204,10 @@ static unsigned LargestFree(unsigned& all) {
   SIZE_T sum = 0, most = 0;
   MEMORY_BASIC_INFORMATION m{};
   for (char* a = nullptr; VirtualQuery(a, &m, sizeof(m)); a = (char*)m.BaseAddress + m.RegionSize) {
-    if (m.State == MEM_FREE) { sum += m.RegionSize; most = (std::max)(most, m.RegionSize); }
+    if (m.State == MEM_FREE) {
+      sum += m.RegionSize;
+      most = (std::max)(most, m.RegionSize);
+    }
     if ((ULONG_PTR)m.BaseAddress + m.RegionSize < (ULONG_PTR)m.BaseAddress) break;
   }
   all = (unsigned)(sum >> 20);
@@ -190,9 +228,12 @@ static void WhereItStands(HANDLE game) {
   auto add = [&](DWORD at) {
     HMODULE m = nullptr;
     MEMORY_BASIC_INFORMATION b{};
-    if (at < 0x10000 || !VirtualQuery((void*)at, &b, sizeof(b)) || b.State != MEM_COMMIT || !(b.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY))) return;
+    if (at < 0x10000 || !VirtualQuery((void*)at, &b, sizeof(b)) || b.State != MEM_COMMIT ||
+        !(b.Protect & (PAGE_EXECUTE | PAGE_EXECUTE_READ | PAGE_EXECUTE_READWRITE | PAGE_EXECUTE_WRITECOPY)))
+      return;
     char name[MAX_PATH] = "?", part[80];
-    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)at, &m)) GetModuleFileNameA(m, name, MAX_PATH);
+    if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, (LPCSTR)at, &m))
+      GetModuleFileNameA(m, name, MAX_PATH);
     const char* file = strrchr(name, '\\');
     // the game itself always lies at the same place
     sprintf_s(part, " %s+%X", file ? file + 1 : name, m == GetModuleHandleA(nullptr) ? (unsigned)at : (unsigned)(at - (DWORD)m));
@@ -214,7 +255,7 @@ static DWORD WINAPI Tabs(void* game) {
     // full screen: the window really goes away
     if (g_minimize) ShowWindowAsync(w, SW_SHOWMINNOACTIVE);
     Sleep(700);
-    const unsigned away = g_drawn;
+    const int away = g_drawn;
     if (g_minimize) ShowWindowAsync(w, SW_SHOWNOACTIVATE);
     PostMessageA(w, WM_ACTIVATEAPP, TRUE, thread);
     PostMessageA(w, WM_ACTIVATE, WA_ACTIVE, 0);
@@ -224,7 +265,13 @@ static DWORD WINAPI Tabs(void* game) {
     unsigned all = 0;
     const unsigned most = LargestFree(all);
     Log("TEST tab %ld: goes on after %llu ms, %u MB free, largest piece %u MB", n, GetTickCount64() - from, all, most);
-    if (g_drawn < away + 20) { WhereItStands(game); Sleep(500); WhereItStands(game); g_tabs = 0; break; }
+    if (g_drawn < away + 20) {
+      WhereItStands(game);
+      Sleep(500);
+      WhereItStands(game);
+      g_tabs = 0;
+      break;
+    }
   }
   CloseHandle(game);
   return 0;
@@ -250,7 +297,9 @@ void Test_OnFrame() {
     most = (std::max)(most, g_drawTime);
     looks += g_lookTime;
     longest = (std::max)(longest, g_lookTime);
-    if (--measured == 0) Log("TEST drawing: %.3f ms on average, %.3f ms at most. Search for marks: %.3f and %.3f ms. Wanted: %d", sum / 200, most, looks / 200, longest, questie_wants(Core()));
+    if (--measured == 0)
+      Log("TEST drawing: %.3f ms on average, %.3f ms at most. Search for marks: %.3f and %.3f ms. Wanted: %d", sum / 200, most, looks / 200, longest,
+          questie_wants(Core()));
     return;
   }
   static bool shown = false;
@@ -258,14 +307,19 @@ void Test_OnFrame() {
     shown = true;
     // A window that did not get the focus at the start is minimized. Only the one of this process, and never to the front:
     // every Gothic has the same class, and the player may be in another one
-    EnumWindows([](HWND w, LPARAM) -> BOOL {
-      DWORD process = 0;
-      char name[40] = {};
-      GetWindowThreadProcessId(w, &process);
-      if (process != GetCurrentProcessId() || !GetClassNameA(w, name, sizeof(name)) || strcmp(name, "DDWndClass")) return TRUE;
-      if (IsIconic(w)) { ShowWindow(w, SW_SHOWNOACTIVATE); wait = 200; }
-      return FALSE;
-    }, 0);
+    EnumWindows(
+        [](HWND w, LPARAM) -> BOOL {
+          DWORD process = 0;
+          char name[40] = {};
+          GetWindowThreadProcessId(w, &process);
+          if (process != GetCurrentProcessId() || !GetClassNameA(w, name, sizeof(name)) || strcmp(name, "DDWndClass")) return TRUE;
+          if (IsIconic(w)) {
+            ShowWindow(w, SW_SHOWNOACTIVATE);
+            wait = 200;
+          }
+          return FALSE;
+        },
+        0);
   }
   // "glide <x> <y> <pictures>": the mouse goes there as a hand would, for films
   static float gx0 = 0, gy0 = 0, gx1 = 0, gy1 = 0;
@@ -277,7 +331,11 @@ void Test_OnFrame() {
     return;
   }
   if (wait > 0) {
-    if (--wait == 4 && g_up.ki.wScan) { g_up.ki.dwFlags |= KEYEVENTF_KEYUP; SendInput(1, &g_up, sizeof(g_up)); g_up = {}; }
+    if (--wait == 4 && g_up.ki.wScan) {
+      g_up.ki.dwFlags |= KEYEVENTF_KEYUP;
+      SendInput(1, &g_up, sizeof(g_up));
+      g_up = {};
+    }
     return;
   }
   const Step s = steps[g_at];
@@ -297,50 +355,70 @@ void Test_OnFrame() {
   }
   g_at++;
   if (s.op == "wait") wait = atoi(s.rest.c_str());
-  else if (s.op == "load") { Log("TEST load %s", s.rest.c_str()); wait = 150; gameMan->Read_Savegame(atoi(s.rest.c_str())); }
-  else if (s.op == "save") { Log("TEST save %s", s.rest.c_str()); wait = 60; gameMan->Write_Savegame(atoi(s.rest.c_str())); }
+  else if (s.op == "load") {
+    Log("TEST load %s", s.rest.c_str());
+    wait = 150;
+    gameMan->Read_Savegame(atoi(s.rest.c_str()));
+  } else if (s.op == "save") {
+    Log("TEST save %s", s.rest.c_str());
+    wait = 60;
+    gameMan->Write_Savegame(atoi(s.rest.c_str()));
+  }
   // the way of the journal key: the game hides its bars before and shows them again as soon as the call is back
-  else if (s.op == "key-journal") { oCNpc::player->OpenScreen_Log(); Log("TEST journal key: open %d, bars %d", questie_is_open(Core()), ogame->GetShowPlayerStatus()); wait = 60; }
-  else if (s.op == "open") { ShowQuestie(); Log("TEST open %d, the game stands still %d", questie_is_open(Core()), ogame->IsOnPause()); wait = 60; }
-  else if (s.op == "press") Press((int)strtol(s.rest.c_str(), nullptr, 0));
+  else if (s.op == "key-journal") {
+    oCNpc::player->OpenScreen_Log();
+    Log("TEST journal key: open %d, bars %d", questie_is_open(Core()), ogame->GetShowPlayerStatus());
+    wait = 60;
+  } else if (s.op == "open") {
+    ShowQuestie();
+    Log("TEST open %d, the game stands still %d", questie_is_open(Core()), ogame->IsOnPause());
+    wait = 60;
+  } else if (s.op == "press") Press((int)strtol(s.rest.c_str(), nullptr, 0));
   else if (s.op == "mouse") Move(s.rest);
   else if (s.op == "glide") {
     float x = 0.5f, y = 0.5f;
     glide = 40;
     sscanf(s.rest.c_str(), "%f %f %d", &x, &y, &glide);
-    gx0 = g_mouseX; gy0 = g_mouseY; gx1 = x * zrenderer->vid_xdim; gy1 = y * zrenderer->vid_ydim;
+    gx0 = g_mouseX;
+    gy0 = g_mouseY;
+    gx1 = x * zrenderer->vid_xdim;
+    gy1 = y * zrenderer->vid_ydim;
     gone = 0;
-  }
-  else if (s.op == "spoil") questie_spoilers(Core(), atoi(s.rest.c_str()));
-  else if (s.op == "type") for (char c : s.rest) questie_char(Core(), (unsigned char)c);
-  else if (s.op == "time") { measured = 200; sum = most = looks = longest = 0; }
-  else if (s.op == "sound") PlayTone(atoi(s.rest.c_str()));
+  } else if (s.op == "spoil") questie_spoilers(Core(), atoi(s.rest.c_str()));
+  else if (s.op == "type")
+    for (char c : s.rest) questie_char(Core(), (unsigned char)c);
+  else if (s.op == "time") {
+    measured = 200;
+    sum = most = looks = longest = 0;
+  } else if (s.op == "sound") PlayTone(atoi(s.rest.c_str()));
   else if (s.op == "zoom") questie_chart_zoom(Core(), atoi(s.rest.c_str()));
   else if (s.op == "want") questie_want(Core(), atoi(s.rest.c_str()));
   // on foot, as people of the game walk
   else if (s.op == "walk") {
     zCEventMessage* m = new oCMsgMovement(oCMsgMovement::EV_GOTOVOB, zSTRING(s.rest.c_str()));
     oCNpc::player->GetEM(0)->OnMessage(m, oCNpc::player);
-  }
-  else if (s.op == "places") {
+  } else if (s.op == "places") {
     std::string all = questie_progress(Core());
     std::replace(all.begin(), all.end(), '\n', '|');
     zCWaypoint* w = ogame->GetGameWorld()->wayNet->GetNearestWaypoint(oCNpc::player->GetPositionWorld());
     Log("TEST progress '%s' near %s", all.c_str(), w ? w->name.ToChar() : "nothing");
-  }
-  else if (s.op == "shot") { const std::string name = "zQuestie-" + s.rest + ".bmp"; Log("TEST picture %s: %d", name.c_str(), SavePicture(name.c_str())); }
-  else if (s.op == "journal") {
+  } else if (s.op == "shot") {
+    const std::string name = "zQuestie-" + s.rest + ".bmp";
+    Log("TEST picture %s: %d", name.c_str(), SavePicture(name.c_str()));
+  } else if (s.op == "journal") {
     oCLogScreen* old = nullptr;
     // as the game does it: the hook decides
     ((void(__thiscall*)(void*))At(0x00477EC0, 0x0047F3E0))(&old);
     Log("TEST journal key: open %d", questie_is_open(Core()));
     wait = 30;
-  }
-  else if (s.op == "topic") {
+  } else if (s.op == "topic") {
     const size_t cut = s.rest.find(';');
     const zSTRING title(s.rest.substr(0, cut).c_str()), entry(s.rest.substr(cut + 1).c_str());
     for (auto* n = oCLogManager::GetLogManager().m_lstTopics.GetNextInList(); n; n = n->GetNextInList()) {
-      if (n->GetData() && n->GetData()->m_strDescription == title) { n->GetData()->AddEntry(entry); Log("TEST entry added"); }
+      if (n->GetData() && n->GetData()->m_strDescription == title) {
+        n->GetData()->AddEntry(entry);
+        Log("TEST entry added");
+      }
     }
   }
   // fills the journal from a file like tests\\journals\\g1.txt: "fill 30 <file>" the first 30 lines, "more 30 <file>" those after them
@@ -359,18 +437,29 @@ void Test_OnFrame() {
     int n = 0;
     const std::string path = NumberAndFile(s.rest, n);
     Expect(ReadJournal(path), n);
+  } else if (s.op == "clear") {
+    NewHero();
+    Log("TEST empty journal, hero %u", questie_hero(Core()));
+    wait = 60;
   }
-  else if (s.op == "clear") { NewHero(); Log("TEST empty journal, hero %u", questie_hero(Core())); wait = 60; }
   // "hero keep <name>" remembers who is playing, "hero is <name>" and "hero not <name>" compare, also after another start of the game
   else if (s.op == "hero") {
     char how[20] = {}, name[60] = {};
     sscanf(s.rest.c_str(), "%19s %59s", how, name);
     const std::string file = std::string("zQuestie-hero-") + name + ".txt";
     const unsigned now = questie_hero(Core());
-    if (!strcmp(how, "keep")) { if (FILE* f = fopen(file.c_str(), "wb")) { fprintf(f, "%u", now); fclose(f); } Log("TEST hero %s is %u", name, now); }
-    else {
+    if (!strcmp(how, "keep")) {
+      if (FILE* f = fopen(file.c_str(), "wb")) {
+        fprintf(f, "%u", now);
+        fclose(f);
+      }
+      Log("TEST hero %s is %u", name, now);
+    } else {
       unsigned kept = 0;
-      if (FILE* f = fopen(file.c_str(), "rb")) { if (fscanf(f, "%u", &kept) != 1) kept = 0; fclose(f); }
+      if (FILE* f = fopen(file.c_str(), "rb")) {
+        if (fscanf(f, "%u", &kept) != 1) kept = 0;
+        fclose(f);
+      }
       const bool good = kept && (kept == now) == !strcmp(how, "is");
       Log("TEST %s hero %u %s %s (%u)", good ? "ok" : "!!!", now, how, name, kept);
     }
@@ -385,8 +474,7 @@ void Test_OnFrame() {
     SendInput(1, &i, sizeof(i));
     g_up = i;
     wait = 8;
-  }
-  else if (s.op == "move" || s.op == "button" || s.op == "wheel") {
+  } else if (s.op == "move" || s.op == "button" || s.op == "wheel") {
     g_testing = false;
     INPUT i{};
     i.type = INPUT_MOUSE;
@@ -395,7 +483,10 @@ void Test_OnFrame() {
     i.mi.dx = x;
     i.mi.dy = y;
     i.mi.dwFlags = s.op == "move" ? MOUSEEVENTF_MOVE : s.op == "wheel" ? MOUSEEVENTF_WHEEL : x ? MOUSEEVENTF_LEFTDOWN : MOUSEEVENTF_LEFTUP;
-    if (s.op == "wheel") { i.mi.dx = 0; i.mi.mouseData = (DWORD)(x * WHEEL_DELTA); }
+    if (s.op == "wheel") {
+      i.mi.dx = 0;
+      i.mi.mouseData = (DWORD)(x * WHEEL_DELTA);
+    }
     if (s.op == "button") i.mi.dx = 0;
     SendInput(1, &i, sizeof(i));
     wait = 8;
@@ -417,31 +508,32 @@ void Test_OnFrame() {
     g_testing = false;
     TestKept(atoi(s.rest.c_str()));
     wait = 40;
-  }
-  else if (s.op == "took") Log("TEST the window got %.1f notches", TestTook());
+  } else if (s.op == "took") Log("TEST the window got %.1f notches", TestTook());
   else if (s.op == "where") Log("TEST mouse at %.0f %.0f, open %d", g_mouseX, g_mouseY, questie_is_open(Core()));
   // the engine throws its pictures out, as after it has made the screen again. Ours have no file to come back from
-  else if (s.op == "purge") { zresMan->PurgeCaches(zCTexture::classDef); Log("TEST pictures thrown out"); wait = 60; }
+  else if (s.op == "purge") {
+    zresMan->PurgeCaches(zCTexture::classDef);
+    Log("TEST pictures thrown out");
+    wait = 60;
+  }
   // takes addresses until the largest free piece has only so many MB, like a long game
   else if (s.op == "hog") {
     unsigned all = 0, most = LargestFree(all);
     const unsigned want = (unsigned)atoi(s.rest.c_str());
-    for (int n = 0; n < 4000 && most > want; n++, most = LargestFree(all)) if (!VirtualAlloc(nullptr, (SIZE_T)(std::min)(most - want, 64u) << 20, MEM_RESERVE | MEM_TOP_DOWN, PAGE_NOACCESS)) break;
+    for (int n = 0; n < 4000 && most > want; n++, most = LargestFree(all))
+      if (!VirtualAlloc(nullptr, (SIZE_T)(std::min)(most - want, 64u) << 20, MEM_RESERVE | MEM_TOP_DOWN, PAGE_NOACCESS)) break;
     Log("TEST hog: %u MB free, largest piece %u MB", all, most);
-  }
-  else if (s.op == "tab") {
+  } else if (s.op == "tab") {
     HANDLE game = nullptr;
     DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &game, 0, FALSE, DUPLICATE_SAME_ACCESS);
     g_minimize = s.rest.find("min") != std::string::npos;
     g_tabs = atoi(s.rest.c_str());
     CloseHandle(CreateThread(nullptr, 0, Tabs, game, 0, nullptr));
-  }
-  else if (s.op == "memory") {
+  } else if (s.op == "memory") {
     PROCESS_MEMORY_COUNTERS_EX m{};
     K32GetProcessMemoryInfo(GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS*)&m, sizeof(m));
     Log("TEST memory %u MB, hero %u, open %d", (unsigned)(m.PrivateUsage >> 20), questie_hero(Core()), questie_is_open(Core()));
-  }
-  else if (s.op == "goto") {
+  } else if (s.op == "goto") {
     // like the command of the console
     oCNpc::player->BeamTo(zSTRING(s.rest.c_str()));
     if (zCWaypoint* w = ogame->GetGameWorld()->wayNet->GetNearestWaypoint(oCNpc::player->GetPositionWorld())) Log("TEST now near %s", w->name.ToChar());
@@ -450,26 +542,35 @@ void Test_OnFrame() {
   // before somebody, so that they are in the focus
   else if (s.op == "face") {
     oCNpc* p = nullptr;
-    for (auto* n = ogame->GetGameWorld()->voblist_npcs; n; n = n->GetNextInList()) if (n->GetData() && !_stricmp(n->GetData()->GetObjectName().ToChar(), s.rest.c_str())) p = n->GetData();
-    if (!p) { Log("TEST !!! nobody is called %s", s.rest.c_str()); return; }
+    for (auto* n = ogame->GetGameWorld()->voblist_npcs; n; n = n->GetNextInList())
+      if (n->GetData() && !_stricmp(n->GetData()->GetObjectName().ToChar(), s.rest.c_str())) p = n->GetData();
+    if (!p) {
+      Log("TEST !!! nobody is called %s", s.rest.c_str());
+      return;
+    }
     // on the side where the hero already is
     const zVEC3 at = p->GetPositionWorld(), from = oCNpc::player->GetPositionWorld();
     zVEC3 way(from[0] - at[0], 0, from[2] - at[2]);
     const float far_ = hypotf(way[0], way[2]), dist = 190;
-    if (far_ > 1) { way[0] /= far_; way[2] /= far_; }
+    if (far_ > 1) {
+      way[0] /= far_;
+      way[2] /= far_;
+    }
     oCNpc::player->SetPositionWorld(zVEC3(at[0] + way[0] * dist, at[1] + 20, at[2] + way[2] * dist));
     oCNpc::player->SetHeadingAtWorld(zVEC3(-way[0], 0, -way[2]));
     wait = 60;
-  }
-  else if (s.op == "focus") {
+  } else if (s.op == "focus") {
     oCNpc* p = oCNpc::player->GetFocusNpc();
     oCViewStatusBar* b = ogame->focusBar;
     float x = 0, y = 0;
     if (p) ScreenOf(p, x, y);
     const float k = zrenderer->vid_ydim / 8192.0f;
-    Log("TEST focus on %s at %.0f %.0f, bar %d at %.0f %.0f size %.0f %.0f, screen has it %d, bars %d", p ? p->GetName(0).ToChar() : "nobody", x, y, b != nullptr, b ? b->vposx * zrenderer->vid_xdim / 8192.0f : 0, b ? b->vposy * k : 0, b ? b->vsizex * zrenderer->vid_xdim / 8192.0f : 0, b ? b->vsizey * k : 0, b ? b->ondesk : 0, ogame->GetShowPlayerStatus());
-  }
-  else if (s.op == "state") Log("TEST open %d, the game stands still %d, drawn %d times, talk is over %d", questie_is_open(Core()), ogame->IsOnPause(), g_drawn, oCInformationManager::GetInformationManager().HasFinished());
+    Log("TEST focus on %s at %.0f %.0f, bar %d at %.0f %.0f size %.0f %.0f, screen has it %d, bars %d", p ? p->GetName(0).ToChar() : "nobody", x, y,
+        b != nullptr, b ? b->vposx * zrenderer->vid_xdim / 8192.0f : 0, b ? b->vposy * k : 0, b ? b->vsizex * zrenderer->vid_xdim / 8192.0f : 0,
+        b ? b->vsizey * k : 0, b ? b->ondesk : 0, ogame->GetShowPlayerStatus());
+  } else if (s.op == "state")
+    Log("TEST open %d, the game stands still %d, drawn %d times, talk is over %d", questie_is_open(Core()), ogame->IsOnPause(), g_drawn,
+        oCInformationManager::GetInformationManager().HasFinished());
   else if (s.op == "around") LogAround();
   // "set <variable> <number or day>", "tell <dialog>" as if it had been held, "give <item> <number>"
   else if (s.op == "set" || s.op == "tell" || s.op == "give") {
@@ -482,12 +583,17 @@ void Test_OnFrame() {
     if (good && s.op == "give") oCNpc::player->PutInInv(i, n);
     if (good && s.op == "tell") {
       good = false;
-      for (auto* l = ogame->GetInfoManager()->infoList.GetNextInList(); l; l = l->GetNextInList()) if (l->GetData() && l->GetData()->instance == i) { l->GetData()->told = 1; good = true; }
+      for (auto* l = ogame->GetInfoManager()->infoList.GetNextInList(); l; l = l->GetNextInList())
+        if (l->GetData() && l->GetData()->instance == i) {
+          l->GetData()->told = 1;
+          good = true;
+        }
     }
     Log("TEST %s%s %s %d", good ? "" : "!!! ", s.op.c_str(), name, n);
-  }
-  else if (s.op == "quit") { Log("TEST done"); ExitProcess(0); }
-  else if (s.op != "click" && s.op != "drag") Log("TEST !!! unknown step %s", s.op.c_str());
+  } else if (s.op == "quit") {
+    Log("TEST done");
+    ExitProcess(0);
+  } else if (s.op != "click" && s.op != "drag") Log("TEST !!! unknown step %s", s.op.c_str());
 }
 
-} // namespace ENGINE
+}  // namespace ENGINE

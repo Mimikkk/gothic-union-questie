@@ -1,7 +1,7 @@
 //! Where the people of the quests are.
 use crate::dat::*;
-use crate::model::*;
 use crate::fast::*;
+use crate::model::*;
 
 #[derive(Default)]
 struct Person {

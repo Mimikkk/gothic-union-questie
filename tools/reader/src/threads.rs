@@ -1,7 +1,7 @@
 //! Links between quests: each quest is left out once, and what cannot happen then hangs on it.
+use crate::fast::*;
 use crate::model::*;
 use crate::solve::*;
-use crate::fast::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
 

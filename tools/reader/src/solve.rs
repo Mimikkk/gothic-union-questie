@@ -238,17 +238,28 @@ pub struct Solver<'a> {
 impl<'a> Solver<'a> {
     pub fn new(m: &'a Model) -> Solver<'a> {
         let mut sets = Sets::new();
-        let start = m
-            .d
-            .sym
-            .iter()
-            .enumerate()
-            .map(|(v, s)| match s.ints.first() {
-                Some(&x) if m.tracked[v] || s.flags & CONST != 0 && s.kind == INT && s.count == 1 => sets.one(x),
-                _ => ANY,
-            })
-            .collect();
-        Solver { m, sets, start, memo: Map::default(), values: vec![], live: vec![], guilds: ANY, chapters: ANY, block: Block::default(), vars: vec![], dialogs: vec![] }
+        let start =
+            m.d.sym
+                .iter()
+                .enumerate()
+                .map(|(v, s)| match s.ints.first() {
+                    Some(&x) if m.tracked[v] || s.flags & CONST != 0 && s.kind == INT && s.count == 1 => sets.one(x),
+                    _ => ANY,
+                })
+                .collect();
+        Solver {
+            m,
+            sets,
+            start,
+            memo: Map::default(),
+            values: vec![],
+            live: vec![],
+            guilds: ANY,
+            chapters: ANY,
+            block: Block::default(),
+            vars: vec![],
+            dialogs: vec![],
+        }
     }
 
     /// The values of a variable, for people.
@@ -314,7 +325,10 @@ impl<'a> Solver<'a> {
         let blocked = self.block.ops.iter().any(|o| o.0 == f);
         if let (false, Some(memos)) = (blocked, self.memo.get(&key)) {
             let same = |x: &&Memo| {
-                x.guilds == self.guilds && x.chapters == self.chapters && x.vars.iter().all(|v| self.values[v.0 as usize] == v.1) && x.dialogs.iter().all(|d| self.live[d.0 as usize] == d.1)
+                x.guilds == self.guilds
+                    && x.chapters == self.chapters
+                    && x.vars.iter().all(|v| self.values[v.0 as usize] == v.1)
+                    && x.dialogs.iter().all(|d| self.live[d.0 as usize] == d.1)
             };
             if let Some(x) = memos.iter().rev().find(same) {
                 self.vars.extend_from_slice(&x.vars);
@@ -330,7 +344,13 @@ impl<'a> Solver<'a> {
         self.dialogs.sort_unstable();
         self.dialogs.dedup();
         if !blocked {
-            let x = Memo { guilds: self.guilds, chapters: self.chapters, vars: self.vars.as_slice().into(), dialogs: self.dialogs.as_slice().into(), out: out.clone() };
+            let x = Memo {
+                guilds: self.guilds,
+                chapters: self.chapters,
+                vars: self.vars.as_slice().into(),
+                dialogs: self.dialogs.as_slice().into(),
+                out: out.clone(),
+            };
             let memos = self.memo.entry(key).or_default();
             if memos.len() == MEMOS {
                 memos.remove(0);

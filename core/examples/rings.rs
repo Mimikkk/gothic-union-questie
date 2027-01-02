@@ -13,7 +13,10 @@ fn main() {
             let (sx, sy) = (x + w / 2 - n / 2, y + h / 2 - n / 2);
             let b = &d[12 + (sy / 4 * (w / 4) + sx / 4) * 16..][..16];
             let i = sy % 4 * 4 + sx % 4;
-            let c = |i: usize| { let c = u16::from_le_bytes([b[8 + 2 * i], b[9 + 2 * i]]) as u32; [(c >> 11) * 255 / 31, (c >> 5 & 63) * 255 / 63, (c & 31) * 255 / 31] };
+            let c = |i: usize| {
+                let c = u16::from_le_bytes([b[8 + 2 * i], b[9 + 2 * i]]) as u32;
+                [(c >> 11) * 255 / 31, (c >> 5 & 63) * 255 / 63, (c & 31) * 255 / 31]
+            };
             let k = [(3, 0), (0, 3), (2, 1), (1, 2)][(u32::from_le_bytes(b[12..16].try_into().unwrap()) >> (2 * i) & 3) as usize];
             let v = |j: usize| ((c(0)[j] * k.0 + c(1)[j] * k.1) / 3) as f32;
             let r = ((sx as f32 + 0.5 - w as f32 / 2.0).powi(2) + (sy as f32 + 0.5 - h as f32 / 2.0).powi(2)).sqrt();

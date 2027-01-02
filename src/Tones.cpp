@@ -63,7 +63,7 @@ void Hall(std::vector<float>& s, float much) {
 unsigned Word(const unsigned char* b) { return b[0] | b[1] << 8 | b[2] << 16 | (unsigned)b[3] << 24; }
 unsigned Half(const unsigned char* b) { return b[0] | b[1] << 8; }
 
-} // namespace
+}  // namespace
 
 Wave MakeTone(Tone tone) {
   Wave w;
@@ -73,7 +73,10 @@ Wave MakeTone(Tone tone) {
     // G major with an added ninth, struck from below
     const int notes[] = { 43, 50, 55, 59, 62, 69 };
     float at = 0;
-    for (int n : notes) { Pluck(s, at, n, 0.5f); at += 0.034f; }
+    for (int n : notes) {
+      Pluck(s, at, n, 0.5f);
+      at += 0.034f;
+    }
     Hall(s, 0.35f);
   } else {
     // C, E, G, and up into F with C on top
@@ -99,7 +102,10 @@ Wave MakeTone(Tone tone) {
 bool ReadWave(const std::vector<unsigned char>& file, Wave& to, std::string& why) {
   const unsigned char* b = file.data();
   const size_t size = file.size();
-  auto no = [&](const char* text) { why = text; return false; };
+  auto no = [&](const char* text) {
+    why = text;
+    return false;
+  };
   if (size < 12 || memcmp(b, "RIFF", 4) || memcmp(b + 8, "WAVE", 4)) return no("not a .wav file");
   unsigned kind = 0, channels = 0, rate = 0, bits = 0;
   const unsigned char* data = nullptr;
@@ -111,7 +117,10 @@ bool ReadWave(const std::vector<unsigned char>& file, Wave& to, std::string& why
       if (part < 16 || left < 16) return no("its format is cut off");
       kind = Half(p), channels = Half(p + 2), rate = Word(p + 4), bits = Half(p + 14);
       // the longer form has the real kind behind the rest
-      if (kind == 0xFFFE) { if (part < 26 || left < 26) return no("its format is cut off"); kind = Half(p + 24); }
+      if (kind == 0xFFFE) {
+        if (part < 26 || left < 26) return no("its format is cut off");
+        kind = Half(p + 24);
+      }
     } else if (!memcmp(b + at, "data", 4)) {
       data = p;
       // the length can be wrong when a program was stopped while writing
@@ -123,7 +132,8 @@ bool ReadWave(const std::vector<unsigned char>& file, Wave& to, std::string& why
     if (part & 1 && at < size) at++;
   }
   if (!kind) return no("it has no format");
-  if (!((kind == 1 && (bits == 8 || bits == 16 || bits == 24 || bits == 32)) || (kind == 3 && bits == 32))) return no("it is compressed or has an unknown format, PCM is needed");
+  if (!((kind == 1 && (bits == 8 || bits == 16 || bits == 24 || bits == 32)) || (kind == 3 && bits == 32)))
+    return no("it is compressed or has an unknown format, PCM is needed");
   if (channels < 1 || channels > 2) return no("it has more than two channels");
   if (rate < 4000 || rate > 192000) return no("its sample rate is strange");
   const size_t one = bits / 8, frames = data ? length / (one * channels) : 0;

@@ -112,7 +112,10 @@ fn main() {
             "find" => c.ui.find = value.into(),
             // heading in degrees, then for each mark: kind, direction, meters, x, y, size
             "around" => {
-                let marks = numbers[1..].chunks(6).map(|m| Mark { kind: m[0] as i32, angle: m[1].to_radians(), far: m[2], x: m[3], y: m[4], size: m[5], flat: m[2] }).collect();
+                let marks = numbers[1..]
+                    .chunks(6)
+                    .map(|m| Mark { kind: m[0] as i32, angle: m[1].to_radians(), far: m[2], x: m[3], y: m[4], size: m[5], flat: m[2] })
+                    .collect();
                 c.ui.around = Some(Around { heading: numbers[0].to_radians(), top: 0.035 * h, marks });
             }
             "settings" => {
@@ -126,11 +129,29 @@ fn main() {
             // a long journal: so many quests go on, are done and are notes
             "many" => {
                 let (on, done) = (numbers[0] as usize, numbers[1] as usize);
-                let long = "Mam to zrobić jeszcze dzisiaj, zanim ktoś inny się tym zajmie. Podobno najlepiej zacząć od karczmy, bo tam wszyscy wszystko wiedzą.";
+                let long =
+                    "Mam to zrobić jeszcze dzisiaj, zanim ktoś inny się tym zajmie. Podobno najlepiej zacząć od karczmy, bo tam wszyscy wszystko wiedzą.";
                 let mut order: Vec<&Quest> = c.game.web.quests.iter().collect();
                 order.sort_by_key(|q| q.chapter);
-                let mut j: Vec<Topic> = order.iter().take(on + done).enumerate().map(|(n, q)| Topic { title: q.title.clone(), code: q.code.clone(), note: false, status: if n * on / (on + done) != (n + 1) * on / (on + done) { 1 } else { 2 }, entries: vec![long.into(); 1 + n % 6] }).collect();
-                j.extend((0..numbers[2] as usize).map(|n| Topic { title: format!("Notatka {n}"), code: format!("N{n}"), note: true, status: 1, entries: vec!["TRUTKA NA SZCZURY\\n-Rdest polny\\n-Smażone mięso".into()] }));
+                let mut j: Vec<Topic> = order
+                    .iter()
+                    .take(on + done)
+                    .enumerate()
+                    .map(|(n, q)| Topic {
+                        title: q.title.clone(),
+                        code: q.code.clone(),
+                        note: false,
+                        status: if n * on / (on + done) != (n + 1) * on / (on + done) { 1 } else { 2 },
+                        entries: vec![long.into(); 1 + n % 6],
+                    })
+                    .collect();
+                j.extend((0..numbers[2] as usize).map(|n| Topic {
+                    title: format!("Notatka {n}"),
+                    code: format!("N{n}"),
+                    note: true,
+                    status: 1,
+                    entries: vec!["TRUTKA NA SZCZURY\\n-Rdest polny\\n-Smażone mięso".into()],
+                }));
                 c.game.journal(j);
                 c.ui.look = None;
             }

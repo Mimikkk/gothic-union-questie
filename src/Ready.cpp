@@ -40,7 +40,8 @@ struct Scripts : Script::Game {
     char* at = s ? (char*)s->GetInstanceAdr() : nullptr;
     if (!at) return nullptr;
     zCVob* vob = (zCVob*)(at - toScript);
-    for (auto* n = ogame->GetGameWorld()->voblist_npcs; n; n = n->GetNextInList()) if ((zCVob*)n->GetData() == vob) return n->GetData();
+    for (auto* n = ogame->GetGameWorld()->voblist_npcs; n; n = n->GetNextInList())
+      if ((zCVob*)n->GetData() == vob) return n->GetData();
     return nullptr;
   }
   bool Member(void* person, int symbol, int index, int& to) override {
@@ -50,12 +51,23 @@ struct Scripts : Script::Game {
   bool Ask(Script::Question what, void* person, int n, int& to) override {
     oCNpc* p = (oCNpc*)person;
     switch (what) {
-      case Script::ASK_TOLD: { const auto f = infos.find(n); to = f != infos.end() && f->second->told != 0; return true; }
-      case Script::ASK_ITEMS: { oCItem* item = p->IsInInv(n, 1); to = item ? item->amount : 0; return true; }
+      case Script::ASK_TOLD: {
+        const auto f = infos.find(n);
+        to = f != infos.end() && f->second->told != 0;
+        return true;
+      }
+      case Script::ASK_ITEMS: {
+        oCItem* item = p->IsInInv(n, 1);
+        to = item ? item->amount : 0;
+        return true;
+      }
       case Script::ASK_GUILD: to = p->GetTrueGuild(); return true;
       case Script::ASK_DEAD: to = p->GetAttribute(NPC_ATR_HITPOINTS) <= 0; return true;
       case Script::ASK_TALENT: to = p->GetTalentSkill(n); return true;
-      case Script::ASK_DAY: if (!ogame->GetWorldTimer()) return false; to = ogame->GetWorldTimer()->GetDay(); return true;
+      case Script::ASK_DAY:
+        if (!ogame->GetWorldTimer()) return false;
+        to = ogame->GetWorldTimer()->GetDay();
+        return true;
     }
     return false;
   }
@@ -64,7 +76,9 @@ Scripts g_scripts;
 std::unique_ptr<Script::Reader> g_reader;
 
 // a dialog that begins something. quest -1 = only a job
-struct Begins { int quest, dialog; };
+struct Begins {
+  int quest, dialog;
+};
 std::vector<Begins> g_begins;
 bool g_known = false;
 // the place in this list, for a look that is spread over many pictures, and pictures to wait before the next one
@@ -85,7 +99,10 @@ bool Prepare(QuestieCore* core) {
   g_scripts.table = &t[0];
   const auto* code = (const unsigned char*)parser->stack.stack;
   const int size = parser->stack.stacksize;
-  if (!code || size <= 0 || g_scripts.Find("HERO") < 0) { Log("!!! the scripts could not be read, no hints"); return false; }
+  if (!code || size <= 0 || g_scripts.Find("HERO") < 0) {
+    Log("!!! the scripts could not be read, no hints");
+    return false;
+  }
   std::vector<Script::Symbol> all(g_scripts.count);
   for (int i = 0; i < g_scripts.count; i++) {
     const zCPar_Symbol* s = g_scripts.table[i];
@@ -110,7 +127,8 @@ bool Prepare(QuestieCore* core) {
     const int variable = g_scripts.Find(name);
     g_jobs.push_back(variable);
     std::vector<int> dialogs;
-    for (unsigned k = 1; const char* dialog = questie_job(core, n, k); k++) if (const int i = g_scripts.Find(dialog); i >= 0) dialogs.push_back(i);
+    for (unsigned k = 1; const char* dialog = questie_job(core, n, k); k++)
+      if (const int i = g_scripts.Find(dialog); i >= 0) dialogs.push_back(i);
     if (variable >= 0) g_reader->Job(variable, dialogs);
   }
   return true;
@@ -141,7 +159,8 @@ void FindDialogs(QuestieCore* core) {
   int quest = 0;
   for (unsigned n = 0; const char* name = questie_dialog(core, n, &quest); n++) add(quest, name);
   // a job whose dialog begins no quest
-  for (unsigned n = 0; questie_job(core, n, 0); n++) for (unsigned k = 1; const char* name = questie_job(core, n, k); k++) add(-1, name);
+  for (unsigned n = 0; questie_job(core, n, 0); n++)
+    for (unsigned k = 1; const char* name = questie_job(core, n, k); k++) add(-1, name);
 }
 
 // Where the scripts see the hero, and where the engine has them
@@ -170,7 +189,7 @@ bool g_closersKnown = false;
 size_t g_next = 0;
 std::unordered_set<oCNpc*> g_found;
 
-} // namespace
+}  // namespace
 
 // After every load: the dialogs are the same, but the engine may have made them again
 void Ready_Reset() {
@@ -193,14 +212,21 @@ int MarkOf(oCNpc* npc) { return (g_beginners.count(npc) ? MARK_BEGIN : 0) | (g_e
 void TellJobs(QuestieCore* core) {
   if (!Playing() || !Prepare(core)) return;
   std::vector<int> states;
-  for (int j : g_jobs) { int n = 0; if (j >= 0) g_scripts.Number(j, 0, n); states.push_back(n); }
+  for (int j : g_jobs) {
+    int n = 0;
+    if (j >= 0) g_scripts.Number(j, 0, n);
+    states.push_back(n);
+  }
   questie_jobs(core, states.data(), (unsigned)states.size());
 }
 
 // At once for the window. While playing some dialogs with every picture, and what is known only changes after the last one
 void TellReady(QuestieCore* core, bool whole) {
   if (whole) g_nextBegin = 0;
-  else if (g_pauseBegin > 0) { g_pauseBegin--; return; }
+  else if (g_pauseBegin > 0) {
+    g_pauseBegin--;
+    return;
+  }
   if ((!questie_hints(core) && !questie_wants(core)) || !Playing() || !Prepare(core) || !FindHero()) return;
   LARGE_INTEGER a, b, f;
   QueryPerformanceCounter(&a);
@@ -211,7 +237,14 @@ void TellReady(QuestieCore* core, bool whole) {
   static std::unordered_set<oCNpc*> beginners, givers;
   static int unknown = 0, pictures = 0;
   static double all = 0, most = 0;
-  if (g_nextBegin == 0) { ready.clear(); beginners.clear(); givers.clear(); unknown = 0; pictures = 0; all = most = 0; }
+  if (g_nextBegin == 0) {
+    ready.clear();
+    beginners.clear();
+    givers.clear();
+    unknown = 0;
+    pictures = 0;
+    all = most = 0;
+  }
   const long long end = g_reader->done + 3000;
   while (g_nextBegin < g_begins.size() && (whole || g_reader->done < end)) {
     const Begins& g = g_begins[g_nextBegin++];
@@ -247,7 +280,9 @@ void TellReady(QuestieCore* core, bool whole) {
     if (looks++ % 20 == 0) Log("TEST look %d: %.2f ms in %d pictures, at most %.2f ms in one", looks, all, pictures, most);
   }
   static bool told = false;
-  if (!told) Log("%u dialogs begin quests or jobs, %u quests can begin now, %d answers unknown, %u people, %u of them with a \"!\", %.2f ms", (unsigned)g_begins.size(), (unsigned)ready.size(), unknown, (unsigned)people.size(), (unsigned)g_beginners.size(), all);
+  if (!told)
+    Log("%u dialogs begin quests or jobs, %u quests can begin now, %d answers unknown, %u people, %u of them with a \"!\", %.2f ms", (unsigned)g_begins.size(),
+        (unsigned)ready.size(), unknown, (unsigned)people.size(), (unsigned)g_beginners.size(), all);
   told = true;
 }
 
@@ -271,9 +306,13 @@ void LookForEnds(QuestieCore* core) {
     going = {};
     for (auto* n = oCLogManager::GetLogManager().m_lstTopics.GetNextInList(); n; n = n->GetNextInList()) {
       oCLogTopic* t = n->GetData();
-      if (t && t->m_enuSection != oCLogTopic::zELogSection_Notes && (int)t->m_enuStatus == Script::RUNNING && t->m_strDescription.ToChar()) going.titles.insert(t->m_strDescription.ToChar());
+      if (t && t->m_enuSection != oCLogTopic::zELogSection_Notes && (int)t->m_enuStatus == Script::RUNNING && t->m_strDescription.ToChar())
+        going.titles.insert(t->m_strDescription.ToChar());
     }
-    for (int j : g_jobs) { int n = 0; if (j >= 0 && g_scripts.Number(j, 0, n) && n == Script::RUNNING) going.jobs.insert(j); }
+    for (int j : g_jobs) {
+      int n = 0;
+      if (j >= 0 && g_scripts.Number(j, 0, n) && n == Script::RUNNING) going.jobs.insert(j);
+    }
     g_found.clear();
   }
   // The people may change between two pictures
@@ -282,7 +321,10 @@ void LookForEnds(QuestieCore* core) {
   while (!going.empty() && g_next < g_closers.size() && steps < 4000) {
     const int d = g_closers[g_next++];
     const auto npc = people.find(g_reader->Dialogs()[d].npc);
-    if (npc == people.end() || g_found.count(npc->second)) { steps += 5; continue; }
+    if (npc == people.end() || g_found.count(npc->second)) {
+      steps += 5;
+      continue;
+    }
     if (g_reader->Ends(d, npc->second, going, steps)) g_found.insert(npc->second);
   }
   if (!going.empty() && g_next < g_closers.size()) return;
@@ -304,4 +346,4 @@ bool TellPlace(QuestieCore* core) {
   return w && w->name.ToChar() && questie_walk(core, w->name.ToChar());
 }
 
-} // namespace ENGINE
+}  // namespace ENGINE

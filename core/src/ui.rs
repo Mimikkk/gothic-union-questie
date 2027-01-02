@@ -642,7 +642,10 @@ impl Ui {
             self.keys &= act == Some(Act::Keys);
 
             // The question about all quests comes from there
-            if !self.ask && !matches!(act, Some(Act::Settings | Act::Spoil(_) | Act::Own | Act::Compass | Act::Marks | Act::Chart | Act::Sounds)) && !self.panel.has(i.x, i.y) {
+            if !self.ask
+                && !matches!(act, Some(Act::Settings | Act::Spoil(_) | Act::Own | Act::Compass | Act::Marks | Act::Chart | Act::Sounds))
+                && !self.panel.has(i.x, i.y)
+            {
                 self.settings = false;
             }
         }
@@ -839,7 +842,10 @@ impl Ui {
         let mut l = g.quests(self.spoilers);
         l.retain(|q| {
             let on = !self.off[STATES.iter().position(|s| *s == q.state).unwrap()];
-            on && (find.is_empty() || q.quest.title.to_lowercase().contains(&find) || q.quest.who.to_lowercase().contains(&find) || q.thoughts.iter().any(|t| t.text.to_lowercase().contains(&find)))
+            on && (find.is_empty()
+                || q.quest.title.to_lowercase().contains(&find)
+                || q.quest.who.to_lowercase().contains(&find)
+                || q.thoughts.iter().any(|t| t.text.to_lowercase().contains(&find)))
         });
         l
     }
@@ -911,7 +917,10 @@ impl Ui {
             let held = self.press.as_ref().is_some_and(|p| p.act == Some(Act::Edge));
             let on = held || self.over(t, i) && self.press.is_none();
             let (x, h) = ((page.x + 2.0 * s).round(), if on { page.h } else { 46.0 * s });
-            d.rect(Rect::new(x, (page.y + (page.h - h) / 2.0).round(), (2.0 * s).round().max(1.0), h.round()), if on { pal().active } else { faded(pal().weak, 0.7) });
+            d.rect(
+                Rect::new(x, (page.y + (page.h - h) / 2.0).round(), (2.0 * s).round().max(1.0), h.round()),
+                if on { pal().active } else { faded(pal().weak, 0.7) },
+            );
             self.hot.push((t, Act::Edge));
         }
         self.draw_tabs(&mut d, g, tabs, i);
@@ -969,7 +978,11 @@ impl Ui {
     /// Width of the end of a button on the screen.
     pub fn button_end(&self, d: &Draw, height: f32) -> f32 {
         let b = d.atlas.button;
-        if b.w > 0.0 { d.atlas.ends().0 * b.w / 128.0 * height / b.h } else { 0.0 }
+        if b.w > 0.0 {
+            d.atlas.ends().0 * b.w / 128.0 * height / b.h
+        } else {
+            0.0
+        }
     }
 
     fn plate(&self, d: &mut Draw, r: Rect, text: &str, on: bool, hover: bool) {
@@ -1026,7 +1039,19 @@ impl Ui {
                 d.light(t, if on { faded(pal().active, 0.3) } else { pal().hover });
             }
             d.across(r.x, t.y, r.w - 2.0, true);
-            center(d, t.y + 30.0 * s, Font::Tab, if on { white } else if hover { pal().text } else { pal().weak }, name);
+            center(
+                d,
+                t.y + 30.0 * s,
+                Font::Tab,
+                if on {
+                    white
+                } else if hover {
+                    pal().text
+                } else {
+                    pal().weak
+                },
+                name,
+            );
             self.hot.push((t, Act::View(v as u8)));
             y += t.h;
         }
@@ -1178,7 +1203,6 @@ impl Ui {
         }
     }
 
-
     fn draw_head(&mut self, d: &mut Draw, g: &Game, r: Rect, i: &Input) {
         let s = d.atlas.scale;
         d.clip = Rect::new(r.x, r.y, r.w, r.h * 12.0);
@@ -1219,8 +1243,12 @@ impl Ui {
         let mut says = None;
         if !self.apart(g) {
             let edge = self.web.right();
-            let view = [self.t("Powiększ mapę", "Larger web"), self.t("Powiększ siatkę", "Larger grid")].get(self.view as usize).copied().unwrap_or(self.t("Powiększ listę", "Larger list"));
-            for (x, act, text) in [(edge - wide - 6.0 * s, Act::Big(false), view), (edge + 8.0 * s, Act::Big(true), self.t("Powiększ kartkę", "Larger paper"))] {
+            let view = [self.t("Powiększ mapę", "Larger web"), self.t("Powiększ siatkę", "Larger grid")]
+                .get(self.view as usize)
+                .copied()
+                .unwrap_or(self.t("Powiększ listę", "Larger list"));
+            for (x, act, text) in [(edge - wide - 6.0 * s, Act::Big(false), view), (edge + 8.0 * s, Act::Big(true), self.t("Powiększ kartkę", "Larger paper"))]
+            {
                 if self.sign(d, x, y, 4, act, i) {
                     says = Some((x, text));
                 }
@@ -1256,14 +1284,60 @@ impl Ui {
         let s = d.atlas.scale;
         let edge = d.atlas.small_band() + 12.0 * s;
         let rows: [(&str, &str, bool, Act); 8] = [
-            (self.t("Bez podpowiedzi", "No hints"), self.t("Tylko to, co wiesz z dziennika.", "Only what the journal says."), self.spoilers == 0, Act::Spoil(0)),
-            (self.t("Podpowiedzi", "Hints"), self.t("Gdzie możesz coś zacząć. ? to miejsce nieodkryte.", "Where something can begin. ? is an unknown place."), self.spoilers == 1, Act::Spoil(1)),
-            (self.t("Wszystko", "Everything"), self.t("Wszystkie zadania w grze, z nazwami.", "All quests of the game, with names."), self.spoilers == 2, Act::Spoil(2)),
-            (self.t("Kompas", "Compass"), self.t("Pasek ze stronami świata u góry ekranu.", "A strip with the directions at the top of the screen."), g.all.compass, Act::Compass),
-            (self.t("Znaki nad postaciami", "Marks above people"), self.t("! – ma zadanie, srebrny ? – w toku, złoty ? – do oddania, !? – ma i do oddania.", "! – has a quest, silver ? – goes on, gold ? – to hand in, !? – both."), g.all.marks, Act::Marks),
-            (self.t("Minimapa", "Small map"), self.t("W prawym górnym rogu. Strzałki na brzegu prowadzą do osób ze znakiem. + i - przybliża i oddala, * przywraca.", "In the upper right corner. Arrows at its edge lead to people with a mark. + and - zoom, * resets."), g.all.chart, Act::Chart),
-            (self.t("Dźwięki zadań", "Quest sounds"), self.t("Gdy podejmujesz zadanie i gdy je kończysz.", "When you take a quest and when you finish it."), g.all.sounds, Act::Sounds),
-            (self.t("Własne powiązania", "Own links"), self.t("Przycisk na pergaminie do łączenia zadań.", "A button on the paper that connects quests."), g.all.own, Act::Own),
+            (
+                self.t("Bez podpowiedzi", "No hints"),
+                self.t("Tylko to, co wiesz z dziennika.", "Only what the journal says."),
+                self.spoilers == 0,
+                Act::Spoil(0),
+            ),
+            (
+                self.t("Podpowiedzi", "Hints"),
+                self.t("Gdzie możesz coś zacząć. ? to miejsce nieodkryte.", "Where something can begin. ? is an unknown place."),
+                self.spoilers == 1,
+                Act::Spoil(1),
+            ),
+            (
+                self.t("Wszystko", "Everything"),
+                self.t("Wszystkie zadania w grze, z nazwami.", "All quests of the game, with names."),
+                self.spoilers == 2,
+                Act::Spoil(2),
+            ),
+            (
+                self.t("Kompas", "Compass"),
+                self.t("Pasek ze stronami świata u góry ekranu.", "A strip with the directions at the top of the screen."),
+                g.all.compass,
+                Act::Compass,
+            ),
+            (
+                self.t("Znaki nad postaciami", "Marks above people"),
+                self.t(
+                    "! – ma zadanie, srebrny ? – w toku, złoty ? – do oddania, !? – ma i do oddania.",
+                    "! – has a quest, silver ? – goes on, gold ? – to hand in, !? – both.",
+                ),
+                g.all.marks,
+                Act::Marks,
+            ),
+            (
+                self.t("Minimapa", "Small map"),
+                self.t(
+                    "W prawym górnym rogu. Strzałki na brzegu prowadzą do osób ze znakiem. + i - przybliża i oddala, * przywraca.",
+                    "In the upper right corner. Arrows at its edge lead to people with a mark. + and - zoom, * resets.",
+                ),
+                g.all.chart,
+                Act::Chart,
+            ),
+            (
+                self.t("Dźwięki zadań", "Quest sounds"),
+                self.t("Gdy podejmujesz zadanie i gdy je kończysz.", "When you take a quest and when you finish it."),
+                g.all.sounds,
+                Act::Sounds,
+            ),
+            (
+                self.t("Własne powiązania", "Own links"),
+                self.t("Przycisk na pergaminie do łączenia zadań.", "A button on the paper that connects quests."),
+                g.all.own,
+                Act::Own,
+            ),
         ];
         // Before which row
         let heads = [(0, self.t("Ile zdradzać", "How much to tell")), (3, self.t("Podczas gry", "While playing")), (7, self.t("Dodatki", "More"))];
@@ -1276,7 +1350,12 @@ impl Ui {
         let what: Vec<Vec<String>> = rows.iter().map(|r| d.wrap(Font::Small, text + 0.5, r.1)).collect();
         let line = (18.0 * s).round();
         let more: usize = what.iter().map(|l| l.len() - 1).sum();
-        let r = Rect::new((right - w).round(), top.round(), w.round(), (row * rows.len() as f32 + line * more as f32 + head * heads.len() as f32 + 2.0 * edge - 8.0 * s).round());
+        let r = Rect::new(
+            (right - w).round(),
+            top.round(),
+            w.round(),
+            (row * rows.len() as f32 + line * more as f32 + head * heads.len() as f32 + 2.0 * edge - 8.0 * s).round(),
+        );
         self.panel = r;
         d.panel(r, 1.0);
         self.hot.push((r, Act::Nothing));
@@ -1373,7 +1452,6 @@ impl Ui {
         d.out
     }
 }
-
 
 /// Newest first. Quests without a time come in the order of the chapters.
 pub fn ordered(list: &[Seen]) -> Vec<usize> {

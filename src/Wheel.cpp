@@ -55,7 +55,10 @@ static void Prepare() {
   unsigned char was[5] = { 0xA3 }, now[5] = { 0xE8 };
   memcpy(was + 1, &g_engineWheel, 4);
   // Somebody else has changed it: then the last notch of each picture has to do
-  if (memcmp(at, was, 5)) { Log("!!! the wheel is read by another plugin"); return; }
+  if (memcmp(at, was, 5)) {
+    Log("!!! the wheel is read by another plugin");
+    return;
+  }
   const int way = (int)((char*)&AddWheel - (char*)at) - 5;
   memcpy(now + 1, &way, 4);
   DWORD old = 0;
@@ -103,7 +106,10 @@ static float Take() {
     return notches;
   }
   static bool said = false;
-  if (told && !g_seen && !said) { said = true; Log("the wheel comes from the messages of Windows"); }
+  if (told && !g_seen && !said) {
+    said = true;
+    Log("the wheel comes from the messages of Windows");
+  }
   return g_seen ? 0 : told;
 }
 
@@ -126,7 +132,10 @@ void TestWheel(int notches) {
   Prepare();
   const int one = (int)(notches < 0 ? -Notch(0) : Notch(0));
   // one by one, as the engine reads them
-  for (int i = 0; i < abs(notches); i++) { *g_engineWheel = one; g_sum += one; }
+  for (int i = 0; i < abs(notches); i++) {
+    *g_engineWheel = one;
+    g_sum += one;
+  }
 }
 
 void TestKept(int notches) {
@@ -134,4 +143,4 @@ void TestKept(int notches) {
   *g_engineWheel = (int)(notches * Notch(0));
 }
 
-} // namespace ENGINE
+}  // namespace ENGINE

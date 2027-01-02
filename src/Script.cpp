@@ -21,27 +21,52 @@ Value Number(int n) { return { Value::NUMBER, n }; }
 int Extra(unsigned char op) {
   switch (op) {
     case 245: return 5;
-    case 61: case 62: case 64: case 65: case 67: case 75: case 76: case 80: return 4;
+    case 61:
+    case 62:
+    case 64:
+    case 65:
+    case 67:
+    case 75:
+    case 76:
+    case 80: return 4;
   }
   return 0;
 }
 
-} // namespace
+}  // namespace
 
 Reader::Reader(Game& game, std::vector<Symbol> all, const unsigned char* code, int size) : game(game), symbols(std::move(all)), code(code), size(size) {
   hero = game.Find("HERO");
   other = game.Find("OTHER");
   self = game.Find("SELF");
   stateTalk = game.Find("ZS_TALK");
-  static const struct { const char* name; External what; } known[] = {
-    { "NPC_KNOWSINFO", E_KNOWS }, { "NPC_ISINSTATE", E_STATE }, { "NPC_HASITEMS", E_ITEMS }, { "NPC_GETTRUEGUILD", E_GUILD }, { "WLD_ISTIME", E_TIME },
-    { "NPC_ISDEAD", E_DEAD }, { "NPC_GETTALENTSKILL", E_TALENT }, { "NPC_GETDISTTONPC", E_DISTANCE }, { "NPC_GETDISTTOPLAYER", E_DISTANCE }, { "NPC_REFUSETALK", E_REFUSE },
-    { "WLD_GETDAY", E_DAY }, { "LOG_SETTOPICSTATUS", E_STATUS }, { "INFO_ADDCHOICE", E_CHOICE },
+  static const struct {
+    const char* name;
+    External what;
+  } known[] = {
+    { "NPC_KNOWSINFO", E_KNOWS },
+    { "NPC_ISINSTATE", E_STATE },
+    { "NPC_HASITEMS", E_ITEMS },
+    { "NPC_GETTRUEGUILD", E_GUILD },
+    { "WLD_ISTIME", E_TIME },
+    { "NPC_ISDEAD", E_DEAD },
+    { "NPC_GETTALENTSKILL", E_TALENT },
+    { "NPC_GETDISTTONPC", E_DISTANCE },
+    { "NPC_GETDISTTOPLAYER", E_DISTANCE },
+    { "NPC_REFUSETALK", E_REFUSE },
+    { "WLD_GETDAY", E_DAY },
+    { "LOG_SETTOPICSTATUS", E_STATUS },
+    { "INFO_ADDCHOICE", E_CHOICE },
     // Archolos writes the state of a quest through the address of its variable
-    { "_@", E_ADDRESS }, { "MEM_WRITEINT", E_WRITE },
+    { "_@", E_ADDRESS },
+    { "MEM_WRITEINT", E_WRITE },
   };
-  for (auto& k : known) { const int i = game.Find(k.name); if (i >= 0) externals[i] = k.what; }
-  for (int i = 0; i < (int)symbols.size(); i++) if (IsFunction(i)) functions[symbols[i].address] = i;
+  for (auto& k : known) {
+    const int i = game.Find(k.name);
+    if (i >= 0) externals[i] = k.what;
+  }
+  for (int i = 0; i < (int)symbols.size(); i++)
+    if (IsFunction(i)) functions[symbols[i].address] = i;
 }
 
 bool Reader::IsFunction(int symbol) const {
@@ -113,7 +138,12 @@ void Reader::Write(Run& run, const Value& to, const Value& what) {
 
 Value Reader::Follow(Run& run, int function, std::vector<Value> stack, int depth) {
   if (!IsFunction(function) || depth > 6) return {};
-  struct Count { Reader& r; Run& run; int from; ~Count() { r.done += run.steps - from; } } count{ *this, run, run.steps };
+  struct Count {
+    Reader& r;
+    Run& run;
+    int from;
+    ~Count() { r.done += run.steps - from; }
+  } count{ *this, run, run.steps };
   int at = symbols[function].address;
   void* inUse = nullptr;
   auto pop = [&]() -> Value {
@@ -134,7 +164,9 @@ Value Reader::Follow(Run& run, int function, std::vector<Value> stack, int depth
     switch (op) {
       case 60: return stack.empty() ? Number(0) : Read(run, stack.back());
       case 64: stack.push_back(Number(v)); break;
-      case 65: case 245: case 67: {
+      case 65:
+      case 245:
+      case 67: {
         if (v < 0 || v >= (int)symbols.size()) return {};
         Value x{ Value::VARIABLE, v, index };
         if (symbols[v].member) x.of = inUse;
@@ -152,7 +184,8 @@ Value Reader::Follow(Run& run, int function, std::vector<Value> stack, int depth
         if (!c.number) at = v;
         break;
       }
-      case 61: case 62: {
+      case 61:
+      case 62: {
         int symbol = v;
         if (op == 61) {
           const auto found = functions.find(v);
@@ -180,29 +213,47 @@ Value Reader::Follow(Run& run, int function, std::vector<Value> stack, int depth
           if (args.size() == 2 && args[0].kind == Value::ADDRESS) Write(run, args[0], args[1]);
           break;
         }
-        if (op == 61) { Follow(run, symbol, args, depth + 1); break; }
+        if (op == 61) {
+          Follow(run, symbol, args, depth + 1);
+          break;
+        }
         if (known == externals.end()) break;
-        if (known->second == E_STATUS && run.going && args.size() == 2 && args[0].kind == Value::VARIABLE && args[1].kind == Value::NUMBER && args[1].number == SUCCESS) {
+        if (known->second == E_STATUS && run.going && args.size() == 2 && args[0].kind == Value::VARIABLE && args[1].kind == Value::NUMBER &&
+            args[1].number == SUCCESS) {
           const char* title = game.Text(args[0].number, args[0].index);
           if (title && run.going->titles.count(title)) run.found = true;
         }
         // an answer that the player can choose
-        if (known->second == E_CHOICE && run.answers && args.size() == 3 && args[2].kind == Value::NUMBER && IsFunction(args[2].number)) Follow(run, args[2].number, {}, depth + 1);
+        if (known->second == E_CHOICE && run.answers && args.size() == 3 && args[2].kind == Value::NUMBER && IsFunction(args[2].number))
+          Follow(run, args[2].number, {}, depth + 1);
         break;
       }
-      case 30: case 31: case 32: case 33: {
+      case 30:
+      case 31:
+      case 32:
+      case 33: {
         Value a = Read(run, pop());
         if (a.kind == Value::NUMBER) a.number = op == 31 ? -a.number : op == 32 ? !a.number : op == 33 ? ~a.number : a.number;
         else a = {};
         stack.push_back(a);
         break;
       }
-      case 9: case 19: case 20: case 21: case 22: case 70: case 71: case 72: case 73: case 74: {
+      case 9:
+      case 19:
+      case 20:
+      case 21:
+      case 22:
+      case 70:
+      case 71:
+      case 72:
+      case 73:
+      case 74: {
         const Value to = pop(), from = Read(run, pop());
         if (to.kind != Value::VARIABLE) break;
         const Value old = Read(run, to);
         Value now = from;
-        if (op == 19 || op == 20) now = old.kind == Value::NUMBER && from.kind == Value::NUMBER ? Number(op == 19 ? old.number + from.number : old.number - from.number) : Value{};
+        if (op == 19 || op == 20)
+          now = old.kind == Value::NUMBER && from.kind == Value::NUMBER ? Number(op == 19 ? old.number + from.number : old.number - from.number) : Value{};
         else if (op == 70) now = from.kind == Value::VARIABLE ? from : Value{};
         else if (op != 9 && op != 72 && op != 74) now = {};
         Write(run, to, now);
@@ -213,17 +264,32 @@ Value Reader::Follow(Run& run, int function, std::vector<Value> stack, int depth
         const Value a = Read(run, pop()), b = Read(run, pop());
         const bool ka = a.kind == Value::NUMBER || a.kind == Value::PERSON, kb = b.kind == Value::NUMBER || b.kind == Value::PERSON;
         // one half can decide alone
-        if (op == 12 && ((ka && !a.number) || (kb && !b.number))) { stack.push_back(Number(0)); break; }
-        if (op == 11 && ((ka && a.number) || (kb && b.number))) { stack.push_back(Number(1)); break; }
-        if (!ka || !kb) { stack.push_back({}); break; }
+        if (op == 12 && ((ka && !a.number) || (kb && !b.number))) {
+          stack.push_back(Number(0));
+          break;
+        }
+        if (op == 11 && ((ka && a.number) || (kb && b.number))) {
+          stack.push_back(Number(1));
+          break;
+        }
+        if (!ka || !kb) {
+          stack.push_back({});
+          break;
+        }
         const int x = a.number, y = b.number;
         int z = 0;
         switch (op) {
           case 0: z = x + y; break;
           case 1: z = x - y; break;
           case 2: z = x * y; break;
-          case 3: if (!y) return {}; z = x / y; break;
-          case 4: if (!y) return {}; z = x % y; break;
+          case 3:
+            if (!y) return {};
+            z = x / y;
+            break;
+          case 4:
+            if (!y) return {};
+            z = x % y;
+            break;
           case 5: z = x | y; break;
           case 6: z = x & y; break;
           case 7: z = x < y; break;
@@ -292,7 +358,10 @@ bool Reader::LeadsTo(Run& run, const Dialog& d, std::vector<int>& way, int& trie
     // The others may still be missing. Or it must not have been told, and the next one is tried without it
     way.pop_back();
     const bool there = LeadsTo(then, d, way, tries);
-    if (there) { run = std::move(then); return true; }
+    if (there) {
+      run = std::move(then);
+      return true;
+    }
     way.push_back(d.instance);
   }
   way.pop_back();
@@ -304,7 +373,10 @@ Begin Reader::LookAt(int dialog, void* npc, bool known, bool going) {
   Begin out;
   const bool told = Told(d.instance);
   const auto jobs = jobsOf.find(d.instance);
-  auto state = [&](int job) { int n = -1; return game.Number(job, 0, n) ? n : -1; };
+  auto state = [&](int job) {
+    int n = -1;
+    return game.Number(job, 0, n) ? n : -1;
+  };
   // Several people can begin a quest: the one who was talked to has given it. For a job its own state counts, not that of the quest above
   if (told) out.gave = jobs == jobsOf.end() ? going : std::any_of(jobs->second.begin(), jobs->second.end(), [&](int j) { return state(j) == RUNNING; });
   if (told && !d.permanent) return out;
@@ -314,14 +386,19 @@ Begin Reader::LookAt(int dialog, void* npc, bool known, bool going) {
   out.ready = v.kind == Value::NUMBER && v.number;
   if (out.unknown) return out;
   std::vector<int> open;
-  if (jobs != jobsOf.end()) for (int j : jobs->second) if (state(j) == NOT_YET) open.push_back(j);
+  if (jobs != jobsOf.end())
+    for (int j : jobs->second)
+      if (state(j) == NOT_YET) open.push_back(j);
   if (known && open.empty()) return out;
   if (!out.ready) {
     std::vector<int> way;
     int tries = kTries;
     if (!LeadsTo(run, d, way, tries)) return out;
   }
-  if (!known) { out.begins = true; return out; }
+  if (!known) {
+    out.begins = true;
+    return out;
+  }
   // The quest above is in the journal: only when this talk, or an answer in it, really begins the job
   for (int j : open) {
     Run talk = run;
@@ -330,7 +407,10 @@ Begin Reader::LookAt(int dialog, void* npc, bool known, bool going) {
     talk.effects = talk.answers = true;
     talk.job = j;
     Follow(talk, d.information, {}, 0);
-    if (talk.found) { out.begins = true; break; }
+    if (talk.found) {
+      out.begins = true;
+      break;
+    }
   }
   return out;
 }
@@ -370,10 +450,16 @@ std::vector<int> Reader::Closers(const std::unordered_set<int>& jobs) {
         memcpy(&v, code + at, 4);
         at += extra;
       }
-      if (op == 61) { const auto f = functions.find(v); if (f != functions.end()) callers[f->second].push_back(symbol); }
+      if (op == 61) {
+        const auto f = functions.find(v);
+        if (f != functions.end()) callers[f->second].push_back(symbol);
+      }
       // the function of an answer is given as its number
       if (op == 64 && IsFunction(v)) callers[v].push_back(symbol);
-      if (op == 62) { const auto e = externals.find(v); if (e != externals.end() && e->second == E_STATUS) todo.push_back(symbol); }
+      if (op == 62) {
+        const auto e = externals.find(v);
+        if (e != externals.end() && e->second == E_STATUS) todo.push_back(symbol);
+      }
       // the variable of a job is written
       if (op == 9 && jobs.count(last)) todo.push_back(symbol);
       last = op == 65 ? v : -1;
@@ -388,8 +474,9 @@ std::vector<int> Reader::Closers(const std::unordered_set<int>& jobs) {
     if (from != callers.end()) todo.insert(todo.end(), from->second.begin(), from->second.end());
   }
   std::vector<int> out;
-  for (int i = 0; i < (int)dialogs.size(); i++) if (closing.count(dialogs[i].information)) out.push_back(i);
+  for (int i = 0; i < (int)dialogs.size(); i++)
+    if (closing.count(dialogs[i].information)) out.push_back(i);
   return out;
 }
 
-} // namespace Script
+}  // namespace Script
