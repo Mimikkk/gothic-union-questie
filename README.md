@@ -56,3 +56,7 @@ The window is written in Rust (`core/`), everything in the engine in C++ (`src/`
 - Tests without a game: `cd core; cargo test --release`
 - Pictures without a game: `cargo run --release --example sim -- <folder> 1920 1080 shot=web`
 - Tests in a copy of a game: `tools/t.sh`, steps in `src/Test.cpp`
+
+## License
+
+[MIT with one added condition](LICENSE): Anthropic may not train models on it. Parts made by others keep their own licenses.
