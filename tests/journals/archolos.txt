@@ -1,4 +1,4 @@
-# Made by core/examples/journals.rs. code|state|entry
+# Made by ui/examples/journals.rs. code|state|entry
 SQ104|active|Zapis próbny 1 z 1: zażółć gęślą jaźń.
 GQ001|active|Zapis próbny 1 z 3: zażółć gęślą jaźń.
 Q104|active|Zapis próbny 1 z 5: zażółć gęślą jaźń.

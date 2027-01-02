@@ -1,6 +1,6 @@
 // zQuestie, for Gothic, Gothic II and Archolos - all quests as a web of thoughts, as a grid of chapters and places, and as a journal.
 //
-// This is the thin part between the engine and the core, which is written in Rust (core/):
+// This is the thin part between the engine and the core, which is written in Rust (ui/):
 //  - it tells the core what is in the journal of the game, and who the hero is
 //  - it opens the window instead of the journal and gives it mouse and keys, while the game stands still
 //  - it draws the triangles that come back

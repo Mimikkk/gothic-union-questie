@@ -1,0 +1,36 @@
+# Makes saves with the journals of tests/journals, and looks after loading them whether the game and Questie still have the same.
+#   cargo xtask play addons/gothic-union-questie/tests/play/journals.toml --game g1,g2,archolos --renderer dxvk,gd3d11
+# The steps are those of src/Test.cpp
+plugins = ["questie"]
+seconds = 120
+
+[[job]]
+name = "journals-1"
+count = { "TEST ok " = 9 }
+expect = ["TEST done"]
+[job.files]
+ZQUESTIE_TEST = [
+  "load 2", "wait 200", "clear",
+  "fill 30 {questie}/tests/journals/{game}.txt", "expect 30 {questie}/tests/journals/{game}.txt", "hero keep first", "save 12",
+  "more 30 {questie}/tests/journals/{game}.txt", "expect 9999 {questie}/tests/journals/{game}.txt", "hero is first", "save 13",
+  "clear", "fill 9999 {questie}/tests/journals/edge.txt", "expect 9999 {questie}/tests/journals/edge.txt", "hero not first", "hero keep second", "save 14",
+  "load 12", "expect 30 {questie}/tests/journals/{game}.txt", "hero is first",
+  "load 14", "expect 9999 {questie}/tests/journals/edge.txt", "hero is second", "memory", "quit",
+]
+
+# The other save has lost its number by now: its hero has to be found by the journal
+[[job]]
+name = "journals-2"
+continues = true
+remove = ["saves*/savegame14/QUESTIE.SAV"]
+count = { "TEST ok " = 6 }
+expect = ["TEST done"]
+[job.files]
+ZQUESTIE_TEST = [
+  "load 13", "wait 200", "expect 9999 {questie}/tests/journals/{game}.txt", "hero is first", "spoil 0", "journal", "wait 60", "state",
+  "press 0x02", "wait 60", "shot late-web", "press 0x03", "wait 60", "shot late-grid", "press 0x04", "wait 60", "shot late-list", "press 0x01", "wait 30",
+  "load 14", "expect 9999 {questie}/tests/journals/edge.txt", "hero is second", "journal", "wait 60", "press 0x04", "wait 60", "shot edge-list",
+  # a load while the window is open
+  "load 12", "expect 30 {questie}/tests/journals/{game}.txt", "hero is first", "journal", "wait 60", "press 0x04", "wait 60", "shot early-list", "press 0x01", "wait 30",
+  "memory", "quit",
+]

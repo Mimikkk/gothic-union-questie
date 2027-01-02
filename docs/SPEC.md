@@ -174,7 +174,7 @@ New thoughts are found by looking at the journal some times in a second. Nothing
 
 ### 5.2 From the scripts
 
-`tools/reader` reads the byte code of a game once, before a release. The result for the three games is part of the plugin (`core/web`). In the 32 bits of the game there is no room for the whole reader: it needs up to 182 MB. In other mods the plugin only knows the journal. The reader looks for:
+`tools/reader` reads the byte code of a game once, before a release. The result for the three games is part of the plugin (`ui/web`). In the 32 bits of the game there is no room for the whole reader: it needs up to 182 MB. In other mods the plugin only knows the journal. The reader looks for:
 
 | What | How |
 |---|---|
@@ -247,7 +247,7 @@ Not exact: quests that begin with an item come out too early when the item lies 
 
 **A mark above a person** follows the talks of the same person (`src/Script.cpp`, without the engine): a dialog that begins a quest may need others with the same person first, up to eight. Answers in between are not followed. What a dialog sets counts for the next one.
 
-**Jobs:** some work lies inside a quest that is already in the journal, like the sword for Whistler. The reader finds the variables that one dialog sets to *running* and another one to *success*, and writes them down as `J` rows in `core/web`: 21 in Gothic I, 37 in Gothic II, 2 in Archolos. They get the same marks and sounds, but are neither in the window nor in any count.
+**Jobs:** some work lies inside a quest that is already in the journal, like the sword for Whistler. The reader finds the variables that one dialog sets to *running* and another one to *success*, and writes them down as `J` rows in `ui/web`: 21 in Gothic I, 37 in Gothic II, 2 in Archolos. They get the same marks and sounds, but are neither in the window nor in any count.
 
 ### 5.6 Places
 
@@ -319,7 +319,7 @@ Without the file nothing breaks. A `heroes.json` that cannot be read is put asid
 | | | |
 |---|---|---|
 | 1 | Every topic of the journal is in Questie with the same status and the same entries | tested in the core, not yet against an early and a late save of each game |
-| 2 | In the levels *None* and *Hints* no title of an unknown quest can be found in any view, message or search | tested for all three games: everything that is written is compared (`core/tests`) |
+| 2 | In the levels *None* and *Hints* no title of an unknown quest can be found in any view, message or search | tested for all three games: everything that is written is compared (`ui/tests`) |
 | 3 | 50 threads of each game (in Gothic I all) are checked by hand, 95 % of *opens* and *needed* are right | **open** for Gothic I and Archolos, about 60 looked at in Gothic II |
 | 4 | No two circles or titles lie on each other in the web with all quests | done. From far away only names with enough room are shown |
 | 5 | A save made with the plugin is the same as one made without it, except for `QUESTIE.SAV` | **open** |

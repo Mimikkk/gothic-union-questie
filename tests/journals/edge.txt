@@ -1,4 +1,4 @@
-# Made by core/examples/journals.rs. code|state|entry
+# Made by ui/examples/journals.rs. code|state|entry
 Zadanie spoza skryptów|active|Pierwszy wpis.
 Zadanie spoza skryptów|done|Drugi wpis.
 Drugie obce zadanie|fail|ĄĆĘŁŃÓŚŹŻ ąćęłńóśźż „cudzysłów” – myślnik… 100% %s %d \ / & < > " '

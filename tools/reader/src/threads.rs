@@ -1,9 +1,8 @@
 //! Links between quests: each quest is left out once, and what cannot happen then hangs on it.
-use crate::fast::*;
 use crate::model::*;
 use crate::solve::*;
+use scripts::*;
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicUsize, Ordering};
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
 pub enum Link {
@@ -52,28 +51,6 @@ impl Game {
     pub fn all_guilds(&self) -> Vec<i32> {
         self.none.iter().chain(self.sides.iter().flat_map(|s| s.guilds)).copied().collect()
     }
-}
-
-/// Runs a job for 0..n on all processors. Each one gets its own helper.
-pub fn parallel<H: Clone + Sync, T: Send>(n: usize, helper: &H, job: impl Fn(&mut H, usize) -> T + Sync) -> Vec<T> {
-    let next = AtomicUsize::new(0);
-    let work = || {
-        let (mut h, mut out) = (helper.clone(), vec![]);
-        loop {
-            let i = next.fetch_add(1, Ordering::Relaxed);
-            if i >= n {
-                return out;
-            }
-            out.push((i, job(&mut h, i)));
-        }
-    };
-    let threads = std::thread::available_parallelism().map_or(4, |x| x.get());
-    let mut all: Vec<(usize, T)> = std::thread::scope(|s| {
-        let hands: Vec<_> = (0..threads).map(|_| s.spawn(work)).collect();
-        hands.into_iter().flat_map(|h| h.join().unwrap()).collect()
-    });
-    all.sort_by_key(|x| x.0);
-    all.into_iter().map(|x| x.1).collect()
 }
 
 pub struct Facts {

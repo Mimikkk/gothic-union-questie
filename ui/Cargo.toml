@@ -1,0 +1,17 @@
+[package]
+name = "questie-ui"
+version = "0.2.2"
+edition = "2021"
+
+[lib]
+crate-type = ["staticlib", "rlib"]
+
+[dependencies]
+paper = { git = "https://github.com/Mimikkk/gothic-union-root" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

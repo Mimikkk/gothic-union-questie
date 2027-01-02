@@ -336,5 +336,5 @@ pub fn write(root: &Path, g: &str, m: &Model, game: &Game, facts: &Facts, starts
         writeln!(out, "J\t{}\t{}", m.d.sym[j.var].name, all.join("\t")).unwrap();
     }
     let file = if g == "km" { "archolos" } else { g };
-    std::fs::write(root.join(format!("core/web/{file}.tsv")), out).unwrap();
+    std::fs::write(root.join(format!("ui/web/{file}.tsv")), out).unwrap();
 }

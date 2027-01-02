@@ -1,4 +1,4 @@
-# Made by core/examples/journals.rs. code|state|entry
+# Made by ui/examples/journals.rs. code|state|entry
 REDLIGHT|active|Zapis próbny 1 z 1: zażółć gęślą jaźń.
 BABOGAERTNER|active|Zapis próbny 1 z 3: zażółć gęślą jaźń.
 ADDON_KILLBRAGO|active|Zapis próbny 1 z 5: zażółć gęślą jaźń.

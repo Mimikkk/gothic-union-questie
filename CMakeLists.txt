@@ -14,17 +14,17 @@ add_subdirectory(deps/union-api)
 add_subdirectory(deps/gothic-api)
 
 # everything that does not need the engine is written in Rust: rustup target add i686-pc-windows-msvc
-set(CORE ${CMAKE_CURRENT_SOURCE_DIR}/core)
-set(CORE_LIB ${CORE}/target/i686-pc-windows-msvc/release/questie_core.lib)
-file(GLOB CORE_FILES CONFIGURE_DEPENDS ${CORE}/src/*.rs ${CORE}/web/*.tsv ${CORE}/icons.txt ${CORE}/Cargo.toml)
-add_custom_command(OUTPUT ${CORE_LIB} COMMAND cargo build --release --lib --target i686-pc-windows-msvc
-  WORKING_DIRECTORY ${CORE} DEPENDS ${CORE_FILES} COMMENT "Rust core" VERBATIM)
-add_custom_target(core DEPENDS ${CORE_LIB})
+set(UI ${CMAKE_CURRENT_SOURCE_DIR}/ui)
+set(UI_LIB ${UI}/target/i686-pc-windows-msvc/release/questie_ui.lib)
+file(GLOB UI_FILES CONFIGURE_DEPENDS ${UI}/src/*.rs ${UI}/web/*.tsv ${UI}/icons.txt ${UI}/Cargo.toml)
+add_custom_command(OUTPUT ${UI_LIB} COMMAND cargo build --release --lib --target i686-pc-windows-msvc --target-dir ${UI}/target
+  WORKING_DIRECTORY ${UI} DEPENDS ${UI_FILES} COMMENT "Rust part" VERBATIM)
+add_custom_target(ui DEPENDS ${UI_LIB})
 
 add_library(zQuestie SHARED src/Plugin.cpp src/Picture.cpp src/Ready.cpp src/Script.cpp src/Relief.cpp src/Chart.cpp src/Around.cpp src/Wheel.cpp src/Sound.cpp src/Tones.cpp src/Test.cpp)
-add_dependencies(zQuestie core)
-target_link_libraries(zQuestie PRIVATE gothic_api union_api_lib ${CORE_LIB} ntdll userenv ws2_32 bcrypt synchronization winmm)
-set_property(SOURCE src/Plugin.cpp APPEND PROPERTY OBJECT_DEPENDS ${CORE_LIB})
+add_dependencies(zQuestie ui)
+target_link_libraries(zQuestie PRIVATE gothic_api union_api_lib ${UI_LIB} ntdll userenv ws2_32 bcrypt synchronization winmm)
+set_property(SOURCE src/Plugin.cpp APPEND PROPERTY OBJECT_DEPENDS ${UI_LIB})
 # The same warnings in all plugins, and none about the headers of Union (4740: their assembler). 4456 to 4459: a short name may hide another one.
 # cargo xtask build --strict makes errors of them
 option(STRICT "warnings are errors" OFF)

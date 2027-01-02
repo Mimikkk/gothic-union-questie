@@ -50,12 +50,22 @@ To uninstall, delete `System\Autorun\zQuestie.dll`. The files of your saves stay
 
 ## Development
 
-The window is written in Rust (`core/`), everything in the engine in C++ (`src/`). `tools/reader` makes the lists of quests from the scripts of a game. [Specification](docs/SPEC.md)
+Needs Visual Studio 2022 with *Desktop development with C++*, and [Rust](https://rustup.rs) with `rustup target add i686-pc-windows-msvc`.
 
-- Build: `tools/b.sh` for Gothic II and Archolos, `tools/b.sh g1` for Gothic I
-- Tests without a game: `cd core; cargo test --release`
-- Pictures without a game: `cargo run --release --example sim -- <folder> 1920 1080 shot=web`
-- Tests in a copy of a game: `tools/t.sh`, steps in `src/Test.cpp`
+```
+git clone --recurse-submodules https://github.com/Mimikkk/gothic-union-questie.git
+cd gothic-union-questie
+cargo xtask build
+cargo xtask install archolos     or g2, g1, or the folder of a game
+```
+
+The window is written in Rust (`ui/`), everything in the engine in C++ (`src/`). `tools/reader` makes the lists of quests from the scripts of a game. [Specification](docs/SPEC.md)
+
+- Tests without a game: `cargo xtask check`
+- Pictures without a game, in `ui/`: `cargo run --release --example sim -- <folder> 1920 1080 shot=web`
+- Tests in a copy of a game: `cargo xtask play tests/play/journals.toml`, steps in `src/Test.cpp`
+
+The same commands for all my plugins: [gothic-union-root](https://github.com/Mimikkk/gothic-union-root).
 
 ## License
 

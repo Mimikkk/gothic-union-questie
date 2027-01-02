@@ -1,4 +1,4 @@
-# Made by core/examples/journals.rs. code|state|entry
+# Made by ui/examples/journals.rs. code|state|entry
 CH2_BOOK|active|Zapis próbny 1 z 1: zażółć gęślą jaźń.
 BALOROS_WAFFE|active|Zapis próbny 1 z 3: zażółć gęślą jaźń.
 CH1_SHRIKESHUT|active|Zapis próbny 1 z 5: zażółć gęślą jaźń.

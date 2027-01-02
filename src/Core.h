@@ -1,4 +1,4 @@
-// The Rust part, see core/src/ffi.rs
+// The Rust part, see ui/src/ffi.rs
 #pragma once
 
 struct QuestieCore;

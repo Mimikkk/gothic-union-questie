@@ -1,8 +1,7 @@
 //! What can happen for given guilds and a chapter.
 //! A value is one of a set of numbers, or anything. Everything is repeated until nothing new can happen.
-use crate::dat::*;
-use crate::fast::*;
 use crate::model::*;
+use scripts::*;
 use std::collections::VecDeque;
 use std::sync::Arc;
 
@@ -213,6 +212,9 @@ struct Outcome {
 type Key = (u32, bool, u8, Vec<Item>);
 
 const STEPS_VALUE: usize = 4_000;
+/// A place, for the hero or not, and the local variables that were known there
+type Passed = (u32, bool, Vec<(u32, Id)>);
+
 const STEPS_WALK: usize = 60_000;
 /// Outcomes that are kept for each function
 const MEMOS: usize = 6;
@@ -372,7 +374,7 @@ impl<'a> Solver<'a> {
         let mut reached = vec![false; o.len()];
         // Places that were passed without known local variables, one bit for the hero and one for others
         let mut passed = vec![0u8; o.len()];
-        let mut passed_with: Set<(u32, bool, Vec<(u32, Id)>)> = Set::default();
+        let mut passed_with: Set<Passed> = Set::default();
         let mut stack: Vec<Item> = args.to_vec();
         let mut todo = vec![Way { k: 0, hero: false, env: vec![] }];
         while let Some(Way { mut k, mut hero, mut env }) = todo.pop() {

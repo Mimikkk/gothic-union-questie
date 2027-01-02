@@ -1,6 +1,6 @@
 // Who gets a mark, checked with the compiled scripts of a game and without the game itself.
 //
-//     marks g1|g2|archolos GOTHIC.DAT core/web/g1.tsv
+//     marks g1|g2|archolos GOTHIC.DAT ui/web/g1.tsv
 //
 // Everybody is alive and near, everything else is what a new game has, unless a check changes it.
 #include "../src/Script.h"

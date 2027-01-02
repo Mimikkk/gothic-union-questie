@@ -5,3 +5,11 @@ version = 4
 [[package]]
 name = "questie-reader"
 version = "0.1.0"
+dependencies = [
+ "scripts",
+]
+
+[[package]]
+name = "scripts"
+version = "0.1.0"
+source = "git+https://github.com/Mimikkk/gothic-union-root#b0c52eb9d72505ba5fde4d3180a876f6ae629db4"

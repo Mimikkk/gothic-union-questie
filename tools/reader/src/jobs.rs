@@ -4,9 +4,8 @@
 //! - a dialog sets the variable to LOG_RUNNING, and another place in a dialog sets it to LOG_SUCCESS,
 //! - the dialog that starts it writes into the journal, under a quest. Without that the player could not look it up,
 //! - it does not simply go together with a whole quest: that one has its topic.
-use crate::dat::*;
-use crate::fast::*;
 use crate::model::*;
+use scripts::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// They look like jobs, but nobody gives them. All others were looked at one by one.

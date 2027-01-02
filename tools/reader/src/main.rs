@@ -5,9 +5,7 @@
 //!     cargo run --release -- var km Q205_         values that are never reached
 //!     cargo run --release -- off km FUNCTION      where a function is cut off
 //!     cargo run --release -- jobs g1              jobs below a quest, see jobs.rs
-mod dat;
 mod export;
-mod fast;
 mod jobs;
 mod model;
 mod places;
@@ -15,9 +13,8 @@ mod report;
 mod solve;
 mod threads;
 
-use dat::*;
-use fast::*;
 use model::*;
+use scripts::*;
 use solve::*;
 use std::collections::BTreeMap;
 use std::path::Path;

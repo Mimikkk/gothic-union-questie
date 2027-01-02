@@ -1,6 +1,5 @@
 //! What the scripts contain: dialogs, calls, writes, items and the events of the quests.
-use crate::dat::*;
-use crate::fast::*;
+use scripts::*;
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -153,7 +152,7 @@ impl Model {
         let takes_function = |c: usize| (1..=d.sym[c].count).any(|q| d.sym.get(c + q).is_some_and(|p| p.kind == FUNC));
         let mut calls: Vec<Vec<(usize, usize)>> = vec![vec![]; n];
         let mut callers = vec![BTreeSet::new(); n];
-        for i in 0..n {
+        for (i, calls) in calls.iter_mut().enumerate() {
             let o = body(i);
             for k in 0..o.len() {
                 let Some(v) = symbol(o[k].v) else { continue };
@@ -173,14 +172,14 @@ impl Model {
                     _ => false,
                 };
                 if starts {
-                    calls[i].push((k, v));
+                    calls.push((k, v));
                     callers[v].insert(i);
                 }
             }
         }
 
         let mut writes: Vec<Vec<Write>> = (0..n).map(|_| vec![]).collect();
-        for i in 0..n {
+        for (i, writes) in writes.iter_mut().enumerate() {
             let o = body(i);
             for k in 0..o.len() {
                 if o[k].t != op::PUSH_VAR || !tracked[o[k].v as usize] {
@@ -190,11 +189,11 @@ impl Model {
                 let var = o[k].v as usize;
                 if is_assign(next.t) {
                     let value = if next.t == op::ASSIGN && k > 0 { constant(&d, &tracked, o[k - 1]) } else { None };
-                    writes[i].push(Write { var, value, k: k + 1 });
+                    writes.push(Write { var, value, k: k + 1 });
                 } else if is_address(&d, next) {
                     let status = o.get(k + 4).is_some_and(|x| d.callee(*x).contains("SETSTATUS"));
                     let value = if status { constant(&d, &tracked, o[k + 3]) } else { None };
-                    writes[i].push(Write { var, value, k });
+                    writes.push(Write { var, value, k });
                 }
             }
         }
@@ -210,7 +209,7 @@ impl Model {
         let is_item = |i: usize| d.sym[i].kind == INSTANCE && has(i) && d.sym[i].name.starts_with("IT") && !is_dialog[i];
         let mut makes: Vec<Vec<(usize, usize)>> = vec![vec![]; n];
         let (mut made, mut placed) = (vec![false; n], vec![false; n]);
-        for i in 0..n {
+        for (i, makes) in makes.iter_mut().enumerate() {
             let o = body(i);
             for k in 0..o.len() {
                 if !matches!(o[k].t, op::PUSH_INT | op::PUSH_VAR | op::PUSH_INST) {
@@ -219,11 +218,11 @@ impl Model {
                 let Some(w) = symbol(o[k].v).filter(|&w| d.sym[w].kind == INSTANCE) else { continue };
                 let next = o[k + 1..].iter().take(5).map(|x| d.callee(*x)).find(|m| !m.is_empty()).unwrap_or("");
                 if is_item(w) && any(next, &["CREATEINV", "INSERTITEM", "INSERTOBJ", "CREATEITEM", "GIVEINV", "GIVEITEM", "REWARD", "ADDITEM"]) {
-                    makes[i].push((k, w));
+                    makes.push((k, w));
                     made[w] = true;
                 }
                 if any(next, &["INSERT", "SPAWN", "SUMMON"]) && has(w) && !is_item(w) && !is_dialog[w] {
-                    makes[i].push((k, w));
+                    makes.push((k, w));
                     placed[w] = true;
                 }
             }
